@@ -1,0 +1,54 @@
+---
+import GameAudioToggle from './GameAudioToggle.astro';
+---
+
+<dialog id="welcome" aria-labelledby="welcome-title">
+  <div class="boarding">
+    <div class="arrival">
+      <span class="sector"></span>
+      <button type="button" class="cancel-start" aria-label="Back to character selection">
+        ×
+      </button>
+    </div>
+    <div class="player-pass">
+      <i aria-hidden="true"></i>
+      <div>
+        <small>WELCOME, PLAYER</small>
+        <h2 id="welcome-title">
+          You’re <span class="pilot-tag"></span>.
+        </h2>
+      </div>
+    </div>
+    <p>The doors open onto Work. Follow the lights or choose any stop on the map.</p>
+    <ul class="tutorial">
+      <li>
+        <svg viewBox="0 0 24 24">
+          <path d="M3 20 10 3l6 15-6-3zM15 4h6m0 0v6m0-6-5 5" />
+        </svg>
+        <b>Move</b>
+        <small>WASD / Joystick</small>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24">
+          <path d="M3 4h18v13H3zM12 17v4m-5 0h10M8 9l3 2-3 2m5 0h4" />
+        </svg>
+        <b>Interact</b>
+        <small>E / Tap a screen</small>
+      </li>
+      <li>
+        <svg viewBox="0 0 24 24">
+          <path d="M11 3h8l-5 7h6L7 22l3-9H4z" />
+        </svg>
+        <b class="move-name"></b>
+        <small>R / Lightning</small>
+      </li>
+    </ul>
+    <p class="unlock-tip">Press Esc to free the cursor. Open the map with M.</p>
+    <div class="ready">
+      <GameAudioToggle />
+      <button class="btn" id="begin" data-track="play">
+        Start →
+      </button>
+    </div>
+  </div>
+</dialog>

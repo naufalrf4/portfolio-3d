@@ -1,0 +1,58 @@
+---
+import GameAudioToggle from './GameAudioToggle.astro';
+---
+
+<div id="controls" hidden>
+  <div class="help-heading">
+    <h2>How to play</h2>
+    <button id="help-close" aria-label="Close controls">
+      ×
+    </button>
+  </div>
+  <p>
+    Play opens the studio doors. On the map, pick Walk or Ride, then a stop. Move to take over the
+    walk. Tap a hologram to read it. If you fall, you’ll return to the studio.
+  </p>
+  <dl>
+    <dt>Move</dt>
+    <dd>WASD / joystick</dd>
+    <dt>Run</dt>
+    <dd>Shift + move</dd>
+    <dt>Look</dt>
+    <dd>Mouse / drag / arrows</dd>
+    <dt>Zoom</dt>
+    <dd>Wheel / pinch / + −</dd>
+    <dt>Jump</dt>
+    <dd>Space / ↑ button</dd>
+    <dt>Clear a gap</dt>
+    <dd>Sprint or push the stick fully. Jump on the bright cue.</dd>
+    <dt>Character</dt>
+    <dd>← → at start / 1–6 / Q</dd>
+    <dt>Use station</dt>
+    <dd>E / tap a sign</dd>
+    <dt>City guide</dt>
+    <dd>G</dd>
+    <dt>Cursor</dt>
+    <dd>Esc · click scene to resume</dd>
+    <dt>City map</dt>
+    <dd>M</dd>
+    <dt>Travel</dt>
+    <dd>F / pilot transport</dd>
+    <dt>Power</dt>
+    <dd>R / lightning button</dd>
+    <dt>Wave</dt>
+    <dd>V / hand icon</dd>
+    <dt>Display</dt>
+    <dd>[ or ] / tap the screen</dd>
+    <dt>Back to studio</dt>
+    <dd>Home</dd>
+  </dl>
+  <GameAudioToggle />
+  <button data-command="quality" aria-pressed="false">
+    Light graphics
+  </button>
+  <button id="explore-room">Walk in studio</button>
+  <button id="still" aria-pressed="false">
+    Reduced motion
+  </button>
+</div>

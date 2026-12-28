@@ -1,0 +1,161 @@
+<div class="scene-tools">
+  <div class="orbit">
+    <button data-command="left" aria-label="Rotate left">
+      ‹
+    </button>
+    <button data-command="reset" aria-label="Reset camera">
+      <svg viewBox="0 0 24 24">
+        <path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" />
+      </svg>
+    </button>
+    <button data-command="right" aria-label="Rotate right">
+      ›
+    </button>
+  </div>
+  <button class="inspect" data-command="inspect" aria-pressed="false">
+    Inspect desk
+  </button>
+</div>
+<div class="travel">
+  <button
+    class="map-toggle"
+    data-track="map"
+    aria-label="City map"
+    aria-expanded="false"
+    aria-controls="map"
+  >
+    <svg viewBox="0 0 24 24">
+      <path d="m2 5 7-2 6 3 7-2v15l-7 2-6-3-7 2zM9 3v15m6-12v15" />
+    </svg>
+    Map
+  </button>
+  <div class="position-hud">
+    <button data-command="reset">← Studio</button>
+    <small class="place" role="status">
+      Studio
+    </small>
+    <button data-command="next" class="loadout">
+      Nau ⇄
+    </button>
+  </div>
+  <div class="radar" id="map" aria-label="Destination map">
+    <svg viewBox="-20 -50 42 69" aria-hidden="true">
+      <path
+        class="grid-lines"
+        d="M-16 -17.95H20 M-16 -33H20 M-16 -6.9H20 M-16 -48H20 M-15 7V-49 M19 7V-49 M-7 7V-15M0 -31V-48"
+      />
+      <g class="route-lines"></g>
+      <g class="roof"></g>
+      <g class="pins"></g>
+      <g class="peer-pins"></g>
+      <g class="here">
+        <path d="M0 -2 1.3 1.4 0 .85 -1.3 1.4Z" />
+      </g>
+    </svg>
+    <div class="trip-options">
+      <div class="transport" role="group" aria-label="Travel mode">
+        <button data-mode="walk" aria-pressed="true">
+          Walk
+        </button>
+        <button data-mode="ride" aria-pressed="false">
+          Ride
+        </button>
+      </div>
+      <div class="destinations"></div>
+    </div>
+  </div>
+  <small class="portal-tip">Inside the computer · Walk to a terminal</small>
+  <div class="reticle" aria-hidden="true"></div>
+  <div id="jump-guide" hidden>
+    <span aria-hidden="true">↗</span>
+    <div>
+      <b></b>
+      <small></small>
+    </div>
+  </div>
+  <div class="screen-controls" hidden>
+    <button data-command="earlier" aria-label="Previous display item">
+      ‹
+    </button>
+    <small></small>
+    <button
+      class="auto-slide"
+      type="button"
+      aria-pressed="true"
+      aria-label="Rotate hologram automatically"
+    >
+      Ⅱ
+    </button>
+    <button data-command="later" aria-label="Next display item">
+      ›
+    </button>
+  </div>
+  <div class="skills-hud">
+    <button data-command="wave" aria-label="Wave to other players" aria-keyshortcuts="V">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M5 13c.6-1.4 2-1 3 0l3 4L8 8c-.7-2.3 2.5-3.4 3.3-1l3.2 7-1.7-9c-.4-2.4 3-2.8 3.5-.4l2.2 9-.5-8c-.2-2.3 3.3-2.2 3.5 0l.9 10 2-3.5c1.3-2.1 4-.5 3 1.7l-3.8 10a8.4 8.4 0 0 1-14 1L5 16c-.7-1.1-.6-2-.1-3ZM3 9Q2 5 5 3M26 5q4 1 4 5" />
+      </svg>
+      <kbd>V</kbd>
+    </button>
+    <button data-command="power" aria-label="Use Scan power" aria-keyshortcuts="R">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M19 2 4 19h10l-1 11 15-18H17z" />
+      </svg>
+      <span>Scan</span>
+      <kbd>R</kbd>
+    </button>
+  </div>
+  <div class="notice" role="status" hidden></div>
+  <button class="stop-walk" data-command="stop" hidden>
+    Stop walking
+  </button>
+  <div class="travel-actions">
+    <button data-command="visit" aria-keyshortcuts="E" aria-live="polite">
+      <kbd>E</kbd>
+      <span>Open</span>
+    </button>
+    <button data-command="fly">
+      <kbd>F</kbd> <span>Portal</span> ↗
+    </button>
+  </div>
+  <div class="touch">
+    <small class="touch-tip">Drag to look</small>
+    <div id="stick" aria-label="Drag to walk" role="img">
+      <i></i>
+    </div>
+    <button class="jump" data-command="jump" aria-label="Jump">
+      ↑
+    </button>
+  </div>
+</div>
+<div class="desk-hud">
+  <button data-command="inspect">← Leave desk</button>
+  <button class="enter-computer" data-command="computer">
+    Enter computer →
+  </button>
+</div>
+<div class="hints">
+  <span>
+    <kbd>WASD</kbd> Move
+  </span>
+  <span>
+    <kbd>Mouse</kbd> Look
+  </span>
+  <span>
+    <kbd>Space</kbd> Jump
+  </span>
+  <span>
+    <kbd>M</kbd> Map
+  </span>
+  <span>
+    <kbd>Esc</kbd> Cursor
+  </span>
+</div>
+<small class="look-tip">Drag to rotate · ← → Change pilot</small>
+<button class="online" hidden aria-haspopup="dialog" aria-controls="guide">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="9" cy="8" r="3" />
+    <path d="M2 20v-2c0-6 14-6 14 0v2m0-15a3 3 0 0 1 0 6m2 3q4 1 4 6" />
+  </svg>
+  <span></span>
+</button>

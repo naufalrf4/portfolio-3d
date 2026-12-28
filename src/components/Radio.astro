@@ -1,0 +1,35 @@
+<aside aria-label="Multiverse Radio">
+  <audio loop preload="none" src="/assets/night-shift.mp3"></audio>
+  <div id="deck" hidden>
+    <div class="track">
+      <i aria-hidden="true"></i>
+      <div>
+        <strong>Night Shift</strong>
+        <small>Original instrumental</small>
+      </div>
+    </div>
+    <div class="timeline">
+      <time>0:00</time>
+      <progress max="32" value="0" aria-label="Track progress"></progress>
+      <span>0:32</span>
+    </div>
+    <div class="volume">
+      <label>
+        Volume <input type="range" min="0" max="100" value="45" />
+      </label>
+      <button id="mute">Mute</button>
+    </div>
+    <p role="status"></p>
+  </div>
+  <div class="radio">
+    <button id="toggle" data-track="radio" aria-label="Play radio">
+      ▶
+    </button>
+    <button id="expand" aria-expanded="false" aria-controls="deck" aria-label="Multiverse Radio">
+      <span>Multiverse Radio</span>
+      <svg viewBox="0 0 24 24">
+        <path d="M2 9v6m5-9v12m5-16v20m5-15v10m5-8v6" />
+      </svg>
+    </button>
+  </div>
+</aside>
