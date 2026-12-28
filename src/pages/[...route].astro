@@ -1,0 +1,13 @@
+---
+import Portfolio from '../layouts/Portfolio.astro';
+import { catalog } from '../shared/catalog.js';
+
+export function getStaticPaths() {
+  return Array.from(catalog.keys())
+    .filter((path) => path !== '/404')
+    .map((path) => ({ params: { route: path.slice(1) || undefined }, props: { path } }));
+}
+const { path } = Astro.props;
+---
+
+<Portfolio path={path} />

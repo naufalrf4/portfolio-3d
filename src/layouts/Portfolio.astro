@@ -1,0 +1,86 @@
+---
+import Navigation from '../components/Navigation.astro';
+import CityGuide from '../components/CityGuide.astro';
+import Welcome from '../components/Welcome.astro';
+import ControlGuide from '../components/ControlGuide.astro';
+import World from '../components/World.astro';
+import Reader from '../components/Reader.astro';
+import Radio from '../components/Radio.astro';
+import AssistantShortcut from '../components/AssistantShortcut.astro';
+import { page } from '../features/portfolio/pages.js';
+import { metadata, structuredData } from '../shared/catalog.js';
+import '../styles/site.css';
+interface Props {
+  path: string;
+}
+const { path } = Astro.props;
+const home = path === '/';
+const meta = metadata(path);
+// Only the repository's editorial templates feed set:html. Remote text is
+// inserted by DOM methods after mount. Forms are inert until handlers attach.
+const html = home
+  ? ''
+  : page(path, false, [], { live: true, reads: true, guestbookReady: false })
+      .replaceAll('href="#/', 'href="/')
+      .replaceAll('<form ', '<form inert ');
+const json = JSON.stringify(structuredData(path)).replaceAll('<', '\\u003c');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#101014" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content={meta.indexable ? 'index,follow' : 'noindex,follow'} />
+    <title>{meta.title}</title>
+    <meta name="description" content={meta.description} />
+    <meta name="author" content="Naufal Rizqullah Firdaus" />
+    <link rel="canonical" href={meta.canonical} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" href="/rss.xml" title="nauatdev field notes" />
+    <meta property="og:title" content={meta.title} />
+    <meta property="og:description" content={meta.description} />
+    <meta property="og:type" content={path.startsWith('/publications/') ? 'article' : 'website'} />
+    <meta property="og:url" content={meta.canonical} />
+    <meta property="og:image" content={meta.image} />
+    <meta property="og:site_name" content="nauatdev" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={meta.title} />
+    <meta name="twitter:description" content={meta.description} />
+    <meta name="twitter:image" content={meta.image} />
+    <link
+      rel="preload"
+      href="/assets/display.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin="anonymous"
+    />
+    <script type="application/ld+json" is:inline set:html={json}></script>
+    <script src="../client/app.js"></script>
+  </head>
+  <body class:list={{ reading: !home }} data-route={path}>
+    <Navigation />
+    <CityGuide />
+    <Welcome />
+    <ControlGuide />
+    <main id="main" tabindex="-1">
+      <World home={home} poster={meta.poster} />
+      <Reader path={path} html={html} />
+    </main>
+    <Radio />
+    <AssistantShortcut />
+    <noscript>
+      <div class="basic-nav">
+        <a href="/">Home</a>
+        <a href="/projects">Work</a>
+        <a href="/playground">Play</a>
+        <a href="/about">About</a>
+        <a href="/contact">Contact</a>
+        <a href="/overview">Read the portfolio</a>
+        <p>Enable JavaScript to explore the city and use the forms.</p>
+      </div>
+    </noscript>
+  </body>
+</html>
