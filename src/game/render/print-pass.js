@@ -80,6 +80,7 @@ export function createPrintPass(renderer, { compact, hdr }) {
   // additional bloom pyramid. Direct modes bypass this pass altogether.
   const bloom =
     hdr && !compact ? new UnrealBloomPass(new T.Vector2(64, 64), 0.34, 0.49, 1.05) : null;
+  let cold = !compact && hdr;
   const screen = new T.Scene();
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const uniforms = {
@@ -124,9 +125,16 @@ export function createPrintPass(renderer, { compact, hdr }) {
       uniforms.accent.value.set(role[3]);
       uniforms.fillLight.value.set(role[4]);
     },
-    draw(scene, view, seconds, pulse) {
+    draw(scene, view, seconds, pulse, warm) {
       renderer.setRenderTarget(target);
+      // Queue links together before the first draw asks for shader locations.
+      // A late environment keeps the usual progressive loading path.
+      if (cold) {
+        cold = false;
+        if (scene.environment) renderer.compile(scene, view);
+      }
       renderer.render(scene, view);
+      warm?.();
       if (bloom && uniforms.shafts.value) {
         bloom.strength = 0.225 + pulse * 0.35;
         bloom.render(renderer, null, target);

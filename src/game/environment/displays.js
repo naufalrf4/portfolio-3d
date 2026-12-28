@@ -115,6 +115,9 @@ export function createDisplays({ compact, invalidate, controls }) {
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
+    // The two large faces are painted on demand and uploaded into WebGL.
+    // Keep their source on the CPU to avoid blocking on a GPU canvas readback.
+    if (w >= 512) canvas.getContext('2d', { willReadFrequently: true });
     const tex = new T.CanvasTexture(canvas);
     tex.colorSpace = T.SRGBColorSpace;
     tex.anisotropy = 2;
@@ -549,6 +552,10 @@ export function createDisplays({ compact, invalidate, controls }) {
   }
   return {
     root,
+    prepare(renderer) {
+      renderer.initTexture(display.material.map);
+      renderer.initTexture(focusPlane.material.map);
+    },
     page,
     setFeed,
     update,

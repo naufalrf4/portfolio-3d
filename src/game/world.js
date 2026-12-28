@@ -242,6 +242,17 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
   const vehicles = own(createVehicles({ compact }));
   const powers = own(createPowers(actor, platforms));
   const animate = createAnimator(actor);
+  // Compile against the same HDR target used by the runway and holograms.
+  // Doing this after first paint keeps driver linking out of the first crossing.
+  const warmTravel = () => {
+    renderer.compile(skyways.root, view, world);
+    renderer.compile(stations.root, view, world);
+    renderer.compile(displays.root, view, world);
+    displays.prepare(renderer);
+  };
+  // A nearby HDR can finish before first draw. Avoid compiling the entire
+  // studio twice, while still showing the fallback on a slow connection.
+  const lightDeadline = hdr && !compact ? performance.now() + 140 : 0;
   const tracking = new T.Vector3();
   const aim = new T.Vector3(),
     desk = new T.Vector3(-3.4, 1.63, -1.65);
@@ -689,6 +700,16 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
         suspend();
         return;
       }
+      if (
+        !frames &&
+        !journey &&
+        !state.travelling &&
+        !world.environment &&
+        performance.now() < lightDeadline
+      ) {
+        invalidate();
+        return;
+      }
       if (resizePending) size();
       if (!w || !h) {
         last = 0;
@@ -778,7 +799,8 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     if (vehicles.root.visible) vehicles.update(state, t, reduced.matches);
     if (!budget.direct) {
       try {
-        post.draw(world, view, elapsed, pulse);
+        if (roof.root.visible) mirror.update(now, state.speed > 0.3);
+        post.draw(world, view, elapsed, pulse, !compact && frames === 2 ? warmTravel : null);
       } catch (error) {
         if (gl.isContextLost()) throw error;
         // Recover from an unsupported HDR or post-processing target once.

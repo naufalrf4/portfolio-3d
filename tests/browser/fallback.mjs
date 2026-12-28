@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { launch, localContext, origin, checkSession } from './browser.mjs';
+import { launch, load, localContext, origin, checkSession } from './browser.mjs';
 import hero from './checks/hero.mjs';
 
 const browser = await launch();
@@ -83,6 +83,27 @@ try {
   await checkSession(browser);
   await staticReader(1440, 900);
   await staticReader(390, 844);
+  // Hold HDR until the scene responds. A stalled lighting asset must leave
+  // the studio navigable with its local lights, even on a cold load.
+  const studio = await localContext(browser, 1440, 900, issues);
+  const { promise, resolve } = Promise.withResolvers();
+  try {
+    const page = await studio.newPage();
+    await page.route('**/assets/rooftop.hdr', async (route) => {
+      await promise;
+      await route.continue();
+    });
+    await load(page);
+    await page.locator('.next').click();
+    assert.equal(await page.locator('.callsign strong').textContent(), 'Byte');
+    resolve();
+    await page.waitForLoadState('networkidle');
+    await page.locator('#world.live').waitFor();
+    results.push({ mode: 'late-hdr', interactive: true });
+  } finally {
+    resolve();
+    await studio.close();
+  }
   for (const mode of ['no-webgl', 'save-data']) {
     const context = await localContext(browser, 390, 844, issues, { reducedMotion: 'reduce' });
     try {

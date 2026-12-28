@@ -282,6 +282,46 @@ test('all quality rungs respect physical pixel ceilings and a manual Light choic
   }
 });
 
+test('only a ready desktop HDR environment gets batched before the first render', () => {
+  for (const [compact, hdr, ready] of [
+    [true, true, true],
+    [false, false, true],
+    [false, true, false],
+    [false, true, true],
+  ]) {
+    const scene = new T.Scene();
+    const view = new T.PerspectiveCamera();
+    const texture = new T.Texture();
+    if (ready) scene.environment = texture;
+    const events = [];
+    const post = createPrintPass(
+      {
+        setRenderTarget() {},
+        compile: (world, camera) => {
+          assert.equal(world, scene);
+          assert.equal(camera, view);
+          events.push('compile');
+        },
+        render: (world) => {
+          if (world === scene) events.push('draw');
+        },
+      },
+      { compact, hdr }
+    );
+    try {
+      post.resize(640, 384, 'balanced');
+      post.draw(scene, view, 0, 0);
+      scene.environment = texture;
+      post.draw(scene, view, 1, 0);
+      const expected = !compact && hdr && ready ? ['compile', 'draw', 'draw'] : ['draw', 'draw'];
+      assert.deepEqual(events, expected);
+    } finally {
+      texture.dispose();
+      post.dispose();
+    }
+  }
+});
+
 test('Light never renders a second mirrored city, and compact Full uses a single grade without bloom', () => {
   for (const compact of [true, false]) {
     const roof = createRooftop({ compact, hdr: true });
@@ -301,11 +341,23 @@ test('Light never renders a second mirrored city, and compact Full uses a single
         const live = !compact && mode === 'full';
         assert.equal(roof.root.getRenderTarget().width, live ? 512 : 1);
         assert.equal(roof.root.onBeforeRender === reflect, live);
+        mirror.update(100, true);
+        assert.equal(roof.root.onBeforeRender === reflect, live, 'mode changes need a fresh image');
+        mirror.update(115, true);
+        assert.notEqual(roof.root.onBeforeRender, reflect, 'reuse a recent moving reflection');
+        mirror.update(130, true);
+        assert.equal(roof.root.onBeforeRender === reflect, live, 'refresh after 30 ms');
+        mirror.update(135, false);
+        assert.equal(roof.root.onBeforeRender === reflect, live, 'stationary orbit stays precise');
         if (!live) roof.root.onBeforeRender();
         post.resize(513, 824, mode);
       }
       post.resize(640, 384, compact ? 'full' : 'balanced');
-      post.draw(new T.Scene(), new T.PerspectiveCamera(), 2, 0);
+      let warmAfter;
+      post.draw(new T.Scene(), new T.PerspectiveCamera(), 2, 0, () => {
+        warmAfter = calls.length;
+      });
+      assert.equal(warmAfter, 2, 'warm programs while the travel render target is bound');
       assert.equal(calls.length, 3);
       assert.equal(calls[0], 640);
       assert.equal(calls[2].children[0].material.uniforms.shafts.value, false);

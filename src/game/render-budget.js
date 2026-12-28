@@ -110,12 +110,23 @@ export function budgetMirror(plane, compact) {
   const tint = new T.DataTexture(new Uint8Array([11, 10, 24, 255]), 1, 1);
   tint.needsUpdate = true;
   const skip = () => {};
+  let live = false;
+  let refreshedAt = -Infinity;
   return {
     setMode(mode) {
-      const live = !compact && mode === 'full';
+      live = !compact && mode === 'full';
+      refreshedAt = -Infinity;
       plane.onBeforeRender = live ? reflect : skip;
       sampler.value = live ? target.texture : tint;
       target.setSize(live ? 512 : 1, live ? 512 : 1);
+    },
+    // Reuse only a recent reflection during movement. Keep the projection and
+    // its texture paired, and refresh on every slow frame or stationary orbit.
+    update(now, moving) {
+      if (!live) return;
+      const reuse = moving && now - refreshedAt < 30;
+      plane.onBeforeRender = reuse ? skip : reflect;
+      if (!reuse) refreshedAt = now;
     },
     dispose() {
       plane.onBeforeRender = reflect;
