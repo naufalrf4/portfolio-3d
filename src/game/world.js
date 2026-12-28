@@ -9,6 +9,7 @@ import { createSkyways } from './environment/skyways.js';
 import { createPlayers } from './peers/players.js';
 import { createGear } from './character/gear.js';
 import { createRunner } from './character/runner.js';
+import { nextStop } from '../shared/paths.js';
 import { createRoom } from './environment/room.js';
 import { createCity } from './environment/city.js';
 import { createDistrict, platforms } from './environment/district.js';
@@ -344,7 +345,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     ui.notify('Waving to nearby players', 1250);
     invalidate(1.24);
   }
-  function walk(index = 1) {
+  function walk(index) {
     if (state.flight || state.leap || state.falling || state.cyber) return;
     if (reduced.matches) return fly(index);
     controls.clear();
@@ -355,7 +356,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     stopButton.textContent = 'Stop walk · ' + stops[index].name + ' ×';
     invalidate(1);
   }
-  function fly(index = state.area === stops.length - 1 ? 1 : state.area + 1) {
+  function fly(index = nextStop(state.area)) {
     if (state.flight || state.falling) return;
     inspect(false);
     controls.clear();
@@ -472,7 +473,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     visit,
     power,
     wave,
-    play: () => walk(1),
+    play: () => walk(nextStop(0)),
     stop: () => {
       walker.cancel();
       invalidate(0.7);

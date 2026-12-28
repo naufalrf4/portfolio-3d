@@ -203,16 +203,16 @@ async function frameSample(width, height) {
       observer.observe(canvas, { attributes: true, attributeFilter: ['data-render-mode'] });
       await wait(2000);
       // Sample actual movement, even when a software renderer cannot finish the
-      // trip in real time. The browser suite separately asserts arrival at Work.
+      // trip in real time. The browser suite separately asserts arrival at About.
       const first = frames();
       const start = performance.now();
       hero.querySelector('.enter').click();
       document.querySelector('#begin').click();
-      let reachedWork;
+      let reachedAbout;
       do {
         await new Promise(requestAnimationFrame);
-        reachedWork = canvas.dataset.area === 'Work' && !hero.matches('.flying, .autowalk');
-      } while (!reachedWork && performance.now() - start < 7000);
+        reachedAbout = canvas.dataset.area === 'About' && !hero.matches('.flying, .autowalk');
+      } while (!reachedAbout && performance.now() - start < 7000);
       observer.disconnect();
       const tripMs = Math.round(performance.now() - start);
       const initial = frames();
@@ -224,7 +224,7 @@ async function frameSample(width, height) {
       return {
         renderer,
         modes,
-        reachedWork,
+        reachedAbout,
         tripMs,
         tripFrames,
         viewport: [innerWidth, innerHeight],

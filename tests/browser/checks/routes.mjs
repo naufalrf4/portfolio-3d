@@ -200,8 +200,15 @@ export default async function routes() {
       !$('#note, #logout, #content form, #content a[data-path^="/auth/"]'),
       'wall has no write controls'
     );
-    check(all('#notes .wall-entry').length === 3, 'offline pilot notes');
+    check(all('#notes .wall-entry').length === 6, 'offline pilot notes');
     check($('#notes .pilot-portrait'), 'illustrated wall');
+    if (matchMedia('(max-height: 580px) and (orientation: landscape)').matches) {
+      const bottom = $('.reader').getBoundingClientRect().bottom;
+      for (const control of ['aside', '.chat']) {
+        check($(control).getBoundingClientRect().top >= bottom, control + ' clears the reader');
+      }
+      check($('#notes .wall-entry p').getBoundingClientRect().top < bottom, 'first note in view');
+    }
     await go('/chat');
     for (const [choice, word] of [
       ['no', 'cancelled'],

@@ -9,15 +9,20 @@ export const nearStops = [
 
 export const stops = [
   { name: 'Studio', path: '/', x: 0, z: 0 },
-  { name: 'Work', path: '/projects', x: 3, z: -12 },
+  { name: 'About', path: '/about', x: 3, z: -12 },
   { name: 'Play', path: '/playground', x: -9, z: -25 },
-  { name: 'About', path: '/about', x: 14, z: -26 },
+  { name: 'Work', path: '/projects', x: 14, z: -26 },
   { name: 'Contact', path: '/contact', x: 8.5, z: -42 },
   { name: 'Guestbook', path: '/guestbook', x: -9.5, z: -42 },
   { name: 'Services', path: '/services', x: -11.5, z: -12 },
   { name: 'Publications', path: '/publications', x: 14.5, z: -12 },
   ...nearStops,
 ];
+
+// The guided order is independent of physical deck IDs used by movement and Presence.
+export const tour = [0, 1, 6, 5, 3, 4, 10, 8, 2, 7, 9, 11, 12];
+export const stopNumber = (area) => tour.indexOf(area) + 1;
+export const nextStop = (area) => tour[stopNumber(area) % tour.length];
 
 // Permanent deck geometry stays at y=0. Each span overlaps its landing by
 // 26 cm, with narrower return lanes alongside the rear-facing displays.

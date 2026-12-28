@@ -30,11 +30,11 @@ export default async function motion() {
   hero.querySelector('.enter').click();
   document.querySelector('#begin').click();
   while (
-    canvas.dataset.area !== 'Work' ||
+    canvas.dataset.area !== 'About' ||
     hero.classList.contains('flying') ||
     hero.classList.contains('autowalk')
   ) {
-    if (performance.now() - start > 22000) throw new Error('Work roof not reached');
+    if (performance.now() - start > 22000) throw new Error('About roof not reached');
     await new Promise(requestAnimationFrame);
   }
   result.tripMs = Math.round(performance.now() - start);

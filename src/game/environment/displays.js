@@ -1,7 +1,8 @@
-import { initials } from '../../features/guestbook/entries.js';
 import * as T from 'three';
 import { assembly } from './terminal-model.js';
+import { createVisitorWall } from './visitor-wall.js';
 import { asset } from '../../shared/assets.js';
+import { stopNumber } from '../../shared/paths.js';
 import { stops } from '../controls/movement.js';
 import { platforms } from './district.js';
 import { work } from '../../features/portfolio/projects.js';
@@ -9,22 +10,22 @@ import { work } from '../../features/portfolio/projects.js';
 const ivory = '#fff5df';
 const black = '#0b0a1d';
 const decks = {
-  1: work.map(([slug, title, type, , tech]) => ({
-    title,
-    sub: tech || type,
-    image: 'work/' + slug + '.webp',
-    path: '/projects/' + slug,
-  })),
+  1: [
+    { title: 'Naufal Rizqullah Firdaus', sub: 'Product & creative engineer', image: 'avatar.webp' },
+    { title: 'Software to hardware', sub: 'See how I design and build.', path: '/about' },
+    { title: 'Curriculum vitae', sub: 'Read my experience and skills.', path: '/cv' },
+  ],
   2: [
     { title: 'Ink knot', sub: 'Grab the mesh and twist it.', path: '/playground/knot' },
     { title: 'Signal bench', sub: 'Change the strength of a sensor.', path: '/playground/sensor' },
     { title: 'Print screen', sub: 'Dial in your own halftone.', path: '/playground/dots' },
   ],
-  3: [
-    { title: 'Naufal Rizqullah Firdaus', sub: 'Product & creative engineer', image: 'avatar.webp' },
-    { title: 'Software to hardware', sub: 'See how I design and build.', path: '/about' },
-    { title: 'Curriculum vitae', sub: 'Read my experience and skills.', path: '/cv' },
-  ],
+  3: work.map(([slug, title, type, , tech]) => ({
+    title,
+    sub: tech || type,
+    image: 'work/' + slug + '.webp',
+    path: '/projects/' + slug,
+  })),
   4: [
     { title: 'Get in touch', sub: 'contact@naufalrf.net' },
     {
@@ -69,9 +70,9 @@ const decks = {
 const headings = stops.map((stop) => stop.name);
 const action = [
   '',
-  'Open project',
-  'Try experiment',
   'View profile',
+  'Try experiment',
+  'Open project',
   'Contact',
   'Open guestbook',
   'View work',
@@ -115,7 +116,7 @@ export function createDisplays({ compact, invalidate, controls }) {
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
-    // The two large faces are painted on demand and uploaded into WebGL.
+    // The large faces are painted on demand and uploaded into WebGL.
     // Keep their source on the CPU to avoid blocking on a GPU canvas readback.
     if (w >= 512) canvas.getContext('2d', { willReadFrequently: true });
     const tex = new T.CanvasTexture(canvas);
@@ -153,16 +154,16 @@ export function createDisplays({ compact, invalidate, controls }) {
       depthWrite: false,
       side: T.DoubleSide,
       blending: T.AdditiveBlending,
-      uniforms: { t: { value: 0 }, tint: { value: trim.color } },
+      uniforms: { t: { value: 0 }, tint: { value: trim.color }, visibility: { value: 1 } },
       vertexShader:
         'varying vec2 v; void main(){v=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: `varying vec2 v;
-      uniform float t;uniform vec3 tint;
+      uniform float t;uniform vec3 tint;uniform float visibility;
       void main(){
         float beam = pow(.5+.5*cos(75.398*v.x+t*1.33),28.);
         float sweep = pow(.5+.5*cos(v.y*70.-t*7.),9.);
         float fade = 1.-smoothstep(.08,1.,v.y);
-        gl_FragColor=vec4(tint,(.035+beam*.14+.032*sweep)*fade);
+        gl_FragColor=vec4(tint,(.035+beam*.14+.032*sweep)*fade*visibility);
       }`,
     })
   );
@@ -210,7 +211,8 @@ export function createDisplays({ compact, invalidate, controls }) {
     new T.MeshBasicMaterial({ toneMapped: false, map: texture(512, 320) })
   );
   front.add(focusPlane);
-  let area = 0,
+  let wall,
+    area = 0,
     active = 0,
     primary,
     secondary,
@@ -267,8 +269,22 @@ export function createDisplays({ compact, invalidate, controls }) {
     c.fillText(headings[face.userData.area].toUpperCase(), 128, 88, 234);
     map.needsUpdate = true;
   }
-  function paint() {
+  function paint(step = 0) {
     if (!area || disposed) return;
+    scroller.textContent = two(active + 1) + ' / ' + two(data[area].length);
+    display.visible = area !== 5;
+    if (area === 5) {
+      if (!wall) {
+        const [left, right] = platforms[area - 1];
+        const map = compact ? texture(1280, 640) : texture(1920, 960);
+        wall = createVisitorWall(right - left - 0.6, map, invalidate);
+        front.add(wall.mesh);
+      }
+      wall.mesh.visible = true;
+      emblem.visible = focusPlane.visible = false;
+      wall.show(data[area], active, primary, secondary, step);
+      return;
+    }
     const entry = current();
     const map = display.material.map,
       c = map.image.getContext('2d');
@@ -301,7 +317,7 @@ export function createDisplays({ compact, invalidate, controls }) {
     }
     c.fillStyle = secondary;
     c.font = 'bold 28px monospace';
-    c.fillText('~/nau  /  ' + two(area + 1), 70, 55);
+    c.fillText('~/nau  /  ' + two(stopNumber(area)), 70, 55);
     c.textAlign = 'right';
     c.fillText(two(active + 1) + ' / ' + two(data[area].length), 615, 55);
     c.textAlign = 'left';
@@ -309,20 +325,11 @@ export function createDisplays({ compact, invalidate, controls }) {
     c.font = '112px Cover, sans-serif';
     c.fillText(headings[area].toUpperCase(), 41, 164, 576);
     c.fillStyle = ivory;
-    c.font = area === 5 ? 'bold 46px sans-serif' : '78px Cover, sans-serif';
-    const message = area === 5 && entry.author;
-    fit(
-      c,
-      message ? '“' + entry.title + '”' : entry.title,
-      46,
-      area === 5 ? 243 : 257,
-      565,
-      area === 5 ? 55 : 71,
-      area === 5 ? 3 : 2
-    );
+    c.font = '78px Cover, sans-serif';
+    fit(c, entry.title, 46, 257, 565, 71, 2);
     c.fillStyle = secondary;
     c.font = 'bold 31px monospace';
-    c.fillText(message ? '— ' + entry.author : entry.sub || '', 47, 404, 558);
+    c.fillText(entry.sub || '', 47, 404, 558);
     c.fillStyle = primary;
     c.fillRect(0, 448, 1024, 64);
     c.fillStyle = black;
@@ -353,7 +360,6 @@ export function createDisplays({ compact, invalidate, controls }) {
     for (const bar of bars) bar.visible = !knot.visible;
     focusPlane.visible = !emblem.visible;
     if (focusPlane.visible) paintTile(entry);
-    scroller.textContent = two(active + 1) + ' / ' + two(data[area].length);
   }
   function paintTile(entry) {
     const map = focusPlane.material.map,
@@ -362,8 +368,7 @@ export function createDisplays({ compact, invalidate, controls }) {
     c.fillRect(0, 0, 512, 320);
     c.fillStyle = '#130f28';
     c.fillRect(7, 7, 498, 306);
-    const pilot = Number.isInteger(entry.pilot);
-    const url = pilot ? 'pilots.webp' : entry.avatar || entry.image;
+    const url = entry.image;
     if (selectedImage && selectedImage.id !== url) releaseImage();
     if (url && !selectedImage) {
       const img = (selectedImage = new Image());
@@ -375,66 +380,14 @@ export function createDisplays({ compact, invalidate, controls }) {
           invalidate(0.25);
         }
       };
-      if (entry.avatar) {
-        img.crossOrigin = 'anonymous';
-        img.referrerPolicy = 'no-referrer';
-        img.src = entry.avatar;
-      } else img.src = asset(url);
+      img.src = asset(url);
     }
-    if (area === 5 && entry.author) {
-      c.save();
-      c.translate(256, 143);
-      c.fillStyle = primary;
-      c.beginPath();
-      c.arc(0, 0, 120, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = black;
-      c.font = '105px Cover,sans-serif';
-      c.textAlign = 'center';
-      c.fillText(initials(entry.author), 0, 32, 165);
-      if (url && selectedImage?.complete && selectedImage.naturalWidth) {
-        c.beginPath();
-        c.arc(0, 0, 111, 0, Math.PI * 2);
-        c.clip();
-        if (pilot) {
-          const w = selectedImage.naturalWidth / 6;
-          c.drawImage(
-            selectedImage,
-            w * entry.pilot,
-            0,
-            w,
-            selectedImage.naturalHeight,
-            -111,
-            -111,
-            222,
-            222
-          );
-        } else c.drawImage(selectedImage, -111, -111, 222, 222);
-      }
-      c.restore();
-      c.fillStyle = secondary;
-      c.font = 'bold 25px monospace';
-      c.textAlign = 'center';
-      c.fillText(entry.author, 256, 300, 454);
-      c.textAlign = 'left';
-    } else if (url && selectedImage?.complete && selectedImage.naturalWidth) {
+    if (url && selectedImage?.complete && selectedImage.naturalWidth) {
       const img = selectedImage;
       const factor = Math.min(484 / img.naturalWidth, 289 / img.naturalHeight);
       const width = img.naturalWidth * factor,
         height = img.naturalHeight * factor;
       c.drawImage(img, (512 - width) / 2, (320 - height) / 2, width, height);
-    } else if (area === 5) {
-      c.fillStyle = primary;
-      c.fillRect(28, 43, 456, 212);
-      c.beginPath();
-      c.moveTo(77, 248);
-      c.lineTo(77, 295);
-      c.lineTo(149, 248);
-      c.fill();
-      c.fillStyle = black;
-      c.font = 'bold 87px monospace';
-      c.fillText('>_ ' + two(active + 1), 76, 177, 358);
-      c.fillRect(70, 200, 350, 10);
     } else if (area === 10) {
       c.fillStyle = primary;
       c.fillRect(65, 43, 382, 52);
@@ -485,7 +438,7 @@ export function createDisplays({ compact, invalidate, controls }) {
     if (!area || data[area].length < 2) return;
     active = (active + delta + data[area].length) % data[area].length;
     age = 0;
-    paint();
+    paint(delta);
     invalidate(0.92);
   }
   function setFeed(id, rows) {
@@ -504,30 +457,37 @@ export function createDisplays({ compact, invalidate, controls }) {
     }
     root.visible = !state.cyber;
     if (next !== area) {
+      if (area === 5) wall.hide();
+      releaseImage();
       area = next;
-      if (!area) releaseImage();
       if (area) {
         front.position.copy(faces[area - 1].position);
         refresh();
       }
     }
-    front.visible = !!area;
-    controls.hidden = !area || !visible || !!state.flight || data[area].length < 2;
+    const clearance = view.position.z - front.position.z;
+    // The follow camera can orbit through an emitter. Fade the fan before
+    // its additive shell fills the view and hide the reverse side.
+    front.visible = !!area && clearance > 0.45;
+    fan.material.uniforms.visibility.value = T.MathUtils.smoothstep(clearance, 0.7, 2.6);
+    controls.hidden = !front.visible || !visible || !!state.flight || data[area].length < 2;
     canRotate = !controls.hidden && !reduced && !state.falling;
     rotate.hidden = reduced;
     if (canRotate) schedule();
     else stop();
-    if (!area) return;
+    if (!front.visible) return;
     front.position.y = 3.16;
     const depth = view.position.distanceTo(front.position);
     const base = T.MathUtils.clamp(Math.min(view.aspect * 0.125, 0.153) * depth, 0.26, 1);
     // Grow the portrait screen upwards, keeping the emitter and the touch controls clear.
     const playerScale =
       view.aspect < 0.97 ? T.MathUtils.clamp(view.aspect * 0.182 * depth, base, 1) : base;
-    const lift = (playerScale - base) * surface.parameters.height * 0.5 * (1 - reader);
+    const phoneMargin = area === 5 && view.aspect < 0.7 ? 0.18 : 0;
+    const lift =
+      ((playerScale - base) * surface.parameters.height * 0.5 + phoneMargin) * (1 - reader);
     // As the reader opens, compose the entire projection alongside its pilot.
     const readerScale = Math.min(0.64, Math.max(0.34, view.aspect * depth * 0.035));
-    const scale = T.MathUtils.lerp(playerScale, readerScale, reader);
+    const scale = T.MathUtils.lerp(area === 5 ? 1 : playerScale, readerScale, reader);
     front.scale.setScalar(scale);
     front.position.y += lift;
     fan.position.y = (-1.56 - lift) / scale;
@@ -538,12 +498,19 @@ export function createDisplays({ compact, invalidate, controls }) {
       force = (1 - progress) ** 3;
     const phase = area * 1.81;
     const idle = reduced ? 0 : Math.sin(time * 1.65 + phase);
-    display.scale.set(1, 1 - 0.93 * force, 1);
-    display.position.set(0, idle * 0.048, 0.026);
-    display.rotation.y = -0.047 + idle * 0.033;
     fan.material.uniforms.t.value = time;
     led.rotation.z = time * 1.2;
     led.position.y = (-2.7 - lift + 0.074 * idle) / scale;
+    fan.scale.x = area === 5 ? 2.2 : 1;
+    strip.visible = area !== 5;
+    if (area === 5) {
+      const approach = reduced ? 0 : T.MathUtils.clamp(stops[area].z - state.z, 0, 3.7);
+      wall.update(progress, approach * (1 - reader));
+      return;
+    }
+    display.scale.set(1, 1 - 0.93 * force, 1);
+    display.position.set(0, idle * 0.048, 0.026);
+    display.rotation.y = -0.047 + idle * 0.033;
     strip.scale.x = 0.61;
     strip.position.set(-0.97, reduced ? 0 : 1.13 * Math.sin(time * 1.65), 0.13);
     const x = 1.84 + force * (area % 2 ? 0.65 : -0.4);
@@ -575,7 +542,7 @@ export function createDisplays({ compact, invalidate, controls }) {
       paint();
     },
     pick(ray) {
-      if (!root.visible || !area) return;
+      if (!root.visible || !front.visible || !area) return;
       const [hit] = ray
         .intersectObject(front, true)
         .filter(
@@ -583,6 +550,13 @@ export function createDisplays({ compact, invalidate, controls }) {
             h.object.visible && h.object.parent.visible && ![strip, fan, led].includes(h.object)
         );
       if (!hit) return;
+      if (hit.object === wall?.mesh && data[area].length > 1 && hit.uv.y < 0.11) {
+        const x = hit.uv.x * 3 - 1;
+        if (x >= 0 && x <= 1 && (x < 0.18 || x > 0.82)) {
+          page(x < 0.5 ? -1 : 1);
+          return { changed: true };
+        }
+      }
       if (
         hit.object === display &&
         data[area].length > 1 &&
@@ -601,6 +575,7 @@ export function createDisplays({ compact, invalidate, controls }) {
       rotate.onclick = null;
       controls.hidden = true;
       releaseImage();
+      wall?.hide();
       const meshes = new Set(),
         materials = new Set();
       root.traverse((node) => {

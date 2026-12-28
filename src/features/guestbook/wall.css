@@ -91,3 +91,24 @@
     font-size: 16px;
   }
 }
+@media (max-height: 580px) and (orientation: landscape) {
+  #panel:is([data-route='/guestbook'], [data-route^='/auth/']) .ra-plate {
+    grid-template-columns: minmax(0, 1fr) clamp(76px, 20svh, 106px);
+    margin-block: 6px 12px;
+  }
+  #panel:is([data-route='/guestbook'], [data-route^='/auth/']) .ra-title h1 {
+    font-size: min(14.7cqw, 13svh);
+  }
+  #panel[data-route^='/auth/'] .ra-title p {
+    font-size: 16px;
+    line-height: 1.35;
+    margin-block: 0 8px;
+    max-width: none;
+  }
+  #notes {
+    margin-top: 12px;
+  }
+  #notes .wall-entry {
+    padding: 12px;
+  }
+}

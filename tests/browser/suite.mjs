@@ -61,7 +61,7 @@ try {
       await load(page);
       const timings = await page.evaluate(motion);
       assert.equal(timings.reduced, preference === 'reduce');
-      assert(timings.tripFrames > 0, 'No rendered frame on entering Work');
+      assert(timings.tripFrames > 0, 'No rendered frame on entering About');
       if (timings.reduced)
         assert.equal(timings.roofIdleFrames, 0, 'Reduced motion must not spin at idle');
       report.motion.push(timings);

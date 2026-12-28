@@ -1272,7 +1272,13 @@
     display: none;
   }
   #panel {
-    padding: 56px 2% 12px;
+    padding: 56px 2% calc(68px + env(safe-area-inset-bottom));
+  }
+  #panel .reader-toolbar {
+    padding-block: 1px;
+  }
+  .reader .wrap {
+    padding-top: 12px;
   }
   .reader {
     width: 81%;

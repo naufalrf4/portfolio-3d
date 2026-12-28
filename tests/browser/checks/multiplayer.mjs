@@ -19,7 +19,7 @@ export default async function multiplayer(browser, issues) {
     for (const page of [a, b]) {
       await press(page, '.enter');
       await press(page, '#begin');
-      await state(page, { area: 'Work', transfer: '', walk: '' });
+      await state(page, { area: 'About', transfer: '', walk: '' });
     }
     await Promise.all([state(a, { players: '1' }), state(b, { players: '1' })]);
     const peer = (page) => page.locator('#crew-list button');

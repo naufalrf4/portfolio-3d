@@ -5,13 +5,13 @@ import { clamp } from './movement.js';
 
 const screen = [-3.35, 1.668, -1.162];
 const shots = {
-  projects: {
-    place: 'Work rooftop',
+  about: {
+    place: 'The mural',
     roof: 1,
     eye: [1.8, 1.68, -7.34],
     look: [2.98, 1.86, -14.18],
   },
-  about: { place: 'The mural', roof: 3, eye: [12.5, 1.9, -20.5], look: [13.97, 2, -28.32] },
+  projects: { place: 'Work rooftop', roof: 3, eye: [12.5, 1.9, -20.5], look: [13.97, 2, -28.32] },
   contact: { place: 'Signal tower', roof: 4, eye: [9.8, 1.45, -37.3], look: [8.4, 2, -43.3] },
   playground: {
     place: 'Play rooftop',

@@ -27,12 +27,27 @@ const demoNotes = [
     author: 'Echo · Demo',
     pilot: 4,
     title:
-      'I can float over the gap from About to Publications. Run, then jump when the cue lights up.',
+      'I can float over the gap from Work to Publications. Run, then jump when the cue lights up.',
   },
   {
     author: 'Fuse · Demo',
     pilot: 2,
     title: 'The photo booth at Work has two parts. Look for the kiosk app and the hardware build.',
+  },
+  {
+    author: 'Relay · Demo',
+    pilot: 3,
+    title: 'Pick a stop on the map. I’ll take the rail if you switch to Ride.',
+  },
+  {
+    author: 'Prism · Demo',
+    pilot: 5,
+    title: 'Try the ink knot at Play. Drag it to turn it in the light.',
+  },
+  {
+    author: 'Nau · Demo',
+    pilot: 0,
+    title: 'Open About for my timeline. The CV is one stop from Publications.',
   },
 ];
 
@@ -74,7 +89,7 @@ export function portfolio(updateFeed, onProject) {
     const rows = projects.filter((item) => !unpublished.has(item.path));
     // An empty list resets the 3D screen to its default deck. Use a neutral
     // archive link when the CMS has deliberately unpublished every project.
-    updateFeed(1, rows.length ? rows : [{ title: 'No published projects', path: '/projects' }]);
+    updateFeed(3, rows.length ? rows : [{ title: 'No published projects', path: '/projects' }]);
     return rows;
   }
   async function feed(area) {
@@ -86,7 +101,7 @@ export function portfolio(updateFeed, onProject) {
       updateFeed(5, rows ?? []);
       return rows;
     }
-    if (area === 1) currentProjects(await get('/projects'));
+    if (area === 3) currentProjects(await get('/projects'));
     if (area === 7) {
       const data = (await get('/blogs')) || snapshot.blogs;
       const rows = publications(data.blogs).map((blog) => ({

@@ -193,14 +193,14 @@ function verify(frames, mobile) {
     'The crossing used a power or another route'
   );
   const ready = frames.find((d) => d.target === 'Publications' && d.ready && d.guide);
-  assert(ready && ready.area === 'About', 'Missing in-viewport landing guide');
+  assert(ready && ready.area === 'Work', 'Missing in-viewport landing guide');
   assert.match(ready.guide, /Publications\s*·\s*4 m/i);
   assert.match(ready.guide, mobile ? /Tap ↑ now/i : /Space · Jump now/i);
   assert(ready.contrast >= 4.5, 'Jump destination or action hidden against the ready background');
   const leap = frames.filter((d) => d.leap);
   assert(
     leap.length >= 3 &&
-      leap.every((d) => d.leap === 'Publications' && d.area === 'About' && !d.guide && !d.landed)
+      leap.every((d) => d.leap === 'Publications' && d.area === 'Work' && !d.guide && !d.landed)
   );
   assert(
     leap.some((d) => d.z > -20 && d.z < -16 && d.y > 1.4),
@@ -328,18 +328,18 @@ async function test(browser, width, height) {
     await orbit(page, cdp, mobile);
     await press('.enter');
     await press('#begin');
-    await arrive('Work');
+    await arrive('About');
     const rounds = [];
     for (let round = 0; round < 2; round++) {
       if (mobile) await press('.map-toggle');
       else await page.keyboard.press('m');
       await press('[data-mode=ride]');
-      const about = '.destinations button:has-text("About")';
+      const work = '.destinations button:has-text("Work")';
       // The mouse can warp when the map hands pointer lock to the canvas.
       // Check both keyboard activation and the actual click on the repeat.
-      if (!mobile && round === 1) await page.locator(about).click();
-      else await press(about);
-      await arrive('About');
+      if (!mobile && round === 1) await page.locator(work).click();
+      else await press(work);
+      await arrive('Work');
       await page.locator('.notice').waitFor({ state: 'hidden' });
       const initial = await page.evaluate(() => ({
         ...document.querySelector('#world canvas').dataset,

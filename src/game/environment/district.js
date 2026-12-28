@@ -7,9 +7,9 @@ import { nearStops, stops } from '../controls/movement.js';
 // The controller and the roof geometry consume these same twelve isolated
 // rectangles. All landings share y = 0. Portals transfer the visitor between them.
 export const platforms = [
-  [-6, 6, -16, -9], // Work
+  [-6, 6, -16, -9], // About
   [-14, 0, -29, -20], // Play
-  [6, 18, -31, -20], // About
+  [6, 18, -31, -20], // Work
   [1, 16, -46, -35], // Contact
   [-16, -3, -46, -35], // Guestbook
   [-16, -7, -16, -9], // Services
@@ -56,21 +56,19 @@ function floorPrints(batch, nature = false) {
   }
 
   // Work — copper traces on a board.
+  const workshop = stops.find((stop) => stop.path === '/projects');
+  const trace = (x, z) => [workshop.x + x, workshop.z + z];
   for (let i = 0; i < 4; i++) {
     const dx = i * 0.23;
-    const via = [1.91 - dx, -11.79 + dx];
+    const via = trace(-0.09 - dx, 1.21 + dx);
     path(
-      [[-5.7, -13.7 + dx], [-2.6 - dx, -13.7 + dx], [-0.7 - dx, -11.8 + dx], via],
+      [trace(-7.7, -0.7 + dx), trace(-4.6 - dx, -0.7 + dx), trace(-2.7 - dx, 1.2 + dx), via],
       0.052,
       i === 0 ? copper : chalk
     );
     arc(...via, 0.103, 0, Math.PI * 2, 0.045, ink);
     path(
-      [
-        [2.85 + dx, -13.07],
-        [2.85 + dx, -13.64 - dx],
-        [4.3 + dx, -15.09 - dx],
-      ],
+      [trace(0.85 + dx, -0.07), trace(0.85 + dx, -0.64 - dx), trace(2.3 + dx, -2.09 - dx)],
       0.049,
       chalk
     );
@@ -78,8 +76,8 @@ function floorPrints(batch, nature = false) {
   for (let i = 0; i < 8; i++) {
     paintLine(
       batch,
-      [-3.72, -15.47 + i * 0.24],
-      [-3.2, -15.47 + i * 0.24],
+      trace(-5.72, -2.47 + i * 0.24),
+      trace(-5.2, -2.47 + i * 0.24),
       0.096,
       i % 2 ? chalk : paper
     );
@@ -105,9 +103,10 @@ function floorPrints(batch, nature = false) {
     chalk
   );
   // About — corner crop marks on a contact sheet.
+  const portrait = stops.find((stop) => stop.path === '/about');
   for (const sx of [-1, 1])
     for (const sz of [-1, 1]) {
-      const corner = [14 + sx * 2.08, -26 + sz * 2.4];
+      const corner = [portrait.x + sx * 2.08, portrait.z + sz * 2.4];
       path(
         [[corner[0] - sx * 0.76, corner[1]], corner, [corner[0], corner[1] - sz * 0.76]],
         0.115,
@@ -464,7 +463,7 @@ function wetDeck(shader, palette, grain) {
         if(forest)totalEmissiveRadiance+=laneInk*.063*vein*grain;
       } else {
         // The same weather mask changes albedo, gloss and worn-on paint.
-        roughnessFactor=mix(clamp(roughnessFactor,.48,.88),.24,wet);
+        roughnessFactor=mix(clamp(roughnessFactor,.48,.88),.34,wet);
         diffuseColor.rgb *= (.72+.42*medium)*(1.-.28*wet);
         float axis = rim.x<rim.y?pavement.y:pavement.x;
         float gutter = 1.-smoothstep(.063,.081,abs(distanceToRim-.39));
@@ -494,6 +493,14 @@ function wetDeck(shader, palette, grain) {
         '#include <metalnessmap_fragment>',
         `#include <metalnessmap_fragment>
       if (pilotIndex>=4) metalnessFactor=.017;
+    `
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+      // Compress the moving key-light reflection without dimming lane markers.
+      vec3 glint = reflectedLight.directSpecular;
+      reflectedLight.directSpecular /= 1. + 1.65 * max(glint.r,max(glint.g,glint.b));
     `
       )
       .replace(
@@ -737,7 +744,7 @@ function deckMesh(batch, compact, palette, grain) {
     for (let j = 1; j < corners.length - 1; j++) indices.push(offset, offset + j, offset + j + 1);
   }
   const tints = [
-    0x817b92, 0x75639b, 0x63849b, 0x8c6d7e, 0x827996, 0x6b7a93, 0x776988, 0x578798, 0x82718a,
+    0x63849b, 0x75639b, 0x817b92, 0x8c6d7e, 0x827996, 0x6b7a93, 0x776988, 0x578798, 0x82718a,
     0x887c9a, 0x677c9f, 0x985b77,
   ];
   platforms.forEach((bounds, i) => {

@@ -128,9 +128,9 @@ test('the studio and all twelve destinations have matching safe landing centres'
     stops.map(({ path }) => path),
     [
       '/',
-      '/projects',
-      '/playground',
       '/about',
+      '/playground',
+      '/projects',
       '/contact',
       '/guestbook',
       '/services',

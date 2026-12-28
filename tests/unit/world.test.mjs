@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { createMovement, stops } from '../../src/game/controls/movement.js';
+import { nextStop, tour, stopNumber } from '../../src/shared/paths.js';
 import { platforms } from '../../src/game/environment/district.js';
 import { destination } from '../../src/game/controls/journey.js';
 import { createGear } from '../../src/game/character/gear.js';
@@ -28,6 +29,32 @@ test('each Presence pilot resolves one portrait, world, project filter and power
     assert.ok(
       existsSync(new URL('../../public/assets/sounds/' + pilot.sound + '.mp3', import.meta.url))
     );
+  }
+});
+
+test('the guided tour, map numbers and first walk cover the same thirteen destinations', () => {
+  assert.deepEqual(
+    tour.map((i) => stops[i].path),
+    [
+      '/',
+      '/about',
+      '/services',
+      '/guestbook',
+      '/projects',
+      '/contact',
+      '/contact/meeting',
+      '/chat',
+      '/playground',
+      '/publications',
+      '/cv',
+      '/links',
+      '/ngl',
+    ]
+  );
+  assert.equal(new Set(tour).size, stops.length);
+  for (const [i, area] of tour.entries()) {
+    assert.equal(stopNumber(area), i + 1);
+    assert.equal(nextStop(area), tour[(i + 1) % stops.length]);
   }
 });
 
@@ -76,7 +103,7 @@ test('each route has a finite viewpoint and resolves the matching zone', () => {
     assert.ok([...shot.look, ...shot.eye].every(Number.isFinite));
     assert.notDeepEqual(shot.look, shot.eye);
   }
-  assert.equal(destination('/projects/monevhub').roof, 1);
+  assert.equal(destination('/projects/monevhub').roof, 3);
   assert.equal(destination('/playground/sensor').portal, true);
   assert.equal(destination('/contact/meeting').roof, 10);
   for (const [i, stop] of stops.entries())

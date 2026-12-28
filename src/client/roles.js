@@ -2,7 +2,7 @@ import { gameAudio } from '../features/audio/game.js';
 import { welcome } from '../features/onboarding/welcome.js';
 import { session } from '../services/api.js';
 import { metadata } from '../shared/catalog.js';
-import { stops as destinations, paths } from '../shared/paths.js';
+import { stops as destinations, nextStop, paths, tour } from '../shared/paths.js';
 import { pilots } from '../shared/pilots.js';
 
 export function setupHero(hero, reduced, go, markLocation, enterArea) {
@@ -259,7 +259,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
           ? stops[state.area].name
           : 'Studio';
       $('.travel-actions [data-command="fly"] span').textContent =
-        'To ' + stops[state.area + 1 === stops.length ? 1 : state.area + 1].name;
+        'To ' + stops[nextStop(state.area)].name;
       if (!$('.destinations').childElementCount) {
         for (const segment of paths) {
           const a = stops[segment.from],
@@ -269,9 +269,10 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
             line.setAttribute(k.replace('z', 'y'), v);
           $('.route-lines').append(line);
         }
-        stops.forEach(({ name, x, z }, index) => {
+        tour.forEach((index, order) => {
+          const { name, x, z } = stops[index];
           const button = document.createElement('button');
-          button.textContent = String(index + 1).padStart(2, '0') + ' ' + name;
+          button.textContent = String(order + 1).padStart(2, '0') + ' ' + name;
           button.onclick = () => {
             map(false);
             if (mode === 'walk' && !hero.classList.contains('in-computer')) stage.walk(index);
@@ -282,7 +283,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
           $('.destinations').append(button);
           const ns = 'http://www.w3.org/2000/svg';
           const number = document.createElementNS(ns, 'text');
-          number.textContent = index + 1;
+          number.textContent = order + 1;
           number.setAttribute('x', x);
           number.setAttribute('text-anchor', 'middle');
           number.setAttribute('y', z + 1.2);
@@ -299,7 +300,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
         });
       }
       for (const [i, button] of [...$('.destinations').children].entries()) {
-        button.setAttribute('aria-pressed', String(i === state.area));
+        button.setAttribute('aria-pressed', String(tour[i] === state.area));
       }
     }
     if (state.travelling) {

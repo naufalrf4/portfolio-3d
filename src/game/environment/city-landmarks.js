@@ -41,7 +41,7 @@ function line(batch, from, to, r, color) {
 }
 
 function compressor(batch) {
-  // A single compressor fits beside the Work–Play span. Set the fan back
+  // A single compressor fits beside the About–Play span. Set the fan back
   // from the deck so the open side can still be approached on foot.
   const x = -4.89;
   const z = -16.07;
@@ -66,10 +66,9 @@ function compressor(batch) {
 }
 
 function workshop(batch) {
-  compressor(batch);
   // The neon bracket is set into the front fascia, under the skyline.
-  const x = -3.93,
-    z = -8.84;
+  const x = 8.07,
+    z = -19.84;
   batch.block(x, -2.6, z, 3.5, 2.15, 0.32, ink);
   batch.banner(x - 1.66, -2.52, z + 0.01, 3.32, 1.99, frame);
   for (const side of [-1, 1]) {
@@ -166,6 +165,7 @@ function alleyLights(batch, compact) {
 }
 
 export function addLandmarks(batch, compact) {
+  compressor(batch);
   alleyLights(batch, compact);
   workshop(batch);
   play(batch);

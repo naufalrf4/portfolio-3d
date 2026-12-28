@@ -49,12 +49,12 @@ export default async function game() {
     click('#begin');
     await tick();
     await tick();
-    check(canvas.dataset.area === 'Work', 'work after play');
+    check(canvas.dataset.area === 'About', 'About after Play');
     check($('#world.roaming') && !$('#world.inspecting'), 'third person');
     $$('.travel button,.online,.radio button,.chat,#stick').forEach((b) => inspect(b));
-    check($('.screen-controls small').textContent.startsWith('01'), 'first project');
+    check($('.screen-controls small').textContent.startsWith('01'), 'first profile item');
     click('[data-command=later]');
-    check($('.screen-controls small').textContent.startsWith('02'), 'second project');
+    check($('.screen-controls small').textContent.startsWith('02'), 'second profile item');
     key('BracketLeft');
     check($('.screen-controls small').textContent.startsWith('01'), 'keyboard previous');
     key('KeyM');
@@ -73,16 +73,16 @@ export default async function game() {
     click('[data-mode=ride]');
     const names = [
       'Studio',
-      'Work',
-      'Play',
       'About',
-      'Contact',
-      'Guestbook',
       'Services',
-      'Publications',
-      'Assistant',
-      'CV',
+      'Guestbook',
+      'Work',
+      'Contact',
       'Meeting',
+      'Assistant',
+      'Play',
+      'Publications',
+      'CV',
       'Links',
       'NGL',
     ];
