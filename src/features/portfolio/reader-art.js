@@ -432,26 +432,6 @@ export function serviceExample(index) {
   return `<a class="ra-sample" href="#/projects/${slug}">${servicePlate(index)}<span>${title} ↗</span></a>`;
 }
 
-function projectInserts(main, path) {
-  if (path !== '/services') return;
-  const sections = main.querySelectorAll('section');
-  serviceExamples.forEach(([slug], i) => {
-    const section = sections[i],
-      item = work.find(([id]) => id === slug);
-    if (!section || !item || section.querySelector?.('.ra-sample')) return;
-    const sample = document.createElement('a');
-    sample.className = 'ra-sample';
-    sample.dataset.path = '/projects/' + slug;
-    sample.href = (location.protocol === 'file:' ? '#' : '') + sample.dataset.path;
-    sample.innerHTML = servicePlate(i);
-    const label = document.createElement('span');
-    label.textContent = item[1] + ' ↗';
-    sample.append(label);
-    section.classList.add('ra-service');
-    section.append(sample);
-  });
-}
-
 /** Enrich one mounted reader. No API calls or global listeners. */
 export function decorate(main, path, signal) {
   const heading = main.querySelector('h1');
@@ -500,5 +480,4 @@ export function decorate(main, path, signal) {
     { signal }
   );
   plate.append(copy, tool);
-  projectInserts(main, path);
 }

@@ -80,6 +80,19 @@ export default async function routes() {
           'first section after the title has a level two heading'
         );
       }
+      if (route === '/services') {
+        const samples = all('.ra-sample');
+        check(
+          samples.length === 3 &&
+            samples.every(
+              (a) =>
+                a.dataset.path === a.pathname &&
+                a.pathname.startsWith('/projects/') &&
+                a.querySelector('svg')
+            ),
+          'illustrated case study links'
+        );
+      }
       check($('#world').inert === !home, 'inactive world');
       check(
         (heading?.textContent === 'Off the map.') === ['/404', '/outside'].includes(route),

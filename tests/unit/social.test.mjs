@@ -5,7 +5,6 @@ import worker from './worker.mjs';
 import { linkGroups, snapshot } from '../../src/features/social/links.js';
 import { messageText, mailbox, profileRows } from '../../src/features/social/contract.js';
 import { mountSocial, socialPage } from '../../src/features/social/reader.js';
-import { decorate } from '../../src/features/portfolio/reader-art.js';
 
 const site = 'https://3d.naufalrf.net',
   admin = 'https://admin.naufalrf.net';
@@ -551,69 +550,5 @@ fixture(
       ['/api/links', '/api/about']
     );
     controller.abort();
-  }
-);
-
-fixture(
-  'Services draws three distinct inline illustrations with the original project destinations and no image fetch',
-  async (mock) => {
-    const elements = [];
-    function createElement(tag) {
-      const node = {
-        tag,
-        children: [],
-        dataset: {},
-        classList: { add() {} },
-        append(...items) {
-          this.children.push(...items);
-        },
-        before() {},
-        setAttribute(key, value) {
-          this[key] = value;
-        },
-        addEventListener() {},
-      };
-      elements.push(node);
-      return node;
-    }
-    globalThis.document = { createElement };
-    const expected = ['digistar-club', 'photobon-id-hardware-device', 'monevhub'].map(
-      (slug) => '/projects/' + slug
-    );
-    for (const origin of [site, 'http://127.0.0.1:3007/']) {
-      globalThis.location = new URL(origin);
-      const sections = Array.from({ length: 4 }, () => createElement('section'));
-      const main = {
-        querySelector: (s) => (s === 'h1' ? createElement('h1') : null),
-        querySelectorAll: () => sections,
-      };
-      const controller = new AbortController();
-      decorate(main, '/services', controller.signal);
-      assert.equal(sections[3].children.length, 0);
-      const links = sections.slice(0, 3).map((s) => s.children[0]);
-      assert.deepEqual(
-        links.map((a) => a.dataset.path),
-        expected
-      );
-      assert.deepEqual(
-        links.map((a) => a.href),
-        expected
-      );
-      const plates = links.map((a) => a.innerHTML);
-      assert.equal(new Set(plates).size, 3);
-      assert.equal(new Set(plates.map((p) => p.match(/pattern id="([^"]+)"/)[1])).size, 3);
-      for (const [i, plate] of plates.entries()) {
-        assert.match(plate, /^<svg .*aria-hidden="true" focusable="false"/);
-        assert.ok(plate.includes('ra-' + ['cursor', 'receipt', 'approval'][i]));
-        assert.ok(links[i].children[0].textContent.includes('↗'));
-      }
-      controller.abort();
-    }
-    assert.ok(
-      elements.every(
-        (el) => el.tag !== 'img' && !/<image|\.webp|\.png|\.jpe?g/i.test(el.innerHTML || '')
-      )
-    );
-    assert.equal(mock.calls.length, 0);
   }
 );

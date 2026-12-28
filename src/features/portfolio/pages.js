@@ -1,4 +1,8 @@
-import { savedAwards, savedExperience, savedPublications } from './editorial.js';
+import { savedAwards, savedPublications } from './editorial.js';
+import { historySection, toolkit } from './profile.js';
+import { snapshot } from './portfolio-snapshot.js';
+import { escape } from './reader-elements.js';
+import { owner } from '../../shared/catalog.js';
 import { serviceExample } from './reader-art.js';
 import { scene } from '../play/scene.js';
 import { projectPath } from './project-reader.js';
@@ -33,8 +37,8 @@ export const link = (path, name, style = 'btn') =>
 const title = (label, name) => `<div class="eyebrow">${label}</div><h1>${name}</h1>`;
 const section = (name, body, id) =>
   `<section${id ? ` id="${id}"` : ''}><h2>${name}</h2>${body}</section>`;
-const service = (name, text, category, index) =>
-  `<section class="ra-service"><h2>${name}</h2><p>${text}</p>${link('/projects?focus=' + category, category + ' projects', 'plain')}${serviceExample(index)}</section>`;
+const service = (name, text, stack, category, index) =>
+  `<section class="ra-service"><h2>${name}</h2><p>${text}<span class="service-stack">${stack}</span></p>${link('/projects?focus=' + category, category + ' projects', 'plain')}${serviceExample(index)}</section>`;
 const list = (items, root) =>
   items
     .map(
@@ -56,8 +60,6 @@ const elsewhere = section(
   `<div id="article-list">${savedPublications}</div>`,
   'elsewhere'
 );
-const experience = section('Experience', `<div id="experience">${savedExperience('Work')}</div>`);
-const education = section('Education', `<div id="education">${savedExperience('Education')}</div>`);
 const intro = 'I’m Naufal Rizqullah Firdaus, a product and creative engineer based in Indonesia.';
 const story = section(
   'My journey',
@@ -75,7 +77,50 @@ const message =
   '<label>Message<textarea name="message" required maxlength="500" rows="3"></textarea></label>';
 const nameEmail =
   '<label>Name<input name="name" required maxlength="100" autocomplete="name"></label><label>Email<input name="email" type="email" autocomplete="email" maxlength="255" required></label>';
-const cv = `<h2>Naufal Rizqullah Firdaus</h2><p>Product Engineer / Creative Engineer · Indonesia</p><p>${email}</p>${experience}${education}<p>Skills · TypeScript, React, Node.js, ESP32, MQTT, Docker, n8n</p>`;
+
+function aboutPage() {
+  const profile = snapshot.about;
+  return `<div class="profile-mast">
+      <div>
+        <div class="eyebrow">About me</div>
+        <h1>Hi, I’m Naufal.</h1>
+        <p data-full-name>${owner}</p>
+        <p data-location>${escape(profile.location)}</p>
+      </div>
+      <figure><img src="${asset('avatar.webp')}" width="176" height="176" alt="Naufal’s nauatdev avatar"><figcaption>~/nau</figcaption></figure>
+    </div>
+    <p class="profile-intro" data-intro>${escape(profile.shortBio)}</p>
+    <div class="profile-actions">${link('/cv', 'View CV')}${link('/contact', 'Get in touch', 'plain')}<span hidden data-availability>Available for work</span></div>
+    <details class="profile-story"><summary>How I work</summary>
+      <p data-story>${escape(profile.bio)}</p>
+      <p>I start with the person holding the device. What do they need to see, change or trust?</p>
+      <p class="profile-roles">${profile.roles.map(escape).join(' · ')}</p>
+    </details>
+    ${section('My journey', ['Work', 'Education', 'Organizational', 'Certification'].map((type) => historySection(type)).join(''), 'journey')}
+    ${expertise()}
+    <details class="profile-story"><summary>Tools and languages</summary>${toolkit()}</details>
+    ${awards}
+    ${section('Work with me', link('/services', 'Services') + link('/contact/meeting', 'Book a call', 'plain'), 'services')}`;
+}
+
+function resumePage() {
+  return `${title('Curriculum vitae', 'Résumé.')}
+    <div class="profile-actions">
+      <button class="btn" id="download">Download CV (.txt) ↓</button>
+      <button class="plain" data-print-cv>Print / Save PDF</button>
+    </div>
+    <div class="resume">
+      <h2 data-full-name>${owner}</h2>
+      <p class="resume-role">Product Engineer / Creative Engineer</p>
+      <p class="resume-contact"><span data-location>${escape(snapshot.about.location)}</span> · ${email} · <a href="https://naufalrf.net/">naufalrf.net</a></p>
+      <p class="resume-bio" data-intro>${escape(snapshot.about.shortBio)}</p>
+      ${historySection('Work', true)}
+      ${historySection('Education', true)}
+      ${section('Technical skills', toolkit())}
+      ${historySection('Certification', true)}
+    </div>
+    ${link('/about', 'About and community work', 'plain')}`;
+}
 export function page(path, config = {}) {
   if (path === '/links' || path === '/ngl') return socialPage(path, config);
   const live = config?.live;
@@ -96,23 +141,31 @@ export function page(path, config = {}) {
         title('Collaborate with Naufal', 'Services.') +
         service(
           'Software engineering',
-          'I build web interfaces, APIs and the deployment workflows that keep them running.',
+          'I build web apps from interface to deployment. System integration work connects your existing APIs, databases and cloud services.',
+          'Next.js · Laravel · PostgreSQL · AWS',
           'Web',
           0
         ) +
         service(
           'Hardware & IoT',
-          'I connect sensors and devices to dashboards, from ESP32 prototypes to photo booths.',
+          'I connect sensors and devices to dashboards, from measuring power use on an ESP32 to controlling the camera and printer in a photo booth.',
+          'ESP32 · MQTT · Telemetry',
           'Hardware',
           1
         ) +
         service(
           'AI & automation',
-          'I build tools that turn routine tasks into small, reviewable steps.',
+          'I turn recurring reports into workflows your team can review. For search and support, I connect an assistant to documents it can cite.',
+          'n8n · Python · RAG · pgvector',
           'AI',
           2
         ) +
-        contact
+        section(
+          'Speaking & mentoring',
+          '<dl class="profile-toolkit"><div><dt>Speaking</dt><dd>Talks on building web products, connected devices and practical AI tools.</dd></div><div><dt>Mentoring</dt><dd>Bring your prototype or code. We can work through a design decision or debug a specific issue together.</dd></div></dl>' +
+            link('/contact/meeting', 'Book a call') +
+            link('/contact', 'Send a brief', 'plain')
+        )
       );
     case '/overview':
       return `<h1>Field notes.</h1><div><p class="lead">${intro} I build software, wire up hardware and explore AI workflows.</p>${expertise()}${section('Featured projects', list(work.slice(0, 2), 'projects'))}${section('Engineering interests', '<p>How does a noisy sensor become a useful signal? When should an AI draft wait for a human decision? Those are the questions I like prototyping.</p>')}${story}${section('Playground', list(experiments.slice(0, 1), 'playground'))}${contact}</div>`;
@@ -126,21 +179,7 @@ export function page(path, config = {}) {
         section('Publications', article + link('/publications', 'Archive', 'plain'))
       );
     case '/about':
-      return (
-        title('Naufal Rizqullah Firdaus', 'About me.') +
-        `<img class="portrait" src="${asset('avatar.webp')}" alt="Naufal, nauatdev avatar"><p class="lead">${intro}</p><h2>Engineering philosophy</h2><p>I start with the person holding the device. What do they need to see, change or trust?</p>` +
-        expertise() +
-        experience +
-        education +
-        awards +
-        section(
-          'Services',
-          '<p>Web applications, hardware prototypes and AI workflow automation.</p>' +
-            link('/contact', 'Collaborate') +
-            link('/cv', 'Download CV', 'plain'),
-          'services'
-        )
-      );
+      return aboutPage();
     case '/contact':
       return (
         title('Contact', 'Let’s talk.') +
@@ -193,11 +232,7 @@ export function page(path, config = {}) {
         '.</p></noscript>'
       );
     case '/cv':
-      return (
-        title('Curriculum vitae', 'CV.') +
-        cv +
-        '<button class="btn" id="download">Download CV (.txt) ↓</button>'
-      );
+      return resumePage();
   }
   const experiment = experiments.find(([slug]) => path === '/playground/' + slug);
   if (!experiment) return missing;

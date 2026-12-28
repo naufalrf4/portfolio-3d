@@ -1,0 +1,428 @@
+.profile-mast {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 25%;
+  align-items: center;
+  gap: 5%;
+  container-type: inline-size;
+}
+.profile-mast h1 {
+  margin: 20px 0;
+  font-size: min(13.8cqw, 112px);
+}
+.profile-mast p {
+  margin: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.profile-mast [data-full-name] {
+  font-weight: 700;
+  font-size: clamp(18px, 3.7cqw, 26px);
+}
+.profile-mast [data-location] {
+  color: var(--cyan);
+  font: 700 14px/1.7 monospace;
+}
+.profile-mast figure {
+  background: var(--paper);
+  padding: 6px;
+  margin: 0 14px 0 0;
+  transform: rotate(4deg);
+  box-shadow: 6px 5px var(--red);
+}
+.profile-mast img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 2px solid var(--ink);
+}
+.profile-mast figcaption {
+  color: var(--ink);
+  text-align: center;
+  margin-top: 5px;
+  font: italic 800 17px/1.2 monospace;
+}
+.reader .profile-intro {
+  max-width: 56ch;
+  margin: 27px 0 15px;
+  font-size: clamp(18px, 1.7vw, 23px);
+  line-height: 1.45;
+}
+.profile-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 24px;
+  margin: 20px 0;
+}
+.profile-actions :is(.btn, .plain) {
+  margin: 0;
+}
+.profile-actions span[data-availability],
+.service-stack {
+  font: 700 13px/1.55 monospace;
+  color: var(--cyan);
+}
+.service-stack {
+  display: block;
+  margin-top: 12px;
+}
+.profile-story p {
+  white-space: pre-line;
+  max-width: 64ch;
+}
+.profile-story .profile-roles {
+  font-size: 15px;
+  color: var(--cyan);
+}
+.reader #journey {
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.profile-story summary,
+.profile-track > summary {
+  cursor: pointer;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 700;
+  color: var(--cyan);
+}
+.profile-track {
+  border-top: 1px solid #ffffff40;
+}
+.profile-track > summary {
+  padding-block: 14px;
+  font-size: 21px;
+  color: var(--paper);
+}
+.profile-story summary::-webkit-details-marker,
+.profile-track > summary::-webkit-details-marker {
+  display: none;
+}
+.profile-track > summary span,
+.profile-date {
+  font: 700 13px/1.5 monospace;
+  color: var(--cyan);
+}
+.profile-track > summary::after,
+.profile-story summary::after {
+  content: '+';
+  color: var(--cyan);
+  font: 24px/1 monospace;
+}
+.profile-track > summary::after {
+  margin-left: auto;
+}
+:is(.profile-story, .profile-track)[open] > summary::after {
+  content: '−';
+}
+.reader .profile-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.profile-history li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 18px;
+  padding: 13px 0 19px;
+  overflow-wrap: anywhere;
+}
+.profile-track li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 26px;
+  top: 45px;
+  bottom: -18px;
+  border-left: 2px dashed #69f4ee69;
+}
+.profile-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  align-self: start;
+  color: var(--ink);
+  background: white;
+  border: 2px solid var(--ink);
+  box-shadow: -3px 3px var(--cyan);
+  font: 700 17px/1 monospace;
+}
+.profile-mark img {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4px;
+  background: white;
+}
+.profile-history p {
+  margin: 0;
+}
+.profile-history .profile-role {
+  margin-block: 3px;
+  font-weight: 700;
+  font-size: clamp(18px, 1.8vw, 23px);
+  line-height: 1.28;
+}
+.profile-history .profile-org {
+  color: #dfd9f7;
+  font-size: 16px;
+}
+.profile-org span:not(:empty) {
+  display: inline-block;
+  margin-left: 0.5em;
+}
+.profile-org span:not(:empty)::before {
+  content: '· ';
+}
+.profile-history .profile-description {
+  max-width: 64ch;
+  margin-top: 10px;
+  line-height: 1.55;
+  font-size: 16px;
+}
+.profile-excerpt summary {
+  color: var(--cyan);
+  font: 700 13px/1.4 monospace;
+  padding-block: 13px;
+  cursor: pointer;
+}
+.profile-excerpt .profile-description {
+  margin: 0 0 14px;
+}
+.profile-track .profile-history li {
+  padding-bottom: 2px;
+}
+.profile-toolkit {
+  margin-block: 10px 16px;
+}
+.profile-toolkit > div {
+  display: grid;
+  grid-template-columns: minmax(10em, 32%) 1fr;
+  gap: 12px;
+  border-top: 1px solid #ffffff30;
+  padding-block: 11px;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.profile-toolkit dt {
+  font-weight: 700;
+  color: var(--cyan);
+}
+.profile-toolkit dd {
+  margin: 0;
+}
+#panel[data-route='/about'] .skills {
+  gap: 4%;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: stretch;
+}
+#panel[data-route='/about'] .skills p {
+  display: grid;
+  align-items: center;
+  transform: none;
+  margin: 0;
+  padding: 20px;
+  font-size: clamp(18px, 2vw, 24px);
+  font-weight: bold;
+  background: var(--paper);
+  border-left: 6px solid var(--red);
+}
+#panel[data-route='/cv'] .ra-plate {
+  grid-template-columns: minmax(0, 1fr) min(24%, 130px);
+}
+#panel[data-route='/cv'] h1 {
+  font-size: min(15cqw, 86px);
+}
+.resume {
+  color: #171427;
+  background: #fff8eb;
+  border-top: 7px solid var(--red);
+  padding: clamp(18px, 4vw, 44px);
+  overflow-wrap: anywhere;
+  font-size: 16px;
+}
+.resume p {
+  color: inherit;
+}
+.reader .resume h2 {
+  font:
+    800 18px/1.15 Arial,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: -0.025em;
+  margin: 0 0 12px;
+}
+.reader .resume [data-full-name] {
+  margin-bottom: 7px;
+  font-size: clamp(24px, 3vw, 40px);
+}
+.resume .resume-role {
+  font-weight: 700;
+  margin: 0;
+}
+.resume .resume-contact {
+  margin: 7px 0 19px;
+  font-size: 15px;
+}
+.resume .resume-contact a {
+  color: #155d66;
+  text-decoration: underline;
+}
+.resume :focus-visible {
+  outline-color: #155d66;
+}
+.reader .resume section {
+  border-top: 2px solid;
+  padding: 16px 0 0;
+  margin-top: 22px;
+}
+.resume .profile-history li {
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 14px;
+  padding: 6px 0 12px;
+}
+.resume .profile-mark {
+  box-shadow: none;
+  border: 1px solid #e4decf;
+  font-size: 12px;
+}
+.resume .profile-date,
+.resume .profile-toolkit dt {
+  color: #155d66;
+}
+.resume .profile-role {
+  font-size: 18px;
+}
+.resume .profile-org {
+  color: #423c50;
+}
+.resume .profile-description {
+  margin-top: 6px;
+}
+.resume .profile-toolkit > div {
+  border-color: #17142730;
+  padding-block: 6px;
+}
+@media (max-width: 640px) {
+  .profile-mast {
+    grid-template-columns: minmax(0, 1fr) 28%;
+  }
+  .profile-mast figure {
+    padding: 4px;
+    margin-right: 6px;
+    box-shadow: 3px 3px var(--red);
+  }
+  .profile-mast figcaption {
+    font-size: 13px;
+  }
+  .profile-mast h1 {
+    font-size: 15cqw;
+  }
+  .profile-history li {
+    grid-template-columns: 40px minmax(0, 1fr);
+    gap: 12px;
+  }
+  .profile-track li:not(:last-child)::before {
+    left: 19px;
+  }
+  .profile-org span:not(:empty) {
+    display: block;
+    margin: 0;
+  }
+  .profile-org span:not(:empty)::before {
+    content: '';
+  }
+  .profile-toolkit > div,
+  #panel[data-route='/about'] .skills {
+    grid-template-columns: 1fr;
+    gap: 5px;
+  }
+  .resume .profile-history li {
+    display: block;
+  }
+  .resume .profile-mark {
+    display: none;
+  }
+  .profile-actions {
+    gap: 6px 16px;
+  }
+  .profile-actions .plain {
+    padding-inline: 0;
+  }
+}
+@media print {
+  html:has(body[data-route='/cv']),
+  body[data-route='/cv'],
+  body[data-route='/cv'] :is(main, #panel, #panel .reader, #panel #content) {
+    display: block;
+    position: static;
+    overflow: visible;
+    width: auto;
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: white;
+    box-shadow: none;
+    color: black;
+  }
+  body[data-route='/cv'] > :not(main),
+  body[data-route='/cv'] main > :not(#panel),
+  body[data-route='/cv'] #panel > :not(.reader),
+  body[data-route='/cv'] .reader > :not(#content),
+  body[data-route='/cv'] #content > :not(.resume),
+  .resume .profile-mark {
+    display: none !important;
+  }
+  #panel .resume {
+    padding: 0;
+    border: none;
+    background: white;
+    color: black;
+  }
+  #panel .resume :is(p, dt, dd) {
+    font-size: 10pt;
+    line-height: 1.3;
+    margin: 0;
+    max-width: none;
+  }
+  #panel .resume h2 {
+    font-size: 12pt;
+    margin-bottom: 4pt;
+    break-after: avoid;
+  }
+  #panel .resume [data-full-name] {
+    font-size: 20pt;
+  }
+  #panel .resume section {
+    margin-top: 8pt;
+    padding-top: 5pt;
+    border-width: 1pt;
+  }
+  #panel .resume .profile-history li {
+    display: block;
+    break-inside: avoid;
+    padding: 2pt 0;
+  }
+  .resume .profile-date {
+    float: right;
+    margin-left: 10pt;
+  }
+  .resume .profile-toolkit {
+    margin: 0;
+  }
+  .resume .profile-toolkit > div {
+    grid-template-columns: 30% 1fr;
+    gap: 6pt;
+    border: none;
+    padding-block: 1pt;
+    break-inside: avoid;
+  }
+}

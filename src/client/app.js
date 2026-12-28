@@ -245,13 +245,22 @@ main.onclick = (e) => {
       .forEach((x) => x.setAttribute('aria-pressed', x === b));
     $('.skills p').textContent = skills[b.dataset.skill][1];
   }
+  if (b.hasAttribute('data-print-cv')) window.print();
   if (b.id === 'download') {
     const a = document.createElement('a');
     a.download = 'Naufal-Rizqullah-Firdaus.txt';
     a.href = URL.createObjectURL(
-      new Blob([[...main.querySelectorAll('h2,p')].map((p) => p.innerText).join('\n')], {
-        type: 'text/plain',
-      })
+      new Blob(
+        [
+          [...main.querySelectorAll('.resume h2, .resume p, .resume .profile-toolkit > div')]
+            .map((p) => p.innerText.trim())
+            .filter(Boolean)
+            .join('\n'),
+        ],
+        {
+          type: 'text/plain',
+        }
+      )
     );
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);

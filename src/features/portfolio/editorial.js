@@ -1,6 +1,7 @@
 import { linkGroups } from '../social/links.js';
 import { mailbox } from '../social/contract.js';
 import { snapshot } from './portfolio-snapshot.js';
+import { updateProfile } from './profile.js';
 import {
   element,
   escape,
@@ -11,12 +12,6 @@ import {
   picture,
   safeUrl,
 } from './reader-elements.js';
-
-function experience(about, type) {
-  return list(about.experience)
-    .filter((item) => item.type === type && string(item.title))
-    .map((item) => [string(item.title), string(item.organization)].filter(Boolean).join(' · '));
-}
 
 function honours(rows) {
   return list(rows)
@@ -63,11 +58,6 @@ export const savedPublications = publications(snapshot.blogs.blogs)
       `<a class="blog-line" href="${escape(item.url)}" ${outgoing}><small>${escape(item.source)}</small>${escape(item.title)} ↗</a>`
   )
   .join('');
-export const savedExperience = (type) =>
-  experience(snapshot.about, type)
-    .map((label) => `<p>${escape(label)}</p>`)
-    .join('');
-
 export function showAwards(main, rows) {
   const host = main.querySelector('#award-list');
   if (!host || !Array.isArray(rows)) return;
@@ -120,18 +110,7 @@ export function showAbout(main, path, about) {
       main.querySelector('#download')?.replaceWith(externalLink('Download CV', doc.href, 'btn'));
     }
   }
-  if (path === '/about' || path === '/cv') {
-    if (path === '/about' && string(about.shortBio))
-      main.querySelector('p.lead').textContent = about.shortBio;
-    for (const [type, id] of [
-      ['Work', 'experience'],
-      ['Education', 'education'],
-    ]) {
-      const host = main.querySelector('#' + id);
-      const rows = experience(about, type);
-      if (host && rows.length) host.replaceChildren(...rows.map((label) => element('p', label)));
-    }
-  }
+  if (path === '/about' || path === '/cv') updateProfile(main, about);
   if (path === '/contact' && Array.isArray(about.socialLinks)) {
     const links = linkGroups([], about)
       .profiles.filter((item) => item.url !== mailbox)
