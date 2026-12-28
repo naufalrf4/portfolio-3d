@@ -324,3 +324,4 @@ main.onsubmit = (e) => {
       : 'Message preview complete. Nothing was sent.';
 };
 render({ instant: true });
+$('#boot-help').remove();

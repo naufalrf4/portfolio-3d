@@ -14,6 +14,14 @@ interface Props {
   path: string;
 }
 const { path } = Astro.props;
+const basicLinks = [
+  ['/', 'Home'],
+  ['/projects', 'Work'],
+  ['/playground', 'Play'],
+  ['/about', 'About'],
+  ['/contact', 'Contact'],
+  ['/overview', 'Read the portfolio'],
+];
 const home = path === '/';
 const meta = metadata(path);
 // Only the repository's editorial templates feed set:html. Remote text is
@@ -71,14 +79,20 @@ const json = JSON.stringify(structuredData(path)).replaceAll('<', '\\u003c');
       <AssistantShortcut />
     </main>
     <Radio />
+    <details id="boot-help">
+      <summary>Still waiting for controls? Open menu</summary>
+      <div role="navigation" aria-label="Startup options">
+        <a href={path}>Retry</a>
+        {basicLinks.map(([href, label]) => (
+          <a href={href}>{label}</a>
+        ))}
+      </div>
+    </details>
     <noscript>
       <div class="basic-nav">
-        <a href="/">Home</a>
-        <a href="/projects">Work</a>
-        <a href="/playground">Play</a>
-        <a href="/about">About</a>
-        <a href="/contact">Contact</a>
-        <a href="/overview">Read the portfolio</a>
+        {basicLinks.map(([href, label]) => (
+          <a href={href}>{label}</a>
+        ))}
         <p>Enable JavaScript to explore the city and use the forms.</p>
       </div>
     </noscript>

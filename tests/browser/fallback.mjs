@@ -79,10 +79,67 @@ async function staticReader(width, height) {
   }
 }
 
+// A partially propagated Pages release can serve the new HTML before
+// the matching script. Static destinations and retry must be reachable.
+async function missingEntry(width, height) {
+  const faults = [];
+  const context = await localContext(browser, width, height, faults, {
+    reducedMotion: width < 600 ? 'reduce' : 'no-preference',
+  });
+  try {
+    const page = await context.newPage();
+    const entry = '**/_astro/Portfolio.*.js';
+    await page.route(entry, (route) =>
+      route.fulfill({ status: 404, contentType: 'text/javascript', body: '' })
+    );
+    await page.goto(origin + '/');
+    const menu = page.locator('#boot-help summary');
+    assert.equal(await menu.isVisible(), false);
+    await menu.waitFor({ timeout: 10000 });
+    await menu.press('Enter');
+    const links = page.locator('#boot-help a');
+    assert.equal(await links.count(), 7);
+    assert(
+      await links.evaluateAll((items) =>
+        items.every((el) => {
+          const box = el.getBoundingClientRect();
+          return (
+            box.left >= 0 &&
+            box.right <= innerWidth &&
+            box.bottom <= innerHeight &&
+            box.height >= 44
+          );
+        })
+      )
+    );
+    await page.locator('#boot-help a[href="/projects"]').click();
+    await page.locator('#panel[data-route="/projects"] .archive a').first().waitFor();
+    await page.unroute(entry);
+    await menu.click({ timeout: 10000 });
+    await page.locator('#boot-help').getByText('Retry').click();
+    await page.locator('#boot-help').waitFor({ state: 'detached' });
+    assert.equal(new URL(page.url()).pathname, '/projects');
+    assert.equal(
+      faults.filter((error) => /^404 \/_astro\/Portfolio\..+\.js$/.test(error)).length,
+      2
+    );
+    assert.deepEqual(
+      faults.filter(
+        (error) => !/^404 \/_astro\/Portfolio\..+\.js$|^Failed to load resource: .*404/.test(error)
+      ),
+      []
+    );
+    results.push({ mode: 'missing-entry', width, retry: true });
+  } finally {
+    await context.close();
+  }
+}
+
 try {
   await checkSession(browser);
   await staticReader(1440, 900);
   await staticReader(390, 844);
+  await Promise.all([missingEntry(1440, 900), missingEntry(360, 800)]);
   // Hold HDR until the scene responds. A stalled lighting asset must leave
   // the studio navigable with its local lights, even on a cold load.
   const studio = await localContext(browser, 1440, 900, issues);

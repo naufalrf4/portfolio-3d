@@ -7,6 +7,44 @@
 @import './flows.css';
 @import '../features/onboarding/style.css';
 
+/* Reveal a real menu even if the entry module never arrives. The delay
+   changes visibility once, without motion or an extra bootstrap script. */
+#boot-help {
+  visibility: hidden;
+  animation: offer-menu 0s 5s forwards !important;
+  position: fixed;
+  z-index: 100;
+  left: max(8px, env(safe-area-inset-left));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  max-width: min(22rem, 95vw);
+  max-height: 82dvh;
+  overflow: auto;
+  background: var(--ink);
+  color: var(--paper);
+  border: 1px solid var(--cyan);
+  font: 600 14px/1.35 system-ui;
+}
+@keyframes offer-menu {
+  to {
+    visibility: visible;
+  }
+}
+#boot-help summary {
+  cursor: pointer;
+  padding: 14px 12px;
+}
+#boot-help div {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 0 6px 6px;
+}
+#boot-help a {
+  padding: 13px 10px;
+  color: var(--cyan);
+}
+body:has(.basic-nav) #boot-help {
+  display: none;
+}
 body:has(.basic-nav) {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
