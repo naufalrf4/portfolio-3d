@@ -105,10 +105,11 @@ export function createGear() {
   }
   return {
     root,
-    setRole(index, role) {
+    setRole(role) {
+      const index = role.id;
       selected = index;
-      glow.color.set(role[4]).multiplyScalar(1.65);
-      dye.color.set(role[3]);
+      glow.color.set(role.secondary).multiplyScalar(1.65);
+      dye.color.set(role.primary);
       dye.emissive.copy(dye.color);
       if (index && !cache.has(index)) build(index);
       for (const [key, part] of cache) part.visible = index === key;

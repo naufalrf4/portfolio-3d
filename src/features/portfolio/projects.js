@@ -265,13 +265,15 @@ const tags = new Map([
   ['Infra', infra],
   ['Creative', creative],
 ]);
+export function matchesProject({ type, slug }, filter) {
+  return filter === 'All' || filter === type || tags.get(filter)?.has(slug) === true;
+}
 export function filterProjects(root, type) {
   let count = 0;
   for (const btn of root.querySelectorAll('[data-filter]'))
     btn.setAttribute('aria-pressed', String(type === btn.dataset.filter));
   for (const row of root.querySelectorAll('.archive a')) {
-    const visible =
-      type === 'All' || row.dataset.type === type || tags.get(type)?.has(row.dataset.slug) === true;
+    const visible = matchesProject(row.dataset, type);
     row.hidden = !visible;
     if (visible) count++;
   }

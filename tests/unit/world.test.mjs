@@ -1,3 +1,4 @@
+import { pilots } from '../../src/shared/pilots.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
@@ -7,8 +8,28 @@ import { destination } from '../../src/game/controls/journey.js';
 import { createGear } from '../../src/game/character/gear.js';
 import { createRunner } from '../../src/game/character/runner.js';
 import { createAnimator } from '../../src/game/character/poses.js';
-import { work } from '../../src/features/portfolio/projects.js';
+import { work, matchesProject } from '../../src/features/portfolio/projects.js';
 import { page } from '../../src/features/portfolio/pages.js';
+
+test('each Presence pilot resolves one portrait, world, project filter and power sound', () => {
+  assert.deepEqual(
+    pilots.map((pilot) => pilot.id),
+    [0, 1, 2, 3, 4, 5]
+  );
+  for (const field of ['name', 'city', 'earth', 'title', 'skill', 'ability', 'primary']) {
+    assert.equal(new Set(pilots.map((pilot) => pilot[field])).size, pilots.length, field);
+  }
+  for (const pilot of pilots) {
+    assert.ok(pilot.earth >= 10 && pilot.earth <= 999);
+    assert.ok(
+      work.some(([slug, , type]) => matchesProject({ type, slug }, pilot.category)),
+      pilot.name
+    );
+    assert.ok(
+      existsSync(new URL('../../public/assets/sounds/' + pilot.sound + '.mp3', import.meta.url))
+    );
+  }
+});
 
 test('the circuit has its own floor, limits, jump and exits to every station', () => {
   const m = createMovement(platforms, [[-8, 8, -8, 8]]);
@@ -88,7 +109,7 @@ test('all role objects track a live wrist, disappear when travelling and release
   let geometries = 0,
     disposed = 0;
   for (let i = 1; i <= 5; i++) {
-    gear.setRole(i, [null, null, null, '#ff493e', '#6efff6']);
+    gear.setRole(pilots[i]);
     pose(state, i, 0, 0, 0, true, 0);
     gear.update(actor, state, 0.22, 0, false);
     assert.ok(gear.root.visible);

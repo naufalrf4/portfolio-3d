@@ -383,11 +383,12 @@ export function tailor(bones, compact, invalidate) {
     attach('Ink', body, outline);
     const garment = attach('Outfit', costume(0), material);
     const edge = attach('Outfit ink', garment.geometry, outline);
-    function setRole(index, role) {
+    function setRole(role) {
+      const index = role.id;
       if (disposed) return;
       garment.geometry = edge.geometry = costume(index);
-      primary.set(role[3]);
-      secondary.set(role[4]);
+      primary.set(role.primary);
+      secondary.set(role.secondary);
     }
     function dispose() {
       if (disposed) return;

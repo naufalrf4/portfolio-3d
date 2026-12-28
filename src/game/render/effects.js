@@ -73,11 +73,12 @@ export function createEffects() {
   root.add(shadow, gate, touchdown, chips);
   return {
     root,
-    setRole(role, index) {
-      uniforms.a.value.set(role[3]);
-      uniforms.b.value.set(role[4]);
+    setRole(role) {
+      const index = role.id;
+      uniforms.a.value.set(role.primary);
+      uniforms.b.value.set(role.secondary);
       uniforms.shape.value = index;
-      rim.color.set(role[4]).multiplyScalar(1.8);
+      rim.color.set(role.secondary).multiplyScalar(1.8);
     },
     update(view, state, time, reduced) {
       const { x, y, z, flight, landing, falling } = state;

@@ -1,14 +1,3 @@
-// Stable codes keep the same universe recognisable across a shared session.
-const codes = [274, 83, 511, 92, 741, 358];
-const abilities = [
-  'Signal scan',
-  'Speed rush',
-  'Rocket jump',
-  'Quick dash',
-  'Low gravity',
-  'Afterimage',
-];
-
 export function welcome(hero, signal, sound) {
   const dialog = document.querySelector('#welcome');
   const enter = hero.querySelector('.enter');
@@ -18,16 +7,15 @@ export function welcome(hero, signal, sound) {
     transition,
     hide;
   const on = (node, event, fn) => node.addEventListener(event, fn, { signal });
-  function change(index, role, animate) {
-    const [, , , , , , name, city] = role;
-    const code = 'EARTH-' + codes[index];
+  function change({ id, name, city, earth, ability }, animate) {
+    const code = 'EARTH-' + earth;
     badge.querySelector('strong').textContent = code;
     badge.querySelector('small').textContent = city;
-    hero.querySelector('.callsign span').textContent = abilities[index];
+    hero.querySelector('.callsign span').textContent = ability;
     dialog.querySelector('.sector').textContent = code + ' / ' + city;
-    dialog.querySelector('.move-name').textContent = abilities[index];
+    dialog.querySelector('.move-name').textContent = ability;
     dialog.querySelector('.pilot-tag').textContent = name;
-    dialog.style.setProperty('--face', index * 20 + '%');
+    dialog.style.setProperty('--face', id * 20 + '%');
     transition?.cancel();
     clearTimeout(hide);
     if (animate === null) return;

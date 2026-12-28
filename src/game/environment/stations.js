@@ -149,9 +149,9 @@ export function createStations() {
   return {
     root,
     setRole(role) {
-      const color = role[4];
+      const color = role.secondary;
       halo.color.set(color).multiplyScalar(1.9);
-      primary.color.set(role[3]);
+      primary.color.set(role.primary);
       primary.emissive.copy(primary.color);
       for (const label of labels.values()) label.paint(color);
     },

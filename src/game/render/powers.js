@@ -256,10 +256,11 @@ export function createPowers(actor, platforms) {
   return {
     root,
     update,
-    setRole(role, index) {
+    setRole(role) {
+      const index = role.id;
       pilot = index;
-      accent.color.set(index === 2 ? '#ff671c' : role[4]).multiplyScalar(2.1);
-      scan.material.color.set(role[4]).multiplyScalar(1.6);
+      accent.color.set(index === 2 ? '#ff671c' : role.secondary).multiplyScalar(2.1);
+      scan.material.color.set(role.secondary).multiplyScalar(1.6);
     },
     dispose() {
       shadow.dispose();

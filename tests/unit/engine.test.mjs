@@ -8,7 +8,7 @@ import { createMovement, streetY } from '../../src/game/controls/movement.js';
 import { createAnimator } from '../../src/game/character/poses.js';
 import { createPrintPass } from '../../src/game/render/print-pass.js';
 import { budgetMirror, createRenderBudget } from '../../src/game/render-budget.js';
-import { roles } from '../../src/client/roles.js';
+import { pilots } from '../../src/shared/pilots.js';
 import { createRooftop } from '../../src/game/environment/rooftop.js';
 import { createRunner } from '../../src/game/character/runner.js';
 
@@ -79,8 +79,8 @@ for (const compact of [false, true])
       p = new T.Vector3();
     const skins = ['Runner', 'Outfit'].map((name) => actor.root.getObjectByName(name));
     try {
-      for (const pilot of roles.keys()) {
-        actor.setRole(pilot, roles[pilot]);
+      for (const pilot of pilots.keys()) {
+        actor.setRole(pilots[pilot]);
         const sim = leaveDeck(),
           s = sim.state,
           f = s.falling;
@@ -161,8 +161,8 @@ test('street floor matches the physics height, traffic clears the landing and ef
     const matrix = new T.Matrix4(),
       carBox = new T.Box3();
     traffic.geometry.computeBoundingBox();
-    for (const pilot of roles.keys()) {
-      scene.setRole(pilot, roles[pilot]);
+    for (const pilot of pilots.keys()) {
+      scene.setRole(pilots[pilot]);
       assert.equal(traffic.visible, pilot < 4);
       const pigment = traffic.geometry.attributes.color.array;
       assert.ok(pigment.every(Number.isFinite));
@@ -172,8 +172,8 @@ test('street floor matches the physics height, traffic clears the landing and ef
       assert.ok(contact);
       near(contact.point.y, streetY, 0.01);
     }
-    assert.equal(fleetColors.size, roles.length);
-    scene.setRole(0, roles[0]);
+    assert.equal(fleetColors.size, pilots.length);
+    scene.setRole(pilots[0]);
     for (let i = 0; i < traffic.count; i++) {
       traffic.getMatrixAt(i, matrix);
       carBox.copy(traffic.geometry.boundingBox).applyMatrix4(matrix);

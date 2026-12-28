@@ -582,10 +582,10 @@ export function createRoom({ invalidate, compact }) {
       right.group.visible = position.x < 4.72;
       rear.group.visible = position.z > -4.48;
     },
-    setRole(index, role) {
-      m.accent.color.set(role[3]);
-      m.led.emissive.set(role[4]);
-      machine.setRole(index, role);
+    setRole(role) {
+      m.accent.color.set(role.primary);
+      m.led.emissive.set(role.secondary);
+      machine.setRole(role);
     },
     update(seconds, pulse, inspect = 0, open = false, dt = 1 / 60, reduced = false) {
       const amount = reduced ? 1 : Math.min(1, dt * 1.92);

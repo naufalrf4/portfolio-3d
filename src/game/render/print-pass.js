@@ -122,8 +122,8 @@ export function createPrintPass(renderer, { compact, hdr }) {
       );
     },
     setRole(role) {
-      uniforms.accent.value.set(role[3]);
-      uniforms.fillLight.value.set(role[4]);
+      uniforms.accent.value.set(role.primary);
+      uniforms.fillLight.value.set(role.secondary);
     },
     draw(scene, view, seconds, pulse, warm) {
       renderer.setRenderTarget(target);

@@ -1,6 +1,7 @@
 ---
 import PilotPicker from './PilotPicker.astro';
 import TravelHUD from './TravelHUD.astro';
+import { pilots } from '../shared/pilots.js';
 interface Props {
   poster: string;
   home: boolean;
@@ -8,7 +9,7 @@ interface Props {
 const { poster, home } = Astro.props;
 ---
 
-<div class="hero" id="world" inert={!home}>
+<div class="hero" id="world" data-pilot={pilots[0].name} inert={!home}>
   <div class="plate">
     <div class="print">
       <picture>

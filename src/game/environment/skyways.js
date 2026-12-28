@@ -237,10 +237,11 @@ export function createSkyways({ compact }) {
   }
   return {
     root,
-    setRole(index, role) {
+    setRole(role) {
+      const index = role.id;
       uniforms.pilot.value = index;
-      uniforms.primary.value.set(role[3]);
-      uniforms.secondary.value.set(role[4]);
+      uniforms.primary.value.set(role.primary);
+      uniforms.secondary.value.set(role.secondary);
       mesh.material.color.copy(uniforms.secondary.value).lerp(new T.Color(0xffffff), 0.46);
     },
     update(state, time, reduced, route) {

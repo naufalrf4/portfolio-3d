@@ -90,8 +90,8 @@ export function createRooftop({ compact, hdr }) {
   return {
     root,
     setRole(role) {
-      uniforms.primary.value.set(role[3]);
-      uniforms.secondary.value.set(role[4]);
+      uniforms.primary.value.set(role.primary);
+      uniforms.secondary.value.set(role.secondary);
     },
     update(state) {
       uniforms.runner.value.set(state.x, state.z);

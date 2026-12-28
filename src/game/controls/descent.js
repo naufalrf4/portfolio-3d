@@ -192,14 +192,15 @@ export function createDescent({ compact }) {
   root.add(road, traffic);
   let current = null,
     yaw = 0;
-  function setRole(index, role) {
-    style.setRole(index, role);
+  function setRole(role) {
+    const index = role.id;
+    style.setRole(role);
     const key = index >= 4 ? index : 0;
     if (!sites.has(key)) sites.set(key, valley(key, compact));
     road.geometry = sites.get(key);
     traffic.visible = !key;
-    const primary = new T.Color(role[3]),
-      secondary = new T.Color(role[4]);
+    const primary = new T.Color(role.primary),
+      secondary = new T.Color(role.secondary);
     const paint = body.attributes.paint;
     for (let i = 0; i < colors.count; i++) {
       const shade = paint.getX(i),

@@ -1,3 +1,8 @@
+---
+import { pilots } from '../shared/pilots.js';
+const first = pilots[0];
+---
+
 <div class="scene-tools">
   <div class="orbit">
     <button data-command="left" aria-label="Rotate left">
@@ -35,7 +40,7 @@
       Studio
     </small>
     <button data-command="next" class="loadout">
-      Nau ⇄
+      {first.name} ⇄
     </button>
   </div>
   <div class="radar" id="map" aria-label="Destination map">
@@ -97,11 +102,11 @@
       </svg>
       <kbd>V</kbd>
     </button>
-    <button data-command="power" aria-label="Use Scan power" aria-keyshortcuts="R">
+    <button data-command="power" aria-label={`Use ${first.skill} power`} aria-keyshortcuts="R">
       <svg viewBox="0 0 32 32" aria-hidden="true">
         <path d="M19 2 4 19h10l-1 11 15-18H17z" />
       </svg>
-      <span>Scan</span>
+      <span>{first.skill}</span>
       <kbd>R</kbd>
     </button>
   </div>

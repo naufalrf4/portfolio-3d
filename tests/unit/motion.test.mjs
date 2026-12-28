@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Raycaster, Vector3 } from 'three';
 import { createMovement, flightPoint, stops, streetY } from '../../src/game/controls/movement.js';
 import { createDistrict, platforms } from '../../src/game/environment/district.js';
-import { roles } from '../../src/client/roles.js';
+import { pilots } from '../../src/shared/pilots.js';
 import { createAnimator } from '../../src/game/character/poses.js';
 import { createRunner } from '../../src/game/character/runner.js';
 
@@ -222,7 +222,7 @@ test('forest and sky worlds retain lit decks and suspend the urban scene and tra
   try {
     for (const index of [0, 4, 5, 1, 2, 3]) {
       const urban = index !== 4 && index !== 5;
-      district.setRole(index, roles[index]);
+      district.setRole(pilots[index]);
       const before = lane.position.x;
       district.update(index + 0.3, 0);
       const visible = [];
@@ -657,7 +657,7 @@ test('aircar hands reach the wheel and rail grip stays above shoulder height thr
     actor.root.worldToLocal(actor.bones[name].getWorldPosition(new Vector3()));
   const poses = new Set();
   try {
-    for (const pilot of roles.keys()) {
+    for (const pilot of pilots.keys()) {
       const sim = movement(),
         { state } = sim;
       sim.fly(5, false, pilot);
@@ -706,7 +706,7 @@ test('six powers have independent motion, no stacking, no airborne double jump a
     poses = new Set();
   const { actor, animate } = makeRig(true);
   try {
-    for (const pilot of roles.keys()) {
+    for (const pilot of pilots.keys()) {
       const sim = movement(),
         { state } = sim;
       sim.fly(1, true);

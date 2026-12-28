@@ -334,8 +334,9 @@ export function createTerminal({ invalidate, compact }) {
   return {
     root,
     shortcut: display.shortcut,
-    setRole(index, role) {
-      const [, , , primary, secondary] = role;
+    setRole(role) {
+      const index = role.id;
+      const { primary, secondary } = role;
       accent.color.set(primary);
       led.color.set(secondary);
       led.emissive.set(secondary);

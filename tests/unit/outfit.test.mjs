@@ -5,7 +5,7 @@ import { createGear } from '../../src/game/character/gear.js';
 import { createMovement } from '../../src/game/controls/movement.js';
 import { toolGrips } from '../../src/game/character/outfits.js';
 import { createAnimator } from '../../src/game/character/poses.js';
-import { roles } from '../../src/client/roles.js';
+import { pilots } from '../../src/shared/pilots.js';
 import { createRunner } from '../../src/game/character/runner.js';
 
 const dt = 1 / 60;
@@ -39,10 +39,10 @@ for (const compact of [false, true]) {
       assert.ok(meshes.every((mesh) => mesh.skeleton === body.skeleton));
       // The first use of a costume can happen anywhere in the city, mid-pose.
       Object.assign(state, { x: 11, z: -31, y: 1.2, grounded: false, heading: 1.83 });
-      for (const i of roles.keys()) {
+      for (const i of pilots.keys()) {
         animate(state, i, dt, i * 0.35, 0.5, false, 0);
         actor.root.updateMatrixWorld(true);
-        actor.setRole(i, roles[i]);
+        actor.setRole(pilots[i]);
         const geo = clothing.geometry;
         cache.push(geo);
         assert.equal(edge.geometry, geo);
@@ -66,8 +66,8 @@ for (const compact of [false, true]) {
         boundingBox.getSize(new Vector3()).toArray().join(',')
       );
       assert.equal(new Set(shapes).size, 6);
-      for (const i of roles.keys()) {
-        actor.setRole(i, roles[i]);
+      for (const i of pilots.keys()) {
+        actor.setRole(pilots[i]);
         assert.equal(clothing.geometry, cache[i]);
       }
       for (const geo of [body.geometry, ...cache])
@@ -84,9 +84,9 @@ test('grips track the actual palm under rotation and the stylus passes along the
   const { actor, animate, state } = rig();
   const gear = createGear();
   try {
-    for (let role = 1; role < roles.length; role++) {
-      actor.setRole(role, roles[role]);
-      gear.setRole(role, roles[role]);
+    for (let role = 1; role < pilots.length; role++) {
+      actor.setRole(pilots[role]);
+      gear.setRole(pilots[role]);
       const grip = toolGrips[role];
       const bone = actor.bones[grip.hand];
       for (let frame = 0; frame < 55; frame++) {
@@ -113,8 +113,8 @@ test('idle expression and scarf move on demand, reduced motion preserves a still
   const { actor, animate, state } = rig();
   const samples = new Set();
   try {
-    for (const role of roles.keys()) {
-      actor.setRole(role, roles[role]);
+    for (const role of pilots.keys()) {
+      actor.setRole(pilots[role]);
       animate(state, role, dt, 0, 0, true, 0);
       const expression = actor.expression.toArray();
       samples.add(expression.join(','));

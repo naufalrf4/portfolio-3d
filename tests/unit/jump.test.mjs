@@ -6,7 +6,7 @@ import { createRunner } from '../../src/game/character/runner.js';
 import { createAnimator } from '../../src/game/character/poses.js';
 import { createPowers } from '../../src/game/render/powers.js';
 import { createEffects } from '../../src/game/render/effects.js';
-import { roles } from '../../src/client/roles.js';
+import { pilots } from '../../src/shared/pilots.js';
 
 const still = { x: 0, z: 0 };
 const south = { x: 0, z: 1, sprint: true };
@@ -251,9 +251,9 @@ test('six apex poses stay finite on both rigs, reduce motion and hide floor shad
       for (let pilot = 0; pilot < 6; pilot++) {
         const m = start(3, 14, -21.8, pilot),
           s = m.state;
-        actor.setRole(pilot, roles[pilot]);
-        powers.setRole(roles[pilot], pilot);
-        effects.setRole(roles[pilot], pilot);
+        actor.setRole(pilots[pilot]);
+        powers.setRole(pilots[pilot]);
+        effects.setRole(pilots[pilot]);
         m.jump();
         for (let i = 0; i < 60; i++) {
           m.tick(0.01, south, 0);

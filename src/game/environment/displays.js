@@ -560,8 +560,8 @@ export function createDisplays({ compact, invalidate, controls }) {
     setFeed,
     update,
     setRole(role) {
-      primary = role[3];
-      secondary = role[4];
+      primary = role.primary;
+      secondary = role.secondary;
       trim.color.set(secondary).multiplyScalar(1.8);
       neon.color.set(primary).multiplyScalar(1.4);
       knot.material.color.set(primary);

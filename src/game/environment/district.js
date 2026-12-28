@@ -1024,8 +1024,9 @@ export function createDistrict({ compact, invalidate = () => {} }) {
   root.add(decks, docks, urban);
   return {
     root,
-    setRole(index, role) {
-      style.setRole(index, role);
+    setRole(role) {
+      const index = role.id;
+      style.setRole(role);
       urban.visible = index !== 4 && index !== 5;
       const key = urban.visible ? 0 : index;
       if (!supports.has(key)) supports.set(key, naturalShores(index, compact));

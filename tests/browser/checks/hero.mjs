@@ -158,6 +158,12 @@ export default async function hero(mode = 'standard') {
       );
       titles.add($('.identity p').textContent.trim());
       callsigns.add($('.callsign strong').textContent.trim());
+      check(
+        /^EARTH-\d{2,3}$/.test($('.earth strong').textContent) &&
+          button.title ===
+            $('.callsign strong').textContent + ' · ' + $('.earth small').textContent,
+        'pilot matches the universe badge'
+      );
       check($('.hero h1').textContent === 'Naufal', 'owner name stays in place');
       const link = $('.role-work');
       check(link.dataset.path.startsWith('/projects'), 'role work link');

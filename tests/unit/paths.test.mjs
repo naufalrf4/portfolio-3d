@@ -7,7 +7,7 @@ import { paths, waypoints } from '../../src/shared/paths.js';
 import { createWalk } from '../../src/game/controls/walk.js';
 import { createSkyways } from '../../src/game/environment/skyways.js';
 import { createVehicles } from '../../src/game/environment/vehicles.js';
-import { roles } from '../../src/client/roles.js';
+import { pilots } from '../../src/shared/pilots.js';
 
 const still = { x: 0, z: 0 };
 const forward = { x: 0, z: -1, sprint: true };
@@ -111,7 +111,7 @@ test('the three traffic fleets clear every bridge even at the lowest point of th
   sim.openPaths();
   try {
     for (const pilot of [1, 2, 3]) {
-      vehicles.setRole(pilot, roles[pilot]);
+      vehicles.setRole(pilots[pilot]);
       const fleet = vehicles.root.children.find((mesh) => mesh.isInstancedMesh && mesh.visible);
       fleet.geometry.computeBoundingBox();
       const start = fleet.instanceMatrix.array.slice();

@@ -1,3 +1,4 @@
+import { pilots } from '../../shared/pilots.js';
 import * as T from 'three';
 import { createRunner } from '../character/runner.js';
 import { createAnimator } from '../character/poses.js';
@@ -5,7 +6,7 @@ import { angleDelta, damp } from '../controls/movement.js';
 import { continuesJump } from './presence.js';
 
 // Remote poses are advisory. They never control the local player, collisions or links.
-export function createPlayers({ compact, roles, invalidate, canStand }) {
+export function createPlayers({ compact, invalidate, canStand }) {
   const root = new T.Group();
   const slots = [];
   let peers = new Map();
@@ -47,18 +48,18 @@ export function createPlayers({ compact, roles, invalidate, canStand }) {
     ctx.clearRect(0, 0, 384, 86);
     ctx.fillStyle = '#0a061dde';
     ctx.fillRect(4, 4, 376, 77);
-    ctx.fillStyle = roles[i][4];
+    ctx.fillStyle = pilots[i].secondary;
     ctx.fillRect(4, 4, 9, 77);
     ctx.font = 'bold 39px monospace';
     ctx.textAlign = 'center';
     ctx.fillText(
-      greeting ? 'HELLO!' : roles[i][6].toUpperCase() + ' / ' + id.slice(-3).toUpperCase(),
+      greeting ? 'HELLO!' : pilots[i].name.toUpperCase() + ' / ' + id.slice(-3).toUpperCase(),
       195,
       56,
       340
     );
     item.plate.material.map.needsUpdate = true;
-    item.marker.material.color.set(roles[i][4]);
+    item.marker.material.color.set(pilots[i].secondary);
     item.greeting = greeting;
   }
   function set(list) {
@@ -92,7 +93,7 @@ export function createPlayers({ compact, roles, invalidate, canStand }) {
       const changed = item.id !== peer.id || item.role !== peer.role;
       const waving = peer.wave > 0.03;
       if (changed || item.greeting !== waving) write(item, peer.id, peer.role, waving);
-      if (item.role !== peer.role) actor.setRole(peer.role, roles[peer.role]);
+      if (item.role !== peer.role) actor.setRole(pilots[peer.role]);
       item.id = peer.id;
       item.role = peer.role;
       // Shared spawns are set apart locally to keep the two silhouettes readable.

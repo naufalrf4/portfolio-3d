@@ -5,7 +5,6 @@ import { connectPresence } from '../../src/game/peers/presence.js';
 import { createMovement } from '../../src/game/controls/movement.js';
 import { createPlayers } from '../../src/game/peers/players.js';
 import { platforms } from '../../src/game/environment/district.js';
-import { roles } from '../../src/client/roles.js';
 
 const socket = 'wss://admin.naufalrf.net/presence/ws';
 const roomId = 'nauatdev-city';
@@ -412,7 +411,7 @@ function remoteScene(t, canStand) {
   document.createElement = () => ({
     getContext: () => ({ clearRect() {}, fillRect() {}, fillText() {} }),
   });
-  const players = createPlayers({ compact: true, roles, canStand, invalidate() {} });
+  const players = createPlayers({ compact: true, canStand, invalidate() {} });
   t.after(() => players.dispose());
   return players;
 }

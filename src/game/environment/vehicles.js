@@ -616,13 +616,14 @@ export function createVehicles({ compact = false } = {}) {
   const fleets = new Map();
   let disposed = false;
   let car, cable, active;
-  function setRole(index, role) {
+  function setRole(role) {
+    const index = role.id;
     if (disposed) return;
     if (active) active.fleet.visible = false;
     active = null;
     if (index < 1 || index > 3) return;
-    inks[0].set(role[3]);
-    inks[1].set(role[4]);
+    inks[0].set(role.primary);
+    inks[1].set(role.secondary);
     if (!fleets.has(index)) {
       const built = traffic(index, material, compact);
       root.add(built.fleet);

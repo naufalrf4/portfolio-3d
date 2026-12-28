@@ -3,30 +3,10 @@ import { welcome } from '../features/onboarding/welcome.js';
 import { session } from '../services/api.js';
 import { metadata } from '../shared/catalog.js';
 import { stops as destinations, paths } from '../shared/paths.js';
-// The same palette drives the typography, suit, emissive trim, sky and HUD.
-export const roles = [
-  ['Intro', 'Product Engineer', 'Gate', '#ff493e', '#6efff6', '~/nau', 'Nau', 'Neon Heights'],
-  ['Software', 'Software Engineer', 'Drift', '#66faff', '#ff649e', '</>', 'Byte', 'Photon Bay'],
-  ['Hardware', 'Hardware Engineer', 'Ignition', '#ffb42d', '#bda5ff', 'PCB', 'Fuse', 'The Foundry'],
-  [
-    'Infra',
-    'Infrastructure Engineer',
-    'Transit',
-    '#be9bff',
-    '#b1ff43',
-    'SSH',
-    'Relay',
-    'Switchyard',
-  ],
-  ['AI', 'AI Engineer', 'Bloom', '#c2ff37', '#5cf1ff', 'AI', 'Echo', 'Aurora Forest'],
-  ['Creative', 'Creative Engineer', 'Rift', '#ff629e', '#ffdc47', 'RGB', 'Prism', 'Prism Isles'],
-];
-
-const skills = ['Scan', 'Rush', 'Boost', 'Dash', 'Float', 'Echo'];
-const categories = ['All', 'Web', 'Hardware', 'Infra', 'AI', 'Creative'];
+import { pilots } from '../shared/pilots.js';
 
 export function setupHero(hero, reduced, go, markLocation, enterArea) {
-  const grid = hero.querySelector('.roles');
+  const buttons = hero.querySelectorAll('.roles button');
   let locationPath = '/',
     presence,
     lastRoster,
@@ -68,7 +48,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
       for (const peer of playing) {
         const p = document.createElement('button'),
           action = document.createElement('small');
-        p.textContent = roles[peer.role][6] + ' / ' + peer.id.slice(-3).toUpperCase();
+        p.textContent = pilots[peer.role].name + ' / ' + peer.id.slice(-3).toUpperCase();
         action.textContent =
           'Join · ' + (peer.cyber ? 'Computer' : destinations[peer.area].name) + ' →';
         p.append(action);
@@ -95,12 +75,11 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
   const controller = new AbortController();
   const sounds = gameAudio(controller.signal);
   const showUniverse = welcome(hero, controller.signal, sounds);
-  showUniverse(0, roles[0], null);
+  showUniverse(pilots[0], null);
   let lastTransit = false,
     lastPower = false,
     lastImpact = false,
     firstRoof = true;
-  const skillSounds = ['scan', 'glide', 'spark', 'magnetic', 'leaves', 'switch'];
   let active = 0,
     stage,
     paused = false,
@@ -111,35 +90,32 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
   function select(i) {
     if (active === i || hero.matches('.flying,.falling')) return;
     active = i;
-    const [, , , primary, secondary, , pilot] = roles[i];
-    hero.dataset.pilot = pilot;
-    $('.pilot small').textContent = '0' + (i + 1) + ' / 06';
-    document.documentElement.style.setProperty('--red', primary);
-    document.documentElement.style.setProperty('--cyan', secondary);
-    $('[data-command=power] span').textContent = skills[i];
-    $('[data-command=power]').setAttribute('aria-label', 'Use ' + skills[i] + ' power');
-    const tag = categories[i];
-    $('.identity p').textContent = roles[i][1];
-    $('.callsign strong').textContent = pilot;
-    showUniverse(i, roles[i], !reduced.matches);
+    const pilot = pilots[i];
+    hero.dataset.pilot = pilot.name;
+    $('.pilot small').textContent =
+      String(i + 1).padStart(2, '0') + ' / ' + String(pilots.length).padStart(2, '0');
+    document.documentElement.style.setProperty('--red', pilot.primary);
+    document.documentElement.style.setProperty('--cyan', pilot.secondary);
+    $('[data-command=power] span').textContent = pilot.skill;
+    $('[data-command=power]').setAttribute('aria-label', 'Use ' + pilot.skill + ' power');
+    $('.identity p').textContent = pilot.title;
+    $('.callsign strong').textContent = pilot.name;
+    showUniverse(pilot, !reduced.matches);
     const work = $('.role-work');
-    work.dataset.path = '/projects' + (i ? '?focus=' + tag : '');
+    work.dataset.path = '/projects' + (i ? '?focus=' + pilot.category : '');
     work.href = (location.protocol === 'file:' ? '#' : '') + work.dataset.path;
-    $('.loadout').textContent = pilot + ' ⇄';
-    for (const [n, btn] of [...grid.children].entries())
-      btn.setAttribute('aria-pressed', String(n === i));
+    $('.loadout').textContent = pilot.name + ' ⇄';
+    for (const [n, btn] of buttons.entries()) btn.setAttribute('aria-pressed', String(n === i));
     hero.classList.remove('impact');
     if (!reduced.matches) {
       void hero.offsetWidth;
       hero.classList.add('impact');
     }
-    stage?.switchTo(i, roles[i]);
+    stage?.switchTo(i);
   }
   $('.warp').onanimationend = () => hero.classList.remove('impact');
   reduced.addEventListener('change', () => hero.classList.remove('impact'));
-  const cycle = (delta) => select((active + delta + roles.length) % roles.length);
-  hero.dataset.pilot = roles[0][6];
-  $('.loadout').textContent = roles[0][6] + ' ⇄';
+  const cycle = (delta) => select((active + delta + pilots.length) % pilots.length);
   $('.prev').onclick = () => cycle(-1);
   $('.next').onclick = () => cycle(1);
   window.addEventListener(
@@ -163,18 +139,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
     },
     { signal: controller.signal }
   );
-  roles.forEach(([name], i) => {
-    const button = document.createElement('button');
-    const [, , , color, , , pilot, city] = roles[i];
-    button.setAttribute('aria-label', pilot + ', ' + city + ', ' + name);
-    button.title = pilot + ' · ' + city;
-    button.style.setProperty('--dye', color);
-    button.style.setProperty('--portrait', i * 20 + '%');
-    button.textContent = pilot;
-    button.setAttribute('aria-pressed', String(i === 0));
-    button.onclick = () => select(i);
-    grid.append(button);
-  });
+  for (const [i, button] of buttons.entries()) button.onclick = () => select(i);
   const small = matchMedia('(max-width:820px), (pointer: coarse), (max-height:580px)');
   let mode = 'walk';
   const picks = [...hero.querySelectorAll('[data-mode]')];
@@ -232,7 +197,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
     updateJump(state, stops);
     if (!lastTransit && state.flight && !hero.inert) sounds.cue('glide');
     lastTransit = !!state.flight;
-    if (!lastPower && state.power > 0) sounds.cue(skillSounds[state.powerPilot]);
+    if (!lastPower && state.power > 0) sounds.cue(pilots[state.powerPilot].sound);
     lastPower = state.power > 0;
     if (!state.travelling && !$('#map').hidden) map(false);
     presence?.publish(state, active);
@@ -367,7 +332,6 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
         update,
         notify: notification,
         next: () => cycle(1),
-        roles,
         select,
         busy,
         go,
@@ -375,7 +339,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
         offline,
       });
       if (!stage) return;
-      stage.switchTo(active, roles[active]);
+      stage.switchTo(active);
       quality.hidden = walk.hidden = false;
       stage.pause(paused);
       Promise.all([session(), import('../game/peers/presence.js')])

@@ -1,3 +1,4 @@
+import { pilots } from '../../shared/pilots.js';
 import * as T from 'three';
 import { finish, tailor } from './runner-geometry.js';
 import { buildOutfit, toolGrips } from './outfits.js';
@@ -856,7 +857,7 @@ export function createRunner({ compact = false, invalidate } = {}) {
     buildJacket(kit, compact);
     for (const s of sides) sleeve(kit, bones, s > 0 ? 'left' : 'right', s);
   });
-  runner.setRole(0, [null, null, null, '#ff493e', '#6efff6']);
+  runner.setRole(pilots[0]);
   runner.settle = groundContact(root, bones);
   return runner;
 }

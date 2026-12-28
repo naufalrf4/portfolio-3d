@@ -260,14 +260,15 @@ export function createInkMaterial() {
   });
   return {
     material,
-    setRole(index, role) {
+    setRole(role) {
+      const index = role.id;
       const [horizon, twilight, x, y] = skies[index];
       uniforms.universe.value = index;
       uniforms.horizon.value.set(horizon);
       uniforms.twilight.value.set(twilight);
       uniforms.sun.value.set(x, y, -1).normalize();
-      uniforms.primary.value.set(role[3]);
-      uniforms.secondary.value.set(role[4]);
+      uniforms.primary.value.set(role.primary);
+      uniforms.secondary.value.set(role.secondary);
     },
     update(_seconds, pulse) {
       uniforms.pulse.value = pulse;
@@ -492,8 +493,9 @@ export function createCity({ compact }) {
 
   return {
     root,
-    setRole(index, role) {
-      style.setRole(index, role);
+    setRole(role) {
+      const index = role.id;
+      style.setRole(role);
       buildings.visible = index < 4;
       landmarks.material = index < 4 ? style.material : landscape;
       landmarks.geometry = skylineFor(index);

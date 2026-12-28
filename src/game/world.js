@@ -1,3 +1,4 @@
+import { pilots } from '../shared/pilots.js';
 import { asset } from '../shared/assets.js';
 import * as T from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
@@ -71,7 +72,8 @@ function lighting(world, hdr, compact, invalidate) {
     world.add(bedside);
   }
   return {
-    setRole(role, index) {
+    setRole(role) {
+      const index = role.id;
       const dawn = index === 5,
         forest = index === 4;
       if (dawn || forest) key.position.set(dawn ? -0.314 : -0.14, dawn ? 0.096 : 0.066, -1);
@@ -80,8 +82,8 @@ function lighting(world, hdr, compact, invalidate) {
       key.intensity = dawn ? 3.05 : forest ? 2.38 : 2;
       sky.color.set(dawn ? 0xffdecb : forest ? 0xc5fded : 0xbbdfff);
       sky.intensity = forest ? 0.92 : dawn ? 1.16 : 0.82;
-      rim.color.set(role[3]);
-      edge.color.set(role[4]);
+      rim.color.set(role.primary);
+      edge.color.set(role.secondary);
     },
     update(pulse, state) {
       edge.position.set(state.x + 2.35, state.y + 1.78, state.z + 0.38);
@@ -150,8 +152,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     changedAt = -5,
     active = 0;
   let journey = null,
-    cyber,
-    roleColors;
+    cyber;
   let inspecting = false,
     resizePending = true,
     w = 0,
@@ -236,12 +237,28 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
         if (state.travelling && !state.flight && !state.falling) invalidate(seconds);
       },
       canStand: movement.canStand,
-      roles: ui.roles,
     })
   );
   const vehicles = own(createVehicles({ compact }));
   const powers = own(createPowers(actor, platforms));
   const animate = createAnimator(actor);
+  const themed = [
+    actor,
+    room,
+    city,
+    district,
+    gear,
+    vehicles,
+    skyways,
+    descent,
+    light,
+    roof,
+    post,
+    effects,
+    powers,
+    stations,
+    displays,
+  ];
   // Compile against the same HDR target used by the runway and holograms.
   // Doing this after first paint keeps driver linking out of the first crossing.
   const warmTravel = () => {
@@ -498,7 +515,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     if (shot.portal && !cyber) {
       try {
         cyber = own(createCyberspace({ compact }));
-        cyber.setRole(active, roleColors);
+        cyber.setRole(pilots[active]);
       } catch {
         // The experiment reader is usable even if its optional scene failed.
         dispose();
@@ -923,17 +940,14 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       if (value) suspend();
       else invalidate(0.5);
     },
-    switchTo(index, role) {
+    switchTo(index) {
       if (disposed) return;
       active = index;
       movement.setPilot(index);
-      roleColors = role;
-      cyber?.setRole(index, role);
+      const role = pilots[index];
+      cyber?.setRole(role);
       if (frames && !reduced.matches) changedAt = elapsed;
-      for (const piece of [actor, room, city, district, gear, vehicles, skyways, descent])
-        piece.setRole(index, role);
-      for (const piece of [light, roof, post, effects, powers, stations, displays])
-        piece.setRole(role, index);
+      for (const piece of themed) piece.setRole(role);
       if (!state.travelling && !inspecting) orient(...shots[index]);
       invalidate(1.45);
     },

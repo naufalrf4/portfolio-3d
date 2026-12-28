@@ -1,3 +1,8 @@
+---
+import { pilots } from '../shared/pilots.js';
+const first = pilots[0];
+---
+
 <div class="identity">
   <a class="eyebrow" href="/overview" data-path="/overview">
     Naufal Rizqullah Firdaus <i></i> nauatdev
@@ -7,14 +12,25 @@
     <h1>Naufal</h1>
   </div>
   <p aria-live="polite" aria-atomic="true">
-    Product Engineer
+    {first.title}
   </p>
   <div class="selection">
     <div class="pilot">
       <strong>Choose your character</strong>
-      <small>01 / 06</small>
+      <small>01 / {String(pilots.length).padStart(2, '0')}</small>
     </div>
-    <div class="roles" role="group" aria-label="Choose a character and universe"></div>
+    <div class="roles" role="group" aria-label="Choose a character and universe">
+      {pilots.map(({ id, name, title, city, primary }) => (
+        <button
+          aria-label={`${name}, ${city}, ${title}`}
+          aria-pressed={id === first.id ? 'true' : 'false'}
+          title={`${name} · ${city}`}
+          style={{ '--dye': primary, '--portrait': id * 20 + '%' }}
+        >
+          {name}
+        </button>
+      ))}
+    </div>
   </div>
   <div class="actions">
     <button class="btn enter" data-command="play">
@@ -58,11 +74,11 @@
     <ellipse cx="24" cy="24" rx="28" ry="6" transform="rotate(-31 24 24)" />
   </svg>
   <div>
-    <strong>EARTH-274</strong>
-    <small>Neon Heights</small>
+    <strong>EARTH-{first.earth}</strong>
+    <small>{first.city}</small>
   </div>
 </div>
 <div class="callsign" aria-live="polite" aria-atomic="true">
-  <strong>Nau</strong>
-  <span>Signal scan</span>
+  <strong>{first.name}</strong>
+  <span>{first.ability}</span>
 </div>

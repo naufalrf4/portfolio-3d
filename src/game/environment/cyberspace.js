@@ -383,9 +383,9 @@ export function createCyberspace({ compact }) {
   const cyan = new T.Color(0x34ecff),
     violet = new T.Color(0x9a50ff);
   const accent = new T.Color();
-  function setRole(_index, role) {
-    uniforms.cyan.value.copy(cyan).lerp(accent.set(role[4]), 0.15);
-    uniforms.violet.value.copy(violet).lerp(accent.set(role[3]), 0.23);
+  function setRole(role) {
+    uniforms.cyan.value.copy(cyan).lerp(accent.set(role.secondary), 0.15);
+    uniforms.violet.value.copy(violet).lerp(accent.set(role.primary), 0.23);
     neon.color.copy(uniforms.cyan.value).multiplyScalar(2.75);
     purple.color.copy(uniforms.violet.value).multiplyScalar(1.94);
   }
