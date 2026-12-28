@@ -173,9 +173,10 @@ export function createStations() {
         );
         const scale = chosen ? 1.16 : 0.86;
         hologram.scale.setScalar(scale);
-        sign.position.y = 1.75 + rise;
+        sign.position.y =
+          (state.cyber ? (station.path === '/publications' ? 2.52 : 2.06) : 1.75) + rise;
         const width = Math.min(
-          2.42,
+          state.cyber && view.aspect < 0.97 && station.x !== 0 ? 1.8 : 2.42,
           Math.max(1.16, view.position.distanceTo(group.position) * 0.32)
         );
         sign.scale.set(width, width / 4, 1);

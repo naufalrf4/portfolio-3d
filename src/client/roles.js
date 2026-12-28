@@ -220,7 +220,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
       lastRespawn = state.respawns;
       notification('Back in the studio · M for the map');
     }
-    if (firstVisit && state.travelling && !state.flight && !hero.inert) {
+    if (firstVisit && state.travelling && !state.cyber && !state.flight && !hero.inert) {
       firstVisit = false;
       notification(
         small.matches
@@ -241,7 +241,10 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
     if (lastArea !== key) {
       $('.transport').hidden = state.cyber;
       lastArea = key;
-      if (state.cyber && !hero.inert) sounds.cue('circuit');
+      if (state.cyber && !hero.inert) {
+        sounds.cue('circuit');
+        notification('Walk up to a terminal or tap its sign', 4400);
+      }
       if (firstRoof && state.area === 1 && !state.cyber && !hero.inert) {
         firstRoof = false;
         sounds.cue('rooftop');

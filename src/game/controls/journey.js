@@ -19,7 +19,8 @@ const shots = {
     eye: [-10.55, 2.1, -20.75],
     look: [-9, 1.95, -26.16],
   },
-  computer: {
+  computer: { place: 'Inside the computer', portal: true, playable: true },
+  experiment: {
     place: 'Inside the computer',
     portal: true,
     eye: [0.12, 1.45, 4.36],
@@ -60,7 +61,7 @@ const shots = {
 
 export function destination(path) {
   if (path === '/contact/meeting') return shots.meeting;
-  if (path.startsWith('/playground/')) return shots.computer;
+  if (path.startsWith('/playground/')) return shots.experiment;
   const area = path.split('/')[1];
   return Object.hasOwn(shots, area) ? shots[area] : shots.missing;
 }
@@ -83,11 +84,16 @@ export function frameJourney(view, aim, shot, t, portrait, atDesk) {
     view.fov = T.MathUtils.lerp(baseFov, 74, dive);
   } else if (portal) {
     const pull = smooth((t - 0.56) / 0.36);
-    view.position.set(0, 1.53, -3.87);
-    move(view.position, eye, pull);
-    move(aim, look, 1);
+    // An actual desk entry ends on the active follow camera. A reader needs
+    // the offset composition to leave space for its content.
+    if (!shot.playable) {
+      view.position.fromArray(eye);
+      aim.fromArray(look);
+      view.fov = baseFov;
+    }
+    move(view.position, [0, 1.53, -3.87], 1 - pull);
     aim.z = Math.min(aim.z, view.position.z - 1.5);
-    view.fov = T.MathUtils.lerp(81, baseFov, pull);
+    view.fov = T.MathUtils.lerp(81, view.fov, pull);
   } else {
     const settle = roof ? smooth((t - 0.49) / 0.51) : smooth(t);
     move(view.position, eye, settle);
@@ -95,6 +101,10 @@ export function frameJourney(view, aim, shot, t, portrait, atDesk) {
     view.fov = T.MathUtils.lerp(view.fov, baseFov, settle);
   }
   view.lookAt(aim);
+  if (shot.playable) {
+    view.updateProjectionMatrix();
+    return;
+  }
   const w = innerWidth,
     h = innerHeight;
   const shift = portrait || w < 820 ? 0 : w < 1100 ? 0.36 : 0.335;

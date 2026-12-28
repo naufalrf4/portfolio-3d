@@ -572,7 +572,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       movement.enterComputer();
       target.inspect = current.inspect = 0;
       current.roam = 1;
-      orient(0, 9);
+      orient(0, 15);
     }
     return !reduced.matches && shot.portal ? Math.max(0, 1 - Math.abs(t - 0.56) * 14) : 0;
   }
@@ -586,10 +586,19 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     const elevation = degToRad(pitch);
     const flight = state.flight ? Math.sin(Math.PI * state.flight.t) : 0;
     const leap = state.leap && !reduced.matches ? Math.sin(Math.PI * state.leap.t) : 0;
-    const r = lerp(portrait ? 5.33 : 3.52, portrait ? 4.95 : 4.25, roam) + distance - flight * 0.39;
+    let follow = portrait ? 4.95 : 4.25;
+    if (portrait && state.cyber) {
+      // Fit the 6.6 m terminal row at 64° vertical FOV. Close in when
+      // leaving the entry or turning away so we stay inside the circuit.
+      const overview =
+        (1 - T.MathUtils.smoothstep(Math.hypot(state.x, state.z), 0.55, 2.75)) *
+        T.MathUtils.smoothstep(Math.cos(arc), 0.86, 1);
+      follow = lerp(follow, clamp((5.4 * h) / w - 2, follow, 11.5), overview);
+    }
+    const r = lerp(portrait ? 5.33 : 3.52, follow, roam) + distance - flight * 0.39;
     const radius = r * Math.cos(elevation);
     const building = state.area && !state.cyber;
-    const lift = lerp(0.94, building ? (portrait ? 2 : 1.82) : 1.09, roam);
+    const lift = lerp(0.94, state.cyber ? 1.42 : building ? (portrait ? 2 : 1.82) : 1.09, roam);
     const y = state.falling ? state.y : Math.max(-0.45, state.y);
     aim.set(state.x, lift + y * 0.76, state.z);
     view.position.set(
@@ -599,7 +608,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
         : Math.max(0.33, lift + y * 0.86 + r * Math.sin(elevation) + leap * 0.5),
       state.z + Math.cos(arc) * radius
     );
-    const shoulder = (portrait ? 0.12 : 0.71) * roam * (1 - flight);
+    const shoulder = (portrait ? (state.cyber ? 0 : 0.12) : 0.71) * roam * (1 - flight);
     const sideX = Math.cos(arc) * shoulder,
       sideZ = -Math.sin(arc) * shoulder;
     view.position.x += sideX;

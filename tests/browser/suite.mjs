@@ -8,6 +8,7 @@ import game from './checks/game.mjs';
 import motion from './checks/motion.mjs';
 import multiplayer from './checks/multiplayer.mjs';
 import media from './checks/media.mjs';
+import terminals from './checks/terminals.mjs';
 
 const viewports = sizes.filter(
   ([width]) => !process.env.BROWSER_WIDTH || width === Number(process.env.BROWSER_WIDTH)
@@ -29,6 +30,7 @@ try {
       const result = { hero: await page.evaluate(hero), routes: await page.evaluate(routes) };
       await load(page);
       result.game = await page.evaluate(game);
+      if (width === 390) report.terminals = await terminals(page);
       const checks = Object.values(result);
       for (const check of checks) assert.deepEqual([check.width, check.height], [width, height]);
       report.sizes.push(result);
@@ -82,6 +84,7 @@ try {
       assertions: checks.reduce((sum, r) => sum + r.assertions, 0),
       motion: report.motion,
       media: report.media,
+      terminals: report.terminals,
       presence: report.presence,
     })
   );
