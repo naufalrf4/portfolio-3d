@@ -45,7 +45,9 @@ export function updateHead(path, project) {
 
 export function markLocation(path) {
   const reading = document.body.classList.contains('reading');
-  for (const a of document.querySelectorAll('nav a, #guide-links a[data-path]')) {
+  for (const a of document.querySelectorAll(
+    'nav a, #guide-links a[data-path], .reader-toolbar a[data-path]:not([data-resume])'
+  )) {
     const root = a.dataset.path;
     if (path === root || (root !== '/' && path.startsWith(root + '/')))
       a.setAttribute('aria-current', reading || root === '/' ? 'page' : 'location');

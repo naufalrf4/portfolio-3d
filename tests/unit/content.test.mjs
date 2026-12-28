@@ -96,15 +96,18 @@ test('the text renderer handles emphasis, code, lists and safe links without act
   }
 });
 
-test('an unavailable live identity must never silently become a demo identity', () => {
-  const html = (cfg) => page('/auth/sign-in', false, [], cfg);
-  assert.match(html({ live: false }), /id="login"/);
-  assert.doesNotMatch(html({ live: true, guestbookReady: false }), /id="login"|\/api\/auth/);
-  assert.match(html({ live: true, guestbookReady: true }), /href="\/api\/auth\/guestbook-start"/);
-  assert.doesNotMatch(
-    page('/guestbook', false, [], { live: true, guestbookReady: false }),
-    /form id="note"|Sign in to write/
-  );
+test('the wall and former sign-in pages never offer a guestbook write', () => {
+  for (const config of [{}, { live: true }, { live: true, signed: true, guestbookReady: true }]) {
+    for (const path of ['/auth/sign-in', '/auth/error', '/guestbook']) {
+      const html = page(path, config);
+      assert.doesNotMatch(html, /<form|id="(?:login|logout)"|sign in|\/api\/auth|leave a note/i);
+      assert.match(html, /read[- ]only/i);
+      if (path !== '/guestbook') assert.match(html, /#\/guestbook/);
+    }
+    for (const path of ['/contact', '/ngl']) {
+      assert.doesNotMatch(page(path, config), /leave a (public guestbook )?note/i);
+    }
+  }
 });
 
 test('guest posts keep only allowed portraits and valid dates with a text fallback', () => {

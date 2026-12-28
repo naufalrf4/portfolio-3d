@@ -1,8 +1,10 @@
+import { guestbookReply, readerReply } from './guestbook.js';
+
 // A server session ID is useful for continuity. Approval instructions only
 // come from a fresh response, never from restored browser storage.
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validId = (value) => typeof value === 'string' && uuid.test(value);
-const tools = new Set(['create_booking', 'send_message', 'submit_guestbook']);
+const tools = new Set(['create_booking', 'send_message']);
 const localPages =
   /^\/(?:about|contact(?:\/meeting)?|services|projects(?:\/[a-z0-9_-]+)?|playground(?:\/[a-z0-9_-]+)?|publications(?:\/ink-knot)?|guestbook|cv|ngl|links|overview)?$/;
 const safeText = (value, max = 16000) =>
@@ -69,29 +71,24 @@ function demo(message) {
       },
     };
   }
-  const [content, target, label] = /guest|note|wall/i.test(message)
+  if (/guest|note|wall/i.test(message)) return guestbookReply();
+  const [content, target, label] = /hardware|device|sensor/i.test(message)
     ? [
-        'Use the **guestbook** to leave a public note. You can try signing in locally.',
-        '/guestbook',
-        'Open guestbook',
+        '**ELSA IoT** connects an ESP32-S3 to a water monitoring dashboard using Firebase.',
+        '/projects/elsa-iot-hardware-sensors',
+        'Explore the sensor setup',
       ]
-    : /hardware|device|sensor/i.test(message)
+    : /stack|skill|tools|experience/i.test(message)
       ? [
-          '**ELSA IoT** connects an ESP32-S3 to a water monitoring dashboard using Firebase.',
-          '/projects/elsa-iot-hardware-sensors',
-          'Explore the sensor setup',
+          'Naufal builds web interfaces with **React** and **TypeScript**, and connects sensors using **ESP32** and **MQTT**.',
+          '/about',
+          'About Naufal',
         ]
-      : /stack|skill|tools|experience/i.test(message)
-        ? [
-            'Naufal builds web interfaces with **React** and **TypeScript**, and connects sensors using **ESP32** and **MQTT**.',
-            '/about',
-            'About Naufal',
-          ]
-        : [
-            '**MonevHub** helps interns turn notes into reports they can review before submission.',
-            '/projects/monevhub',
-            'Read the case study',
-          ];
+      : [
+          '**MonevHub** helps interns turn notes into reports they can review before submission.',
+          '/projects/monevhub',
+          'Read the case study',
+        ];
   return { message: content, suggestedActions: [{ type: 'open_page', target, label }] };
 }
 
@@ -141,17 +138,10 @@ export function conversation({ live = false, storage } = {}) {
     if (!safeText(raw?.message) || (live && !validId(raw?.sessionId)))
       throw new Error('Invalid reply');
     if (live) id = raw.sessionId;
-    const guestToken = /guestbook token|guestbookToken/i.test(raw.message);
-    pending = guestToken ? undefined : staged(raw.pendingAction);
+    const reply = readerReply(raw);
+    pending = staged(reply.pendingAction);
     if (pending) pending.description = showLabel(pending.description);
-    const entry = guestToken
-      ? 'Open the guestbook to sign in and post a note. Keep sign-in codes private.'
-      : showLabel(safeText(raw.message));
-    append(
-      'assistant',
-      entry,
-      guestToken ? [{ path: '/guestbook', label: 'Open guestbook' }] : suggestions(raw)
-    );
+    append('assistant', showLabel(safeText(reply.message)), suggestions(reply));
     if (!pending) lastSlot = undefined;
   }
   return {

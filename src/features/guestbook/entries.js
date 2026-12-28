@@ -1,4 +1,4 @@
-// Only the public display fields of visible entries reach the wall or its 3D screen.
+import { avatarURL } from './contract.js';
 const dateLabel = new Intl.DateTimeFormat('en-GB', {
   timeZone: 'Asia/Jakarta',
   day: 'numeric',
@@ -7,20 +7,6 @@ const dateLabel = new Intl.DateTimeFormat('en-GB', {
 });
 const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
-function avatarURL(value) {
-  try {
-    const url = new URL(value);
-    if (
-      url.origin === 'https://lh3.googleusercontent.com' &&
-      !url.username &&
-      !url.password &&
-      !url.search &&
-      !url.hash &&
-      /^\/a(?:-)?\/[a-zA-Z0-9_=-]{1,512}$/.test(url.pathname)
-    )
-      return url.href;
-  } catch {}
-}
 export function initials(value) {
   return (
     text(value)
@@ -49,7 +35,7 @@ export function guestMessages(data) {
 export function renderWall(host, items) {
   if (!items.length) {
     const message = document.createElement('p');
-    message.textContent = 'No notes yet. Leave the first one.';
+    message.textContent = 'No public notes yet.';
     host.replaceChildren(message);
     return;
   }

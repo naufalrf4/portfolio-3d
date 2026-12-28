@@ -30,8 +30,7 @@ const sheet = (
   ${group('object', body)}${spark(44, 145, 0.64)}${spark(254, 69, 0.85)}
 </svg>`;
 
-// Each toggle moves physical parts of the illustration, never a form or a
-// sign-in state. The host page continues to own every real action.
+// Illustration toggles are independent of the page controls.
 function badge() {
   return (
     lines +
@@ -75,24 +74,6 @@ function fieldNotes() {
   return (
     lines +
     `<g transform="rotate(-10 150 100)">${cover}</g><g transform="rotate(11 200 130)">${group('lift', print)}</g>`
-  );
-}
-
-function guestPass() {
-  const ticket =
-    paths('M53 48H248V83Q223 101 248 118V156H53V118Q78 101 53 83Z', paper) +
-    paths('M99 53V151H57V121Q82 101 57 80V53Z', lilac, 'none') +
-    repeat(6, (i) => paths(`M100 ${55 + 17 * i}v7`, 'none', ink, 4)) +
-    repeat(8, (i) => paths(`M${115 + 12 * i} 66v16`, 'none', ink, i % 3 ? 3 : 7)) +
-    type(114, 131, 33, 'GUEST');
-  const key =
-    paths('M134 171H219V148H134Z', cyan) +
-    paths('M191 169H216V185H201V180H191Z', cyan) +
-    dot(126, 159, 30, red) +
-    dot(126, 159, 12, ink, paper, 4);
-  return (
-    lines +
-    `<g transform="rotate(-11 150 106)">${ticket}</g><g transform="rotate(12 155 170)">${group('lift', key)}</g>`
   );
 }
 
@@ -222,23 +203,6 @@ function mast() {
   );
 }
 
-function failedPass() {
-  const torn = 'M131 46 122 83 144 85 120 108 135 117 108 157';
-  return (
-    lines +
-    `<g transform="rotate(8 150 106)">
-    ${paths('M131 46H52V83Q75 98 52 113V157H108L135 117 120 108 144 85 122 83Z', paper)}
-    ${paths(torn, 'none', cyan, 5)}
-    ${repeat(5, (i) => paths(`M88 ${58 + i * 20}v10`, 'none', ink, 5))}
-    ${group(
-      'tear',
-      paths('M163 57H244V94Q221 109 244 124V168H140L167 128 152 119 176 96 154 94Z', red) +
-        paths('M186 88 219 122M219 88 186 122', 'none', paper, 12)
-    )}
-  </g>`
-  );
-}
-
 // Project the actual studio/rooftop coordinates into the folded atlas.
 function atlas() {
   const point = ({ x, z }) => [
@@ -351,8 +315,8 @@ const plates = {
   '/links': ['Expand the radio signal', mast, 'spread'],
   '/ngl': ['Lift the anonymous note', () => mail(true), 'spread'],
   '/cv': ['Turn the ~/nau studio badge', badge],
-  '/auth/error': ['Separate the torn ticket', failedPass, 'spread'],
-  '/auth/sign-in': ['Lift the guest key', guestPass, 'spread'],
+  '/auth/error': ['Move the pen', guestbook, 'spread'],
+  '/auth/sign-in': ['Move the pen', guestbook, 'spread'],
   '/404': ['Lift the studio pin', atlas, 'spread'],
   '/publications': ['Show the knot wireframe', knot, 'narrow'],
   '/publications/ink-knot': ['Reveal the two eight-sided rings', tube, 'article'],

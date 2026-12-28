@@ -20,12 +20,12 @@ const { path, html } = Astro.props;
     data-path="/"
   ></a>
   <div class="reader" role="region" aria-label="Portfolio content" tabindex="-1">
-    <div class="reader-toolbar">
+    <div class="reader-toolbar" role="navigation" aria-label="Reader">
       <a href="/" data-path="/" data-resume>
         ← Return to scene
       </a>
       <a href="/publications" data-path="/publications">
-        Writing
+        Articles
       </a>
       <a href="/guestbook" data-path="/guestbook">
         Guestbook

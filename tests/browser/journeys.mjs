@@ -63,7 +63,7 @@ const analytics = [];
 const entries = [
   {
     id: 'entry-a',
-    message: 'A visitor was here',
+    message: wallText,
     createdAt: '2026-12-24T20:00:00Z',
     user: { name: 'QA Visitor', image: avatar },
   },
@@ -73,8 +73,6 @@ const count = (name) => (counters[name] = (counters[name] || 0) + 1);
 const ok = (data) => Response.json({ success: true, data });
 const failure = (status) =>
   Response.json({ success: false, error: { message: serverPrivate } }, { status });
-const redirect = (url) =>
-  new Response(null, { status: 302, headers: { location: url, 'referrer-policy': 'no-referrer' } });
 function clean(value, where, extra = []) {
   const text = String(value);
   for (const marker of [...privateValues, ...extra]) {
@@ -147,6 +145,8 @@ async function fakeAdmin(input, init) {
       case 'bookings/available?days=21':
         return ok({ [time.date]: [counters['POST bookings'] ? replacement : time] });
       case 'guestbook':
+        if (n === 1) return failure(503);
+        if (n === 3) return ok({ entries: [] });
         return ok({ entries });
       case 'links':
         if (n === 1) return failure(503);
@@ -163,10 +163,6 @@ async function fakeAdmin(input, init) {
   }
   assert.equal(req.method, 'POST');
   const body = await req.json();
-  if (path === 'auth/sync') {
-    assert.deepEqual(body, { guestbookToken: bearer });
-    return ok({ id: 'verified-user', name: 'QA Visitor', email: privateUser, image: avatar });
-  }
   assert.equal(req.headers.get('x-portfolio-timezone'), zone);
   if (path === 'analytics') {
     clean(JSON.stringify([body, [...req.headers]]), 'analytics', [sessionId, wallText]);
@@ -179,7 +175,6 @@ async function fakeAdmin(input, init) {
   }
   const action = {
     bookings: 'booking',
-    guestbook: 'guestbook',
     contact: 'contact',
     messages: 'ngl-message',
   }[path];
@@ -238,6 +233,19 @@ async function fakeAdmin(input, init) {
         });
       }
       assert.equal(body.sessionId, sessionId);
+      if (n === 3) {
+        assert.equal(body.message, 'Sign the guestbook');
+        return Response.json({
+          sessionId,
+          message: 'Publish your note?',
+          pendingAction: {
+            tool: 'submit_guestbook',
+            description: 'Post the note',
+            actionId,
+            missingFields: [],
+          },
+        });
+      }
       assert.equal(body.message, replacement.id);
       return Response.json({
         sessionId,
@@ -252,62 +260,11 @@ async function fakeAdmin(input, init) {
     case 'rag/chat/confirm':
       assert.deepEqual(body, { sessionId, actionId, confirm: true });
       return Response.json({ success: true, message: 'Meeting request received.' });
-    case 'guestbook': {
-      assert.equal(body.guestbookToken, bearer);
-      assert.equal(body.message, wallText);
-      assert.deepEqual(Object.keys(body).sort(), [
-        'guestbookToken',
-        'message',
-        'timezone',
-        'turnstileToken',
-      ]);
-      const entry = {
-        id: 'entry-b',
-        message: body.message,
-        createdAt: new Date().toISOString(),
-        user: { name: 'QA Visitor', image: avatar },
-      };
-      entries.unshift(entry);
-      return ok({ ...entry, metadata: serverPrivate, user: { ...entry.user, email: privateUser } });
-    }
     default:
       assert.fail('Unexpected Admin operation');
   }
 }
 
-// Only the OAuth provider is simulated. Chromium owns the HttpOnly state
-// cookie; the real Worker verifies it, syncs identity and seals the session.
-function signIn(url) {
-  if (url.pathname === '/public-auth/signin') {
-    const complete = new URL(url.searchParams.get('callbackUrl'), admin);
-    assert.equal(complete.origin, admin);
-    assert.equal(complete.pathname, '/api/v1/public/auth/complete');
-    return redirect(complete.href);
-  }
-  assert.equal(url.pathname, '/api/v1/public/auth/complete');
-  const callback = new URL(url.searchParams.get('returnTo'));
-  assert.equal(callback.origin, site);
-  assert.equal(callback.pathname, '/api/auth/callback');
-  assert.deepEqual([...callback.searchParams.keys()], ['state']);
-  const state = callback.searchParams.get('state');
-  assert.match(state, /^[0-9a-f-]{36}$/);
-  privateValues.push(state);
-  // The first response is intentionally out of sync with the valid cookie.
-  if (count('OAuth completion') === 1) {
-    const wrongState = crypto.randomUUID();
-    privateValues.push(wrongState);
-    callback.searchParams.set('state', wrongState);
-  }
-  for (const [field, value] of Object.entries({
-    sync: '1',
-    email: privateUser,
-    token: bearer,
-    name: 'Callback identity',
-    image: avatar,
-  }))
-    callback.searchParams.set('guestbook_' + field, value);
-  return redirect(callback.href);
-}
 const widgetScript = `
   window.turnstile={
     render(element,options) {
@@ -330,7 +287,7 @@ async function intercept(context, page, worker, env, fail) {
     try {
       assert.equal(new URL(frame.url()).origin, site);
       assert.equal(key, siteKey);
-      assert(['booking', 'guestbook', 'ngl-message', 'contact'].includes(action));
+      assert(['booking', 'ngl-message', 'contact'].includes(action));
       if (count('challenge ' + action) === 1 && action === 'contact') return null;
       const token = 'proof-' + crypto.randomUUID();
       proofs.set(token, action);
@@ -347,10 +304,6 @@ async function intercept(context, page, worker, env, fail) {
   async function respond(request) {
     const url = new URL(request.url);
     clean(request.headers.get('referer') || '', 'HTTP referrer', [sessionId, wallText]);
-    if (url.origin === admin) {
-      assert(!request.headers.has('cookie'), 'Host cookie escaped to Admin');
-      return signIn(url);
-    }
     if (url.href === turnstile)
       return new Response(widgetScript, { headers: { 'content-type': 'text/javascript' } });
     if (url.href === avatar) {
@@ -374,13 +327,12 @@ async function intercept(context, page, worker, env, fail) {
       if (url.pathname === '/api/analytics')
         clean(data, 'browser analytics payload', [sessionId, wallText]);
     }
-    if (url.pathname === '/api/auth/callback' && url.searchParams.get('guestbook_token') === bearer)
-      assert.match(request.headers.get('cookie') || '', /__Host-nau-state=[a-f0-9-]{36}/);
     const response = await worker.fetch(request, env, execution);
+    assert.equal(response.headers.has('set-cookie'), false);
     if (response.status >= 400) {
       const expected =
         (url.pathname === '/api/bookings' && response.status === 409) ||
-        (url.pathname === '/api/links' && response.status === 503);
+        (['/api/links', '/api/guestbook'].includes(url.pathname) && response.status === 503);
       assert(expected, 'Unexpected ' + response.status + ' at ' + url.pathname);
       count('handled failures');
     }
@@ -406,7 +358,7 @@ async function intercept(context, page, worker, env, fail) {
 
   // Playwright's routing callback receives only the first hop in a redirect
   // chain. Intercept documents in Chromium Fetch instead so every actual 302
-  // and every separate Set-Cookie field reaches the browser's cookie jar.
+  // redirection reaches the browser without contacting any real service.
   const cdp = await context.newCDPSession(page);
   await cdp.send('Fetch.enable', {
     patterns: [{ resourceType: 'Document', requestStage: 'Request' }],
@@ -579,46 +531,33 @@ async function run(context, page) {
   await reader('/chat');
   await contains('#thread .answer', 'Meeting request received.');
   assert.equal(await at('#thread [data-decision]').count(), 0);
+  await at('#ask input').fill('Sign the guestbook');
+  await at('#ask input').press('Enter');
+  await contains('#thread .answer', /read-only/i);
+  assert.equal(await at('#thread [data-decision]').count(), 0);
+  await at('#thread a[href="/guestbook"]').waitFor();
   await click('.ai-flow [data-clear]');
   await audit(page, true);
 
-  // A forged callback has no state cookie and must not reach Admin sync.
+  // A stale callback goes straight to a clean, public reader without OAuth.
   await page.goto(
     site +
       '/api/auth/callback?state=' +
       crypto.randomUUID() +
-      '&guestbook_sync=1&guestbook_token=forged',
+      '&guestbook_sync=1&guestbook_token=' +
+      bearer +
+      '&guestbook_email=' +
+      privateUser,
     { waitUntil: 'domcontentloaded' }
   );
-  await reader('/auth/error');
-  assert(!counters['POST auth/sync']);
-  await audit(page, true);
-  async function tryLogin() {
-    await click('#content a[data-path="/auth/sign-in"]');
-    await reader('/auth/sign-in');
-    await click('#content a[href="/api/auth/guestbook-start"]');
-  }
-  await tryLogin();
-  await reader('/auth/error');
-  assert.equal(counters['OAuth completion'], 1);
-  assert(!counters['POST auth/sync']);
-  assert(!(await context.cookies(site)).some((c) => c.name.startsWith('__Host-nau-')));
-  await audit(page, true);
-  await tryLogin();
   await reader('/guestbook');
-  await at('#note textarea').waitFor();
-  const cookies = await context.cookies(site);
-  const auth = cookies.find((item) => item.name === '__Host-nau-session');
-  assert(
-    auth &&
-      auth.secure &&
-      auth.httpOnly &&
-      auth.sameSite === 'Lax' &&
-      auth.path === '/' &&
-      auth.domain === new URL(site).hostname
-  );
-  assert(!cookies.some((item) => item.name === '__Host-nau-state'));
-  clean(JSON.stringify(cookies), 'sealed cookies');
+  await contains('#notes', 'Couldn’t load the guestbook');
+  assert.equal(await at('#notes .wall-entry').count(), 0);
+  await click('#notes button');
+  await contains('#notes .wall-entry p', wallText);
+  assert.equal(await at('#notes em').count(), 0);
+  assert.equal(await at('#content form, #logout, #login, #content a[href^="/auth/"]').count(), 0);
+  assert(!(await context.cookies(site)).some((item) => item.name.startsWith('__Host-nau-')));
   await audit(page, true);
   const photo = at('#notes .wall-portrait img').first();
   await photo.scrollIntoViewIfNeeded();
@@ -631,35 +570,34 @@ async function run(context, page) {
     'Display-only portraits do not require CORS'
   );
   await contains('#notes time', '25 Dec 2026');
-  await at('#note textarea').fill(wallText);
-  await click('#note .btn');
-  await contains('#notes .wall-entry p', wallText);
-  assert.equal(await at('#notes em').count(), 0);
-  await click('#logout');
-  await at('#content a[data-path="/auth/sign-in"]').waitFor();
-  assert(!(await context.cookies(site)).some((c) => c.name.startsWith('__Host-nau-')));
-  await audit(page, true);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await reader('/guestbook');
-  assert.equal(await at('#note').count(), 0);
-  await contains('#notes .wall-entry p', wallText);
-  await audit(page, true);
-
-  for (const route of ['contact', 'messages', 'rag/chat/confirm', 'auth/sync', 'guestbook'])
+  await contains('#notes', 'No public notes yet.');
+  assert.equal(await at('#notes button, #content form').count(), 0);
+  for (const path of ['/auth/sign-in', '/auth/error']) {
+    await page.goto(site + path, { waitUntil: 'domcontentloaded' });
+    await reader(path);
+    assert.equal(await at('#login, #content form, #content a[href^="/api/auth/"]').count(), 0);
+    await click('#content a[data-path="/guestbook"]');
+    await reader('/guestbook');
+    await contains('#notes .wall-entry p', wallText);
+    await audit(page, true);
+  }
+  for (const key of ['POST auth/sync', 'POST guestbook', 'challenge guestbook'])
+    assert.equal(counters[key] ?? 0, 0, key);
+  for (const route of ['contact', 'messages', 'rag/chat/confirm'])
     assert.equal(counters['POST ' + route], 1, 'Unexpected count for ' + route);
   assert.equal(
     counters['POST rag/chat'],
-    2,
+    3,
     'Replaying the transcript must not resubmit a message'
   );
   assert.equal(counters['GET links'], 2, 'Retry should request the links exactly once');
   assert(counters.avatar >= 1);
-  assert.equal(counters['OAuth completion'], 2);
   assert.equal(counters['challenge contact'], 2);
   assert.equal(counters['challenge booking'], 2);
   assert.equal(counters['challenge ngl-message'], 1);
-  assert.equal(counters['challenge guestbook'], 1);
-  assert.equal(counters['handled failures'], 2);
+  assert.equal(counters['handled failures'], 3);
   assert.equal(proofs.size, 0, 'Unconsumed Turnstile proof');
   for (const path of ['/contact', '/contact/meeting', '/chat', '/links', '/ngl', '/guestbook'])
     assert(
@@ -680,7 +618,12 @@ async function run(context, page) {
   ]) {
     await page.goto(site + path, { waitUntil: 'domcontentloaded' });
     await reader(path);
-    await contains('#content', 'Reload this page to reconnect');
+    if (path === '/guestbook') {
+      await contains('#notes', 'Couldn’t load the guestbook');
+      assert.equal(await at('#notes .wall-entry').count(), 0);
+    } else if (path === '/auth/sign-in') {
+      await contains('#content', 'read-only');
+    } else await contains('#content', 'Reload this page to reconnect');
     assert.equal(
       await at('#content form, #login, #call-picker, .ai-flow, .demo-label').count(),
       0,

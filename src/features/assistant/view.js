@@ -164,7 +164,6 @@ export function setupAssistant(root, signal, config) {
             'p',
             {
               create_booking: 'Confirming requests a real meeting and may send an email.',
-              submit_guestbook: 'Confirming publishes a note to the guestbook.',
               send_message: 'Confirming sends the message to Naufal.',
             }[action.tool]
           )

@@ -76,7 +76,7 @@ const message =
 const nameEmail =
   '<label>Name<input name="name" required maxlength="100" autocomplete="name"></label><label>Email<input name="email" type="email" autocomplete="email" maxlength="255" required></label>';
 const cv = `<h2>Naufal Rizqullah Firdaus</h2><p>Product Engineer / Creative Engineer · Indonesia</p><p>${email}</p>${experience}${education}<p>Skills · TypeScript, React, Node.js, ESP32, MQTT, Docker, n8n</p>`;
-export function page(path, signed = false, notes = [], config = {}) {
+export function page(path, config = {}) {
   if (path === '/links' || path === '/ngl') return socialPage(path, config);
   const live = config?.live;
   const missing = title('404 / Missing page', 'Off the map.') + link('/', 'Back home');
@@ -147,8 +147,7 @@ export function page(path, signed = false, notes = [], config = {}) {
         `<div class="columns"><div><p class="lead">What are you working on?</p><p>${email}</p><p class="socials">${social}</p>${link('/contact/meeting', 'Book a meeting', 'plain')}</div>${form('contact', nameEmail + message, live ? 'Send message' : 'Preview message', live)}</div>` +
         section(
           'Guestbook',
-          '<p>Just passing through? Leave a note on the wall.</p>' +
-            link('/guestbook', 'Open guestbook')
+          '<p>See what visitors have shared on my wall.</p>' + link('/guestbook', 'Read guestbook')
         )
       );
     case '/contact/meeting':
@@ -175,37 +174,15 @@ export function page(path, signed = false, notes = [], config = {}) {
       );
     case '/guestbook':
       return (
-        title('Visitor wall', 'Guestbook.') +
-        (signed && (!live || config.guestbookReady)
-          ? form('note', message, live ? 'Post note' : 'Add local note', live) +
-            '<button id="logout">Sign out</button>'
-          : live && !config.guestbookReady
-            ? '<p>Sign-in is unavailable. You can still read the guestbook.</p>'
-            : (live ? '' : preview) + link('/auth/sign-in', 'Sign in to write')) +
-        '<div id="notes" aria-live="polite">' +
-        (live
-          ? '<noscript><p>Enable JavaScript to read the guestbook.</p></noscript>'
-          : notes.length
-            ? ''
-            : '<p>No local notes yet.</p>') +
-        '</div>'
+        title('Visitor wall · Read only', 'Guestbook.') +
+        '<div id="notes" aria-label="Visitor notes" role="region"><noscript><p>Enable JavaScript to read the guestbook.</p></noscript></div>'
       );
     case '/auth/sign-in':
-      return (
-        title('Guestbook', 'Sign in.') +
-        (live
-          ? config.guestbookReady
-            ? '<a class="btn" href="/api/auth/guestbook-start">Sign in to write ↗</a>'
-            : '<p>Sign-in is unavailable.</p>'
-          : preview +
-            '<p>Try a simulated guestbook session. No credentials required.</p><button class="btn" id="login">Continue as demo guest</button>' +
-            link('/auth/error', 'Preview failed sign-in', 'plain'))
-      );
     case '/auth/error':
       return (
-        title(live ? 'Guestbook' : 'Sign-in preview', 'Session expired.') +
-        '<p>Your note hasn’t been sent.</p>' +
-        link('/auth/sign-in', 'Try again')
+        title('Visitor wall', 'Guestbook.') +
+        '<p>The 3D guestbook is read-only. You can browse the public notes without an account.</p>' +
+        link('/guestbook', 'Read guestbook')
       );
     case '/chat':
       return (

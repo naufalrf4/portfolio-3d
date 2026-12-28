@@ -1651,7 +1651,6 @@
   min-height: 49px;
 }
 #ask output:empty,
-#note output:empty,
 #contact output:empty,
 #book output:empty,
 .challenge:empty {

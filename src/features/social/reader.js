@@ -43,7 +43,7 @@ export function socialPage(path, config = {}) {
         ${live ? '' : '<blockquote></blockquote><button class="btn" type="button" data-edit>Edit message</button>'}
         <button type="button" data-again>Write another</button>
       </div>
-      <a href="#/guestbook" class="social-next">Leave a public guestbook note <span aria-hidden="true">→</span></a>
+      <a href="#/guestbook" class="social-next">Read the guestbook <span aria-hidden="true">→</span></a>
     </div>`;
 }
 

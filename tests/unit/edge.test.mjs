@@ -67,42 +67,6 @@ function post(path, body, options = {}) {
   });
 }
 const session = async (options) => (await call('/api/session', options)).json();
-function authCookie(response, name) {
-  const value = response.headers
-    .getSetCookie()
-    .find((v) => v.startsWith('__Host-nau-' + name + '='));
-  assert.ok(value);
-  for (const flag of ['; Path=/', '; Secure', '; HttpOnly', '; SameSite=Lax'])
-    assert.ok(value.includes(flag));
-  assert.doesNotMatch(value, /Domain=/i);
-  return value.split(';')[0];
-}
-async function start() {
-  const response = await call('/api/auth/guestbook-start');
-  assert.equal(response.status, 302);
-  const signin = new URL(response.headers.get('location'));
-  assert.equal(signin.origin + signin.pathname, admin + '/public-auth/signin');
-  const complete = new URL(signin.searchParams.get('callbackUrl'), admin);
-  assert.equal(complete.href.split('?')[0], base + 'auth/complete');
-  const callback = new URL(complete.searchParams.get('returnTo'));
-  assert.equal(callback.origin + callback.pathname, site + '/api/auth/callback');
-  const cookie = authCookie(response, 'state');
-  assert.equal(callback.searchParams.get('state'), cookie.split('=')[1]);
-  for (const [name, value] of Object.entries({
-    guestbook_sync: '1',
-    guestbook_token: bearer,
-    guestbook_email: email,
-    guestbook_name: 'ignored',
-    guestbook_image: 'https://invalid.test/avatar',
-  }))
-    callback.searchParams.set(name, value);
-  return { path: callback.pathname + callback.search, cookie };
-}
-async function login() {
-  const { path, cookie } = await start();
-  return call(path, { headers: { ...injected, cookie } });
-}
-
 check(
   'session distinguishes preview reads, exact write gates and allowed presence hosts',
   async (mock) => {
@@ -110,7 +74,7 @@ check(
       live: true,
       reads: true,
       signed: false,
-      guestbookReady: true,
+      guestbookReady: false,
       siteKey: env.PUBLIC_TURNSTILE_SITE_KEY,
       socket: env.PUBLIC_CURSOR_WS_URL,
     });
@@ -177,7 +141,6 @@ check(
       'projects/ink-board',
       'blogs',
       'achievements',
-      'guestbook',
       'bookings/available?days=21',
     ]) {
       const response = await call('/api/' + route, { headers: injected, ip: '192.0.2.10' });
@@ -233,9 +196,9 @@ check(
       { name: 'Test' },
       { userId: 'user' },
     ]) {
-      assert.equal((await post('/api/guestbook', { ...entry, ...data })).status, 400);
+      assert.equal((await post('/api/guestbook', { ...entry, ...data })).status, 405);
     }
-    assert.equal((await post('/api/guestbook', entry)).status, 401);
+    assert.equal((await post('/api/guestbook', entry)).status, 405);
     assert.equal((await post('/api/analytics', {})).status, 400);
     assert.equal((await call('/api/about', { method: 'DELETE' })).status, 404);
     assert.equal((await call('/api/about', { vars: { ADMIN_API_URL: '' } })).status, 503);
@@ -275,7 +238,6 @@ check(
     for (const [route, data] of [
       ['contact', contact],
       ['bookings', { slotId: 'a', name: 'Test', email, turnstileToken: 'captcha' }],
-      ['guestbook', entry],
     ]) {
       assert.equal(
         (await post('/api/' + route, data, { vars: { PUBLIC_TURNSTILE_SITE_KEY: '' } })).status,
@@ -365,133 +327,105 @@ check(
   }
 );
 
-check(
-  'callback sync verifies only the bearer, sets an opaque cookie and never exposes profile or submission metadata',
-  async (mock) => {
-    const loginResponse = await login();
-    assert.equal(loginResponse.headers.get('location'), site + '/guestbook');
-    assert.equal(loginResponse.headers.get('referrer-policy'), 'no-referrer');
-    assert.match(loginResponse.headers.get('cache-control'), /no-store/);
-    assert.equal(authCookie(loginResponse, 'state'), '__Host-nau-state=');
-    const cookie = authCookie(loginResponse, 'session');
-    assert.ok(loginResponse.headers.getSetCookie().some((v) => v.includes('Max-Age=1800')));
-    assert.ok(!cookie.includes(bearer) && !cookie.includes(email));
-    const sent = mock.calls[0];
-    assert.equal(sent.url, base + 'auth/sync');
-    assert.deepEqual(sent.body, { guestbookToken: bearer });
-    assert.equal(sent.headers.get('referer'), null);
-    assert.equal(sent.headers.get('cookie'), null);
-    const options = { headers: { cookie } };
-    assert.equal((await session(options)).signed, true);
-    mock.reply = () =>
-      ok({
-        id: 'post',
-        ...entry,
-        createdAt: 'synthetic',
-        ipAddress: '192.0.2.99',
-        metadata: {},
-        user: { id: 'one', name: 'Visitor', email },
-      });
-    const response = await post('/api/guestbook', entry, options);
-    assert.equal(response.status, 200);
-    assert.deepEqual((await response.json()).data, {
-      id: 'post',
-      message: entry.message,
-      createdAt: 'synthetic',
-      user: { name: 'Visitor', image: null },
+check('guestbook reads expose only public fields and mask upstream failures', async (mock) => {
+  const row = {
+    id: 'one',
+    message: 'Hello',
+    createdAt: '2026-12-25T01:00:00Z',
+    user: { name: 'Guest', image: 'https://lh3.googleusercontent.com/a/example' },
+  };
+  mock.reply = () =>
+    Response.json({
+      success: true,
+      data: {
+        entries: [
+          { ...row, authorId: 'internal', user: { ...row.user, email } },
+          { ...row, id: 'two', user: { name: 'Guest', image: row.user.image + '?secret=test' } },
+        ],
+        token: bearer,
+      },
     });
-    assert.deepEqual(mock.calls[1].body, { ...entry, guestbookToken: bearer });
-    assert.equal(mock.calls[1].url, base + 'guestbook');
-    assert.equal(mock.calls[1].headers.get('cookie'), null);
-    mock.reply = () =>
-      Response.json({ success: false, error: { message: 'expired' } }, { status: 401 });
-    assert.equal(
-      authCookie(await post('/api/guestbook', entry, options), 'session'),
-      '__Host-nau-session='
-    );
-    const logout = await post('/api/auth/logout', {}, options);
-    assert.equal(authCookie(logout, 'session'), '__Host-nau-session=');
-    assert.equal(authCookie(logout, 'state'), '__Host-nau-state=');
-    assert.equal(mock.calls.length, 3);
+  const wall = await call('/api/guestbook', { headers: injected });
+  assert.deepEqual(await wall.json(), {
+    success: true,
+    data: { entries: [row, { ...row, id: 'two', user: { name: 'Guest', image: null } }] },
+  });
+  assert.equal(mock.calls[0].url, base + 'guestbook');
+  assert.equal(mock.calls[0].method, 'GET');
+  for (const header of Object.keys(injected)) assert.equal(mock.calls[0].headers.get(header), null);
+  for (const status of [200, 503]) {
+    mock.reply = () => Response.json({ success: false, error: { message: email } }, { status });
+    const failure = await call('/api/guestbook');
+    assert.equal(failure.status, status === 200 ? 502 : status);
+    assert.ok(!(await failure.text()).includes(email));
   }
-);
+});
+
+check('the guestbook only allows GET even with a legacy session key and cookies', async (mock) => {
+  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+    const response = await call('/api/guestbook', {
+      method,
+      body: JSON.stringify(entry),
+      headers: {
+        ...injected,
+        origin: site,
+        'content-type': 'application/json',
+        cookie: '__Host-nau-session=synthetic',
+      },
+    });
+    assert.equal(response.status, 405);
+    assert.equal(response.headers.get('allow'), 'GET');
+    assert.equal(response.headers.has('set-cookie'), false);
+  }
+  assert.equal((await post('/api/auth/logout', {})).status, 404);
+  assert.equal(mock.calls.length, 0);
+});
 
 check(
-  'callback errors and duplicate fields always redirect cleanly, no identity from the query is trusted',
+  'legacy guestbook links strip callback data and never initiate sign-in or sync',
   async (mock) => {
-    const { cookie, path } = await start();
-    const wrong = (await start()).cookie;
-    assert.notEqual(cookie, wrong);
-    for (const [value, query] of [
-      ['', path],
-      [wrong, path],
-      [cookie, path + '&guestbook_token=duplicate'],
-      [cookie, path + '&next=//invalid.test'],
-      [cookie, path.replace('guestbook_sync=1', 'guestbook_sync=0')],
-      [cookie, path.replace(bearer, '')],
+    for (const path of [
+      '/api/auth/guestbook-start',
+      '/api/auth/callback',
+      '/api/auth/callback?guestbook_token=' +
+        bearer +
+        '&guestbook_email=' +
+        email +
+        '&state=synthetic',
+      '/api/auth/callback?guestbook_token=first&guestbook_token=second&returnTo=https://invalid.test/',
     ]) {
-      const response = await call(query, { headers: { cookie: value } });
+      const response = await call(path, { headers: injected });
       assert.equal(response.status, 302);
-      assert.equal(response.headers.get('location'), site + '/auth/error');
-      assert.equal(authCookie(response, 'state'), '__Host-nau-state=');
+      assert.equal(response.headers.get('location'), site + '/guestbook');
+      assert.equal(response.headers.has('set-cookie'), false);
+      assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+      assert.match(response.headers.get('cache-control'), /no-store/);
       assert.equal(await response.text(), '');
     }
     assert.equal(mock.calls.length, 0);
-    for (const reply of [
-      () => Response.json({ success: false }, { status: 401 }),
-      () => Response.redirect('https://invalid.test'),
-      () => {
-        throw new Error(bearer);
-      },
-    ]) {
-      mock.reply = reply;
-      const response = await login();
-      assert.equal(response.headers.get('location'), site + '/auth/error');
-      assert.equal(response.headers.getSetCookie().length, 1);
-    }
-    assert.equal(
-      (await call('/api/auth/guestbook-start', { vars: { GUESTBOOK_SESSION_KEY: '' } })).status,
-      503
-    );
   }
 );
 
-check(
-  'session expiry, tampering, duplicate cookies and key rotation all fail closed',
-  async (mock) => {
-    const cookie = authCookie(await login(), 'session');
-    const options = { headers: { cookie } };
-    assert.equal(
-      (
-        await session({
-          ...options,
-          vars: { GUESTBOOK_SESSION_KEY: 'unrelated key material for testing only' },
-        })
-      ).signed,
-      false
-    );
-    const dot = cookie.indexOf('.') + 1;
-    const tampered =
-      cookie.slice(0, dot) + (cookie[dot] === 'A' ? 'B' : 'A') + cookie.slice(dot + 1);
-    for (const value of [
-      tampered,
-      cookie + '; ' + cookie,
-      cookie + '.junk',
-      '__Host-nau-session=' + bearer,
-    ]) {
-      assert.equal((await session({ headers: { cookie: value } })).signed, false);
-    }
-    const now = Date.now;
-    try {
-      Date.now = () => now() + 31 * 60 * 1000;
-      assert.equal((await session(options)).signed, false);
-      assert.equal((await post('/api/guestbook', entry, options)).status, 401);
-    } finally {
-      Date.now = now;
-    }
-    assert.equal(mock.calls.length, 1);
+check('chat never exposes a guestbook action or requests a login token', async (mock) => {
+  for (const reply of [
+    { message: 'Please sign in.', metadata: { workflow: 'agentic', intent: 'submit_guestbook' } },
+    { message: 'I need a guestbook token.' },
+    {
+      message: 'Ready to post',
+      pendingAction: { tool: 'submit_guestbook', actionId: 'private-action' },
+    },
+  ]) {
+    mock.reply = () => Response.json({ sessionId: 'chat', ...reply });
+    const response = await post('/api/rag/chat', { message: 'Show guestbook' });
+    const data = await response.json();
+    assert.equal(data.sessionId, 'chat');
+    assert.equal(data.pendingAction, undefined);
+    assert.match(data.message, /read-only/i);
+    assert.doesNotMatch(JSON.stringify(data), /private-action|token|sign in/i);
+    assert.equal(data.suggestedActions[0].target, '/guestbook');
   }
-);
+  assert.ok(mock.calls.every(({ url }) => url === base + 'rag/chat'));
+});
 
 check(
   'asset requests never receive callback fields or cookies, including malformed callbacks',

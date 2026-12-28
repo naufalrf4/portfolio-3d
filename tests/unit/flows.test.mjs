@@ -315,6 +315,7 @@ test('only verified staged responses can be approved and links stay on safe port
     null,
     {},
     { ...action, tool: 'unknown' },
+    { ...action, tool: 'submit_guestbook' },
     { ...action, missingFields: null },
     { ...action, actionId: [actionId] },
     { ...action, actionId: 'wrong' },
@@ -350,7 +351,17 @@ test('only verified staged responses can be approved and links stay on safe port
     signal()
   );
   assert.equal(chat.pending, undefined);
-  assert.deepEqual(chat.messages.at(-1).links, [{ path: '/guestbook', label: 'Open guestbook' }]);
+  assert.match(chat.messages.at(-1).text, /read-only/);
+  assert.deepEqual(
+    chat.messages.at(-1).links.map((link) => link.path),
+    ['/guestbook', '/contact']
+  );
+  await chat.ask('publish', async () => reply({ ...action, tool: 'submit_guestbook' }), signal());
+  assert.equal(chat.pending, undefined);
+  assert.match(chat.messages.at(-1).text, /read-only/);
+  const demo = conversation();
+  demo.ask('guestbook', null, signal());
+  assert.match(demo.messages.at(-1).text, /read-only/);
 });
 
 test('conversation history survives same-tab refresh, without persisting authority to confirm', async () => {

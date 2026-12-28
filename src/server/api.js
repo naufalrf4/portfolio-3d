@@ -6,10 +6,10 @@ import {
   publicLinks,
   publicSocialLinks,
 } from '../features/social/edge.js';
-import { isSuccessEnvelope } from '../../packages/http/src/index.ts';
+import { readerReply } from '../features/assistant/guestbook.js';
+import { publicGuestbook } from '../features/guestbook/contract.js';
 import { site as SITE } from '../shared/catalog.js';
-import { config, json, error, clientAddress, upstream } from './proxy.js';
-import { beginAuth, finishAuth, sessionToken, clearSession } from './session.js';
+import { config, json, error, clientAddress, redirect, upstream } from './proxy.js';
 import { applyRateLimitHeaders, getRateLimitState } from './rate-limit.ts';
 
 const readRoutes = new Set([
@@ -24,7 +24,6 @@ const readRoutes = new Set([
 const forms = new Map([
   ['messages', messageForm],
   ['analytics', { required: ['page', 'action'], limit: 60 }],
-  ['guestbook', { source: '/guestbook', required: ['message', 'turnstileToken'] }],
   [
     'contact',
     {
@@ -46,7 +45,6 @@ const forms = new Map([
     'rag/chat/confirm',
     { source: '/chat', required: ['actionId', 'sessionId', 'confirm'], limit: 6 },
   ],
-  ['auth/logout', { source: '/guestbook', required: [] }],
 ]);
 async function readJson(request, max) {
   if (Number(request.headers.get('content-length')) > max) throw new RangeError();
@@ -97,15 +95,9 @@ async function submit(request, route, form, settings) {
       : error(400, 'Invalid JSON.');
   }
   if (!validFields(body, form)) return error(400, 'Unexpected or missing fields.');
-  if (route === 'auth/logout') return clearSession(json({ success: true }));
   if (route === 'messages' && !prepareMessage(body)) return error(400, 'Invalid message.');
   if ((!form.limit || route === 'messages') && !settings.siteKey)
     return error(503, 'Verification is unavailable.');
-  if (route === 'guestbook') {
-    const token = await sessionToken(request, settings);
-    if (!token) return error(401, 'Sign in to the guestbook.');
-    body.guestbookToken = token;
-  }
   const zone = body.timezone;
   if (form.limit) delete body.timezone;
   if (route === 'analytics') {
@@ -125,22 +117,7 @@ async function submit(request, route, form, settings) {
       ? json({ success: true })
       : error(502, 'Event not recorded.');
   if (route === 'messages') return messageResult(payload, status, json, error);
-  if (route === 'guestbook') {
-    if (status === 401) return clearSession(error(401, 'Sign in to the guestbook again.'));
-    // Admin returns its full row on create, including location metadata.
-    // Narrow it to the same public entry shape used by GET.
-    if (isSuccessEnvelope(payload) && payload.data) {
-      const { id, message, createdAt, user } = payload.data;
-      payload.data = {
-        id,
-        message,
-        createdAt,
-        user: { name: user?.name ?? null, image: user?.image ?? null },
-      };
-    }
-    if (JSON.stringify(payload).includes(body.guestbookToken))
-      return error(502, 'Invalid guestbook response.');
-  }
+  if (route === 'rag/chat' && status === 200) return json(readerReply(payload));
   return json(payload, status);
 }
 async function post(request, route, form, settings) {
@@ -173,23 +150,29 @@ export async function api(request, url, env) {
   const route = url.pathname.slice(5);
   const query = url.searchParams;
   const settings = config(url, env);
-  if (route === 'auth/callback') return finishAuth(request, query, settings);
+  if (route === 'guestbook' && request.method !== 'GET') {
+    const response = error(405, 'The guestbook is read-only.');
+    response.headers.set('Allow', 'GET');
+    return response;
+  }
+  if (route === 'auth/callback' && request.method === 'GET')
+    return redirect(url.origin + '/guestbook');
   const availability = route === 'bookings/available';
   if (url.search && !(availability && url.search === '?days=21'))
     return error(400, 'Unexpected query.');
   if (request.method === 'GET') {
-    const { live, admin, siteKey, socket, guestbookReady } = settings;
+    const { live, admin, siteKey, socket } = settings;
     if (route === 'session')
       return json({
         live,
         reads: !!admin,
         siteKey,
         socket,
-        guestbookReady,
-        signed: !!(await sessionToken(request, settings)),
+        // Older clients check these flags before offering sign-in.
+        guestbookReady: false,
+        signed: false,
       });
-    if (route === 'auth/guestbook-start')
-      return guestbookReady ? beginAuth() : error(503, 'Guestbook sign-in unavailable.');
+    if (route === 'auth/guestbook-start') return redirect(url.origin + '/guestbook');
     if (readRoutes.has(route) || /^projects\/[a-z0-9][a-z0-9_-]{0,159}$/i.test(route)) {
       if (!admin) return error(503, 'Portfolio data is offline.');
       const { payload, status } = await upstream(
@@ -201,6 +184,7 @@ export async function api(request, url, env) {
       if (route === 'about' && Array.isArray(payload.data?.socialLinks))
         payload.data.socialLinks = publicSocialLinks(payload.data.socialLinks);
       if (route === 'links') return publicLinks(payload, status, json, error);
+      if (route === 'guestbook') return publicGuestbook(payload, status, json, error);
       return json(payload, status);
     }
   }

@@ -82,7 +82,7 @@ test('each route has a finite viewpoint and resolves the matching zone', () => {
   for (const [i, stop] of stops.entries())
     if (i) assert.equal(destination(stop.path).roof, i, stop.path);
   assert.equal(destination('/__proto__'), destination('/404'));
-  assert.match(page('/projects/nonexistent', false, []), /Off the map/);
+  assert.match(page('/projects/nonexistent'), /Off the map/);
 });
 
 test('all 25 public project slugs open locally and use a local WebP cover', () => {
@@ -92,7 +92,7 @@ test('all 25 public project slugs open locally and use a local WebP cover', () =
       tech.split(' · ').every((t) => t.length < 36),
       slug + ' technology labels'
     );
-    const text = page('/projects/' + slug, false, []);
+    const text = page('/projects/' + slug);
     assert.ok(text.includes('<h1>' + name + '</h1>'), slug);
     assert.ok(text.includes('work/' + slug + '.webp'), slug);
     const url = new URL('../../public/assets/work/' + slug + '.webp', import.meta.url);

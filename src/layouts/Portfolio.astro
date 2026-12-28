@@ -28,7 +28,7 @@ const meta = metadata(path);
 // inserted by DOM methods after mount. Forms are inert until handlers attach.
 const html = home
   ? ''
-  : page(path, false, [], { live: true, reads: true, guestbookReady: false })
+  : page(path, { live: true, reads: true })
       .replaceAll('href="#/', 'href="/')
       .replaceAll('<form ', '<form inert ');
 const json = JSON.stringify(structuredData(path)).replaceAll('<', '\\u003c');

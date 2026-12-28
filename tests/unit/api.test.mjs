@@ -5,16 +5,12 @@ const live = 'https://3d.naufalrf.net';
 const active = {
   live: true,
   reads: true,
-  signed: true,
-  guestbookReady: true,
   siteKey: 'test-key',
   socket: '',
 };
 const offline = {
   live: false,
   reads: false,
-  signed: false,
-  guestbookReady: false,
   siteKey: '',
   socket: '',
 };
@@ -84,6 +80,24 @@ client('a failed production session discovery cannot silently enter demo mode', 
   assert.equal(requests, 1);
 });
 client(
+  'a missing Admin binding on the production domain never selects demo notes',
+  async (api, mock) => {
+    mock.session = offline;
+    assert.deepEqual(await api.session(), { ...offline, unavailable: true });
+  }
+);
+
+client(
+  'guestbook writes and challenges stay disabled even with stale login flags',
+  async (api, mock) => {
+    mock.session = { ...active, signed: true, guestbookReady: true };
+    assert.deepEqual(await api.session(), active);
+    await assert.rejects(api.send('/guestbook', { message: 'test' }), denied(404));
+    await assert.rejects(api.challenge({}, 'guestbook'), denied(400));
+    assert.equal(mock.calls.length, 1);
+  }
+);
+client(
   'unsupported destinations, nested paths and query injection never trigger a request',
   async (api, mock) => {
     for (const path of [
@@ -144,35 +158,28 @@ client(
       assert.equal(call.redirect, 'error');
       assert.equal(call.cache, 'no-store');
     }
-    mock.reply = () => Response.json({ success: true });
-    await api.send('/auth/logout', {});
-    assert.equal((await api.session()).signed, false);
-    await assert.rejects(api.send('/guestbook', {}), denied(401));
+    await assert.rejects(api.send('/auth/logout', {}), denied(404));
   }
 );
-client(
-  'private reply text and transport errors stay out of visible errors, expired identity is cleared',
-  async (api, mock) => {
-    mock.reply = () =>
-      Response.json(
-        { success: false, error: { message: 'sentinel', code: 'RATE_LIMITED' } },
-        { status: 429 }
-      );
-    await assert.rejects(
-      api.send('/rag/chat', { message: 'hello' }),
-      (e) => denied(429)(e) && e.code === 'RATE_LIMITED'
+client('private reply text and transport errors stay out of visible errors', async (api, mock) => {
+  mock.reply = () =>
+    Response.json(
+      { success: false, error: { message: 'sentinel', code: 'RATE_LIMITED' } },
+      { status: 429 }
     );
-    mock.reply = () => new Response('<html>sentinel</html>');
-    await assert.rejects(api.read('/projects'), denied(502));
-    mock.reply = () => {
-      throw Object.assign(new Error('sentinel'), { status: 451 });
-    };
-    await assert.rejects(api.read('/projects'), denied(0));
-    mock.reply = () => Response.json({ error: { message: 'sentinel' } }, { status: 401 });
-    await assert.rejects(api.send('/guestbook', { message: 'hello' }), denied(401));
-    assert.equal((await api.session()).signed, false);
-  }
-);
+  await assert.rejects(
+    api.send('/rag/chat', { message: 'hello' }),
+    (e) => denied(429)(e) && e.code === 'RATE_LIMITED'
+  );
+  mock.reply = () => new Response('<html>sentinel</html>');
+  await assert.rejects(api.read('/projects'), denied(502));
+  mock.reply = () => {
+    throw Object.assign(new Error('sentinel'), { status: 451 });
+  };
+  await assert.rejects(api.read('/projects'), denied(0));
+  mock.reply = () => Response.json({ error: { message: 'sentinel' } }, { status: 401 });
+  await assert.rejects(api.send('/contact', { message: 'hello' }), denied(401));
+});
 client(
   'one aborted reader leaves shared session discovery intact and cancels only its own fetch',
   async (api, mock) => {
@@ -243,7 +250,7 @@ client(
     widgets[1]['expired-callback']();
     await assert.rejects(expired, denied(503));
     const controller = new AbortController();
-    const cancelled = api.challenge(host, 'guestbook', controller.signal);
+    const cancelled = api.challenge(host, 'ngl-message', controller.signal);
     await wait();
     controller.abort();
     await assert.rejects(cancelled, aborted);

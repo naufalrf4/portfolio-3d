@@ -297,8 +297,7 @@ section {
 .filters button,
 .skills button,
 .controls button,
-#thread button,
-#logout {
+#thread button {
   border: 1px solid #fff6;
 }
 [aria-pressed='true'],

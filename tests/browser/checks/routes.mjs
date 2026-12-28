@@ -176,13 +176,19 @@ export default async function routes() {
     $('[data-edit]').click();
     check(!$('#ngl-form').hidden && !!anon.value, 'resume draft');
     await go('/auth/sign-in');
-    $('#login').click();
+    check(!$('#login') && !$('#content form'), 'legacy link has no sign-in');
+    $('#content a[data-path="/guestbook"]').click();
     await settle('/guestbook');
-    $('#note textarea').value = '<i>test</i>';
-    $('#note').requestSubmit();
-    check($('#notes p')?.textContent === '<i>test</i>' && !$('#notes i'), 'escaped note');
-    $('#logout').click();
-    check(!$('#note'), 'sign out');
+    check(
+      $('.reader-toolbar a[aria-current="page"]')?.dataset.path === '/guestbook',
+      'wall is the current reader'
+    );
+    check(
+      !$('#note, #logout, #content form, #content a[data-path^="/auth/"]'),
+      'wall has no write controls'
+    );
+    check(all('#notes .wall-entry').length === 3, 'offline pilot notes');
+    check($('#notes .pilot-portrait'), 'illustrated wall');
     await go('/chat');
     for (const [choice, word] of [
       ['no', 'cancelled'],

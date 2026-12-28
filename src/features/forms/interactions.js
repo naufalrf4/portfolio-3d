@@ -6,27 +6,21 @@ import { setupBooking } from '../booking/view.js';
 export { assistantPage } from '../assistant/view.js';
 export { bookingPage } from '../booking/view.js';
 
-const actions = {
-  contact: ['contact', '/contact', 'Send message', 'Thanks. Your message was sent.'],
-  note: ['guestbook', '/guestbook', 'Post note', 'Your note was submitted.'],
-};
-
-export function setupLiveForms(main, signal, config, { onNote, onExpire } = {}) {
+export function setupLiveForms(main, signal, config) {
   if (signal.aborted) return;
   const assistant = main.querySelector('.ai-flow');
   if (assistant) return setupAssistant(assistant, signal, config || {});
   const booking = main.querySelector('#call-picker');
   if (booking) return setupBooking(booking, signal, config || {});
-  const f = main.querySelector('form');
-  if (!config?.live || !f || !Object.hasOwn(actions, f.id)) return;
+  const f = main.querySelector('form#contact');
+  if (!config?.live || !f) return;
   f.querySelector('.demo-label')?.remove();
-  const [intent, endpoint, label, success] = actions[f.id];
   const button = f.querySelector('.btn'),
     out = f.querySelector('output');
-  button.textContent = label + ' →';
+  button.textContent = 'Send message →';
   const widget = element('div', null, 'challenge');
   f.insertBefore(widget, button);
-  if (!config.siteKey || (f.id === 'note' && !config.guestbookReady)) {
+  if (!config.siteKey) {
     button.disabled = true;
     out.value = 'Verification is unavailable. Please try again later.';
   }
@@ -46,19 +40,16 @@ export function setupLiveForms(main, signal, config, { onNote, onExpire } = {}) 
     button.disabled = true;
     out.value = 'Checking verification…';
     try {
-      const turnstileToken = await challenge(widget, intent, signal);
+      const turnstileToken = await challenge(widget, 'contact', signal);
       out.value = 'Sending…';
-      await send(endpoint, { ...fields, turnstileToken }, signal);
+      await send('/contact', { ...fields, turnstileToken }, signal);
       if (signal.aborted) return;
       f.reset();
-      out.value = success;
-      if (f.id === 'note') onNote();
-      else button.disabled = false;
+      out.value = 'Thanks. Your message was sent.';
     } catch (err) {
-      if (signal.aborted) return;
-      out.value = err.message;
-      if (err.status === 401 && f.id === 'note') onExpire();
-      else button.disabled = false;
+      if (!signal.aborted) out.value = err.message;
+    } finally {
+      if (!signal.aborted) button.disabled = false;
     }
   };
 }

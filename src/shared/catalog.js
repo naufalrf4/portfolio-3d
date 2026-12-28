@@ -54,8 +54,8 @@ const mainPages = [
   [
     '/guestbook',
     'Guestbook',
-    'Read the public wall or sign in to leave a note for Naufal.',
-    'guestbook',
+    'Read public notes from visitors to Naufal’s portfolio.',
+    'visitor-wall',
   ],
   [
     '/chat',
@@ -107,13 +107,13 @@ const pages = [
     'How rings and triangles describe a curve in three dimensions.',
     'writing',
   ],
-  ['/auth/sign-in', 'Sign in', 'Sign in to leave a guestbook note.', 'guestbook'],
   [
-    '/auth/error',
-    'Sign-in error',
-    'Return to the guestbook and try signing in again.',
-    'guestbook',
+    '/auth/sign-in',
+    'Visitor wall',
+    'Read public guestbook notes without an account.',
+    'visitor-wall',
   ],
+  ['/auth/error', 'Return to the guestbook', 'Return to the public guestbook.', 'visitor-wall'],
   [
     '/404',
     'Off the map',

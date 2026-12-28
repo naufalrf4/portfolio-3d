@@ -1,8 +1,6 @@
 // Browser-only transport. Server URLs and secrets never cross this boundary.
 const preview = {
   live: false,
-  signed: false,
-  guestbookReady: false,
   reads: false,
   siteKey: '',
   socket: '',
@@ -22,15 +20,13 @@ const writes = new Set([
   '/messages',
   '/analytics',
   '/bookings',
-  '/guestbook',
   '/rag/chat',
   '/rag/chat/confirm',
-  '/auth/logout',
 ]);
-const actions = new Set(['contact', 'booking', 'guestbook', 'ngl-message']);
+const actions = new Set(['contact', 'booking', 'ngl-message']);
 const errors = {
   400: 'Check the information you entered and try again.',
-  401: 'Sign in to the guestbook again.',
+  401: 'This request is not authorized.',
   403: 'This action is unavailable in preview.',
   404: 'This item was not found.',
   409: 'That time is no longer available. Choose another slot.',
@@ -106,14 +102,13 @@ export async function session() {
   if (!['http:', 'https:'].includes(globalThis.location?.protocol)) return { ...preview };
   current ??= request('/session')
     .then((data) => {
-      const live = data.live === true && location.origin === 'https://3d.naufalrf.net';
+      const production = location.origin === 'https://3d.naufalrf.net';
+      if (production && data.reads !== true) return { ...preview, unavailable: true };
+      const live = data.live === true && production;
       const siteKey = typeof data.siteKey === 'string' ? data.siteKey : '';
-      const guestbookReady = live && !!siteKey && data.guestbookReady === true;
       return {
         live,
         siteKey,
-        guestbookReady,
-        signed: guestbookReady && data.signed === true,
         reads: data.reads === true,
         socket: typeof data.socket === 'string' ? data.socket : '',
       };
@@ -154,19 +149,8 @@ export async function send(path, payload, signal) {
   if (signal?.aborted) throw abort();
   const config = await waitFor(session(), signal);
   if (!config.live) throw failure(403);
-  if (path === '/guestbook' && !config.signed) throw failure(401);
-  const body =
-    path === '/auth/logout'
-      ? {}
-      : { ...payload, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
-  try {
-    const result = await request(path, body, signal);
-    if (path === '/auth/logout') config.signed = false;
-    return result;
-  } catch (error) {
-    if (path === '/guestbook' && error.status === 401) config.signed = false;
-    throw error;
-  }
+  const body = { ...payload, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+  return request(path, body, signal);
 }
 
 let loading;
@@ -203,7 +187,6 @@ export async function challenge(element, action, signal) {
   const config = await waitFor(session(), signal);
   if (signal?.aborted) throw abort();
   if (!config.live || !config.siteKey) throw failure(503, 'VERIFICATION_UNAVAILABLE');
-  if (action === 'guestbook' && !config.signed) throw failure(401);
   if (mounted.has(element)) throw failure(400, 'VERIFICATION_PENDING');
   mounted.add(element);
   let api, id, timer;

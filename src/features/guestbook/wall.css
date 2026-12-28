@@ -76,11 +76,6 @@
   background-size: 600% auto;
   background-repeat: no-repeat;
 }
-#logout {
-  font: bold 13px monospace;
-  text-decoration: underline;
-  text-underline-offset: 5px;
-}
 @media (max-width: 560px) {
   #notes .wall-entry {
     padding: 13px;

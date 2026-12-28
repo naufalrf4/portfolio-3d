@@ -47,17 +47,10 @@ const savedWork = work.map(([slug, title, type, description, tech], i) => ({
   featured: i < 3,
 }));
 
-export function portfolio(updateFeed, localNotes = [], onProject) {
+export function portfolio(updateFeed, onProject) {
   const memo = new Map();
   const unpublished = new Set();
-  let published = [];
   let projects = savedWork;
-  function notes() {
-    return [...localNotes.map((title) => ({ title, author: 'You · Local preview' })), ...published];
-  }
-  function syncNotes() {
-    updateFeed(5, notes());
-  }
 
   // Only shared room feeds are cached. Project detail must check publication
   // on every visit; a 404 or 410 always wins over the bundled snapshot.
@@ -87,18 +80,11 @@ export function portfolio(updateFeed, localNotes = [], onProject) {
   async function feed(area) {
     if (area === 5) {
       const config = await session();
-      if (!config.reads && !config.live) {
-        published = demoNotes;
-        syncNotes();
-        return true;
-      }
-      const data = await get('/guestbook');
-      if (Array.isArray(data?.entries)) {
-        published = guestMessages(data);
-        syncNotes();
-        return true;
-      }
-      return false;
+      const demo = !config.reads && !config.live && !config.unavailable;
+      const data = demo ? null : await get('/guestbook');
+      const rows = demo ? demoNotes : Array.isArray(data?.entries) ? guestMessages(data) : null;
+      updateFeed(5, rows ?? []);
+      return rows;
     }
     if (area === 1) currentProjects(await get('/projects'));
     if (area === 7) {
@@ -151,23 +137,25 @@ export function portfolio(updateFeed, localNotes = [], onProject) {
     onProject?.(path, entry);
     showProject(main, data, entry);
   }
-  async function loadWall(main, path, signal) {
+  async function loadWall(main, signal) {
     const host = main.querySelector('#notes');
-    renderWall(host, notes());
-    const success = await feed(5);
-    const { reads } = await session();
+    const status = element('p', 'Loading public notes…');
+    status.setAttribute('role', 'status');
+    host.replaceChildren(status);
+    const rows = await feed(5);
     if (signal.aborted) return;
-    renderWall(host, notes());
-    if (reads && !success) {
-      const retry = element('button', 'Couldn’t load the wall. Retry', 'plain');
-      retry.type = 'button';
-      retry.onclick = () => load(main, path, signal);
-      host.prepend(retry);
-    }
+    if (rows) return renderWall(host, rows);
+    const config = await session();
+    if (signal.aborted) return;
+    status.textContent = 'Couldn’t load the guestbook.';
+    const retry = element('button', 'Try again', 'plain');
+    retry.type = 'button';
+    retry.onclick = () => (config.unavailable ? location.reload() : loadWall(main, signal));
+    host.append(retry);
   }
   async function load(main, path, signal) {
     if (signal.aborted) return;
-    if (path === '/guestbook') return loadWall(main, path, signal);
+    if (path === '/guestbook') return loadWall(main, signal);
     if (projectPath.test(path)) return loadProject(main, path, signal);
     const tasks = [];
     function use(route, apply) {
@@ -188,12 +176,5 @@ export function portfolio(updateFeed, localNotes = [], onProject) {
       use('/about', (data) => showAbout(main, path, data));
     await Promise.all(tasks);
   }
-  return {
-    load,
-    feed,
-    syncNotes,
-    refreshNotes() {
-      memo.delete('/guestbook');
-    },
-  };
+  return { load, feed };
 }

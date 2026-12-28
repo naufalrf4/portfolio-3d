@@ -48,9 +48,7 @@ export function config(url, env) {
     live && typeof env.PUBLIC_TURNSTILE_SITE_KEY === 'string'
       ? env.PUBLIC_TURNSTILE_SITE_KEY.trim()
       : '';
-  const key = env.GUESTBOOK_SESSION_KEY;
-  const guestbookReady = live && !!siteKey && typeof key === 'string' && key.trim().length >= 32;
-  return { admin, live, siteKey, socket, guestbookReady, key };
+  return { admin, live, siteKey, socket };
 }
 
 // Only Pages supplies a trusted connecting IP. Never forward the inbound
@@ -68,7 +66,7 @@ export function pickHeaders(request, names) {
   return headers;
 }
 export async function upstream(request, admin, path, source, body, zone) {
-  const timeout = path.startsWith('rag/') ? 75000 : body && path !== 'auth/sync' ? 15000 : 5000;
+  const timeout = path.startsWith('rag/') ? 75000 : body ? 15000 : 5000;
   const { signal, cleanup } = createAbortSignal(timeout);
   try {
     const safe = pickHeaders(request, ['user-agent', 'accept-language']);

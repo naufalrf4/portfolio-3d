@@ -4,7 +4,7 @@ import { motionPreference } from './motion.js';
 import { radio } from '../features/audio/radio.js';
 import { mountSocial } from '../features/social/reader.js';
 import { portfolio } from '../features/portfolio/content.js';
-import { session, send } from '../services/api.js';
+import { session } from '../services/api.js';
 import { setupLiveForms } from '../features/forms/interactions.js';
 import { filterProjects, slide } from '../features/portfolio/projects.js';
 import { setupHero } from './roles.js';
@@ -16,13 +16,11 @@ import { setupGuide } from './guide.js';
 const $ = (s) => document.querySelector(s);
 const main = $('#content'),
   menu = $('#menu');
-const notes = [];
 let config;
 const ready = session().then((result) => {
   config = result;
 });
-let signed = false,
-  life;
+let life;
 const reduced = motionPreference($('#still'));
 function closeMenu() {
   $('#nav').classList.remove('open');
@@ -89,7 +87,7 @@ const guide = setupGuide(() => {
   if (!$('#controls').hidden) settings(false);
   game.clearInput();
 });
-const data = portfolio((id, rows) => game.setFeed(id, rows), notes, updateHead);
+const data = portfolio((id, rows) => game.setFeed(id, rows), updateHead);
 const game = setupHero(world, reduced, go, markLocation, data.feed);
 const player = radio($('aside'), game.closeMap);
 $('#explore-room').onclick = () => {
@@ -128,31 +126,19 @@ async function render({ resume = false, instant = false } = {}) {
   if (
     !config &&
     (path.startsWith('/projects/') ||
-      [
-        '/links',
-        '/ngl',
-        '/guestbook',
-        '/contact',
-        '/contact/meeting',
-        '/auth/sign-in',
-        '/auth/error',
-        '/chat',
-      ].includes(path))
+      ['/links', '/ngl', '/contact', '/contact/meeting', '/chat'].includes(path))
   ) {
     await ready;
     if (signal.aborted) return;
   }
-  main.innerHTML = home ? '' : page(path, config?.live ? config.signed : signed, notes, config);
+  main.innerHTML = home ? '' : page(path, config);
   panel.dataset.route = path;
   document.body.dataset.route = path;
   bindLinks(main);
   updateHead(path);
-  if (
-    config?.unavailable &&
-    ['/contact', '/contact/meeting', '/guestbook', '/chat', '/ngl', '/auth/sign-in'].includes(path)
-  ) {
+  if (config?.unavailable && ['/contact', '/contact/meeting', '/chat', '/ngl'].includes(path)) {
     main
-      .querySelectorAll('form, #login, #call-picker, .ai-flow, .demo-label')
+      .querySelectorAll('form, #call-picker, .ai-flow, .demo-label')
       .forEach((node) => node.remove());
     line(
       main,
@@ -163,15 +149,7 @@ async function render({ resume = false, instant = false } = {}) {
     decorate(main, path, signal);
     data.load(main, path, signal);
     if (!config?.unavailable || path !== '/ngl') mountSocial(main, path, signal, config);
-    setupLiveForms(main, signal, config, {
-      onNote() {
-        data.refreshNotes();
-        render();
-      },
-      onExpire() {
-        go('/auth/error');
-      },
-    });
+    setupLiveForms(main, signal, config);
   }
   const tag = new URLSearchParams(query).get('focus');
   const focusWork =
@@ -251,7 +229,7 @@ function restore() {
 }
 window.addEventListener('hashchange', restore);
 window.addEventListener('popstate', restore);
-main.onclick = async (e) => {
+main.onclick = (e) => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.filter) {
@@ -267,28 +245,6 @@ main.onclick = async (e) => {
       .forEach((x) => x.setAttribute('aria-pressed', x === b));
     $('.skills p').textContent = skills[b.dataset.skill][1];
   }
-  if (b.id === 'login' && !config?.live) {
-    signed = true;
-    go('/guestbook');
-  }
-  if (b.id === 'logout') {
-    if (config?.live) {
-      const signal = life.signal;
-      b.disabled = true;
-      try {
-        await send('/auth/logout', {}, signal);
-      } catch (err) {
-        if (!signal.aborted) {
-          b.disabled = false;
-          line(main, err.message);
-        }
-        return;
-      }
-      if (signal.aborted) return;
-    }
-    signed = false;
-    render();
-  }
   if (b.id === 'download') {
     const a = document.createElement('a');
     a.download = 'Naufal-Rizqullah-Firdaus.txt';
@@ -302,7 +258,7 @@ main.onclick = async (e) => {
   }
 };
 main.onsubmit = (e) => {
-  if (!['draft', 'note', 'contact'].includes(e.target.id)) return;
+  if (!['draft', 'contact'].includes(e.target.id)) return;
   e.preventDefault();
   const f = e.target,
     val = f.elements[0].value.trim(),
@@ -310,12 +266,6 @@ main.onsubmit = (e) => {
   if (config?.live && f.id !== 'draft') return;
   if (!val) {
     out.value = 'Please enter some text.';
-    return;
-  }
-  if (f.id === 'note') {
-    notes.unshift(val);
-    data.syncNotes();
-    render();
     return;
   }
   out.value =
