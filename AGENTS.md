@@ -1,0 +1,14 @@
+# 3D portfolio
+
+This repository is the independent 3d.naufalrf.net site, pinned by portfolio-nopal. Use its own Bun lockfile. Keep builds standalone. Preserve user changes. Do not commit or push without a request.
+
+## Ownership
+
+- Astro pages own metadata, routes and semantic content. Components under src/components own persistent HTML. Keep WebGL out of Astro frontmatter.
+- src/client owns navigation, focus and the reader lifetime. src/game owns the renderer, camera, input, movement, character, scene and graphics budgets. Keep a single animation clock. Dispose on abandonment and pause during hidden or inactive states.
+- src/features owns the user experience for each domain. Keep validation by the data it protects. src/services is the sole browser API transport. src/server owns secrets, allowed endpoints, callback handling and Admin forwarding. Keep the app API-only. Never connect to PostgreSQL.
+- Keep local media under public/assets and record provenance. Use original characters and licensed media. Require explicit playback for audio.
+- Prefer native ESM, semantic HTML, CSS, SVG and the installed libraries. Split by responsibility. Route modules compose features. Event handlers should carry intent, not manage network protocol or graphics resources. Format with Prettier.
+- Treat untrusted CMS and visitor data as text. Keep Turnstile, signed identity and moderation. No raw callback URLs, query strings, tokens, messages or personal data in logs, analytics or fixtures.
+- Use Asia/Jakarta for business times, visitor-local time zones for submissions. Preserve the published API routes and presence protocol.
+- Verify changed behavior with focused tests. Before a release run type checks, the production build, privacy and interaction tests, screen sizes including two-finger controls, an offline or WebGL-free path, and transfer budgets. Keep writes disabled outside the canonical production origin.
