@@ -90,6 +90,7 @@ export function createStations() {
     parent.add(mesh);
     return mesh;
   }
+  const anchor = new T.Vector3();
   const all = locations.map((station) => {
     const { name, path, x, z } = station;
     const group = new T.Group();
@@ -158,6 +159,8 @@ export function createStations() {
     update(state, view, near, t, active) {
       root.visible = active && state.travelling && !state.flight;
       if (!root.visible) return;
+      const narrowStudio = !state.cyber && state.area === 0 && view.aspect < 0.97;
+      if (narrowStudio) view.updateMatrixWorld();
       for (const { station, group, ring, hologram, sign } of all) {
         const d = Math.hypot(state.x - station.x, state.z - station.z);
         group.visible = station.area === (state.cyber ? -1 : state.area) && d < 8.5;
@@ -175,10 +178,21 @@ export function createStations() {
         hologram.scale.setScalar(scale);
         sign.position.y =
           (state.cyber ? (station.path === '/publications' ? 2.52 : 2.06) : 1.75) + rise;
-        const width = Math.min(
+        let width = Math.min(
           state.cyber && view.aspect < 0.97 && station.x !== 0 ? 1.8 : 2.42,
           Math.max(1.16, view.position.distanceTo(group.position) * 0.32)
         );
+        // Keep the hologram in the world, but only print its name when it fits.
+        sign.visible = true;
+        if (narrowStudio) {
+          anchor.copy(group.position).add(sign.position).applyMatrix4(view.matrixWorldInverse);
+          const depth = -anchor.z;
+          anchor.applyMatrix4(view.projectionMatrix);
+          const room =
+            ((0.97 - Math.abs(anchor.x)) * 2 * depth) / view.projectionMatrix.elements[0];
+          sign.visible = depth > 0 && room >= width * 0.72;
+          if (sign.visible) width = Math.min(width, room);
+        }
         sign.scale.set(width, width / 4, 1);
         ring.scale.setScalar(chosen ? 1.35 : 0.94);
         ring.rotation.z = t * 0.51;

@@ -41,7 +41,7 @@ const fragmentShader = `
       p+=stepVector;
     }
     sum*=span/float(SAMPLES);
-    return accent*sum.x*.12 + fillLight*sum.y*.13;
+    return accent*sum.x*.061 + fillLight*sum.y*.068;
   }
 
   void main() {
@@ -79,7 +79,8 @@ export function createPrintPass(renderer, { compact, hdr }) {
   // Compact screens keep the ink grade in Full mode but never allocate an
   // additional bloom pyramid. Direct modes bypass this pass altogether.
   const bloom =
-    hdr && !compact ? new UnrealBloomPass(new T.Vector2(64, 64), 0.34, 0.49, 1.05) : null;
+    hdr && !compact ? new UnrealBloomPass(new T.Vector2(64, 64), 0.155, 0.32, 1.22) : null;
+  let full = false;
   let cold = !compact && hdr;
   const screen = new T.Scene();
   const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -99,7 +100,7 @@ export function createPrintPass(renderer, { compact, hdr }) {
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
       name: 'Comic ink and light',
-      defines: { SAMPLES: compact ? 8 : 14 },
+      defines: { SAMPLES: 10 },
       uniforms,
       vertexShader,
       fragmentShader,
@@ -112,13 +113,12 @@ export function createPrintPass(renderer, { compact, hdr }) {
   return {
     resize(w, h, mode = 'full') {
       const direct = mode === 'lite' || mode === 'economy';
-      const full = mode === 'full' && !compact;
-      uniforms.shafts.value = full;
+      full = mode === 'full' && !compact;
       target.setSize(direct ? 1 : w, direct ? 1 : h);
       uniforms.texel.value.set(1 / w, 1 / h);
       bloom?.setSize(
-        full ? Math.max(64, Math.floor(w * 0.61)) : 64,
-        full ? Math.max(64, Math.floor(h * 0.61)) : 64
+        full ? Math.max(64, Math.floor(w * 0.4)) : 64,
+        full ? Math.max(64, Math.floor(h * 0.4)) : 64
       );
     },
     setRole(role) {
@@ -135,12 +135,18 @@ export function createPrintPass(renderer, { compact, hdr }) {
       }
       renderer.render(scene, view);
       warm?.();
-      if (bloom && uniforms.shafts.value) {
-        bloom.strength = 0.225 + pulse * 0.35;
+      if (bloom && full) {
+        bloom.strength = 0.155 + pulse * 0.125;
         bloom.render(renderer, null, target);
       }
-      uniforms.inverseVP.value.multiplyMatrices(view.matrixWorld, view.projectionMatrixInverse);
-      uniforms.eye.value.copy(view.position);
+      // Both light shafts are inside the studio. Skip the per-pixel depth
+      // integration on distant rooftops, including high overhead transfers.
+      const eye = view.position;
+      uniforms.shafts.value = full && Math.abs(eye.x) < 7 && Math.abs(eye.z) < 7 && eye.y < 5.5;
+      if (uniforms.shafts.value) {
+        uniforms.inverseVP.value.multiplyMatrices(view.matrixWorld, view.projectionMatrixInverse);
+        uniforms.eye.value.copy(eye);
+      }
       uniforms.beat.value = pulse;
       uniforms.tick.value = seconds;
       renderer.setRenderTarget(null);

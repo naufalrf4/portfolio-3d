@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { assembly, createTerminal } from './terminal-model.js';
+import { outsideStudio, studioExterior } from './room-exterior.js';
 
 const halfPi = Math.PI / 2;
 const ink = '#141121';
@@ -16,6 +17,21 @@ function print(width, height, draw) {
   const texture = new T.CanvasTexture(canvas);
   texture.colorSpace = T.SRGBColorSpace;
   return texture;
+}
+
+function studioSign(ctx) {
+  ctx.fillStyle = ink;
+  ctx.fillRect(0, 0, 512, 96);
+  ctx.fillStyle = blue;
+  ctx.font = 'italic 900 74px sans-serif';
+  ctx.fillText('~/', 18, 70);
+  ctx.fillStyle = cream;
+  ctx.fillText('nau', 76, 70);
+  ctx.fillStyle = red;
+  ctx.fillRect(239, 17, 5, 62);
+  ctx.fillStyle = cream;
+  ctx.font = 'bold 53px monospace';
+  ctx.fillText('STUDIO', 276, 67);
 }
 
 function woodGrain(ctx) {
@@ -153,6 +169,8 @@ function corkboard(rear, m, center) {
   panel.group.position.copy(center);
   panel.box(m.ink, [2.019, 1.313, 0.082], [0, 0, -0.105], 0.028);
   panel.box(m.wood, [1.934, 1.23, 0.067], [0, 0, -0.061], 0.018);
+  // The field notes are also readable through the window on the return walk.
+  panel.add(m.sheets, new T.PlaneGeometry(1.87, 1.16), [0, 0, -0.151], [0, Math.PI, 0]);
   for (const x of [-0.72, 0.72]) {
     rear.cable(m.ink, 0.014, [
       [center.x + x, center.y + 0.58, center.z - 0.11],
@@ -515,11 +533,22 @@ function sleepingArea(furniture, wall, m) {
 export function createRoom({ invalidate, compact }) {
   const root = new T.Group();
   root.name = 'Neon Heights studio';
+  const exterior = studioExterior();
+  const interior = new T.Group();
+  interior.name = 'Studio interior';
+  root.add(exterior.shell, interior);
   const material = (color, roughness = 0.73, metalness = 0, extra = {}) =>
     new T.MeshStandardMaterial({ color, roughness, metalness, ...extra });
   const inked = (map) => material(0xffffff, 0.76, 0, { map });
   const m = {
-    glass: material(0x6b9de0, 0.23, 0.36, { transparent: true, opacity: 0.13, depthWrite: false }),
+    sign: new T.MeshBasicMaterial({ map: print(512, 96, studioSign) }),
+    glass: material(0x6b9de0, 0.32, 0.28, {
+      transparent: true,
+      opacity: 0.13,
+      depthWrite: false,
+      side: T.DoubleSide,
+      forceSinglePass: true,
+    }),
     ink: material(0x171321, 0.58, 0.28),
     paint: material(0x393050, 0.94),
     fabric: material(0x474073, 0.86),
@@ -529,8 +558,8 @@ export function createRoom({ invalidate, compact }) {
     mustard: material(0xffbb32, 0.56, 0.28),
     wood: inked(print(512, 128, woodGrain)),
     accent: material(0xff483a, 0.39, 0.22),
-    led: material(0xbfffff, 0.31, 0.04, { emissive: 0x6efff6, emissiveIntensity: 1.75 }),
-    warm: material(0xffedb8, 0.49, 0, { emissive: 0xffab3c, emissiveIntensity: 2.05 }),
+    led: material(0xbfffff, 0.31, 0.04, { emissive: 0x6efff6, emissiveIntensity: 1.22 }),
+    warm: material(0xffedb8, 0.49, 0, { emissive: 0xffab3c, emissiveIntensity: 1.2 }),
     pegs: inked(print(512, 256, pegboard)),
     plan: inked(print(256, 320, sketch)),
     page: inked(print(256, 320, notebookPage)),
@@ -538,12 +567,22 @@ export function createRoom({ invalidate, compact }) {
     poster: inked(print(384, 512, skyline)),
     rug: inked(print(512, 256, textile)),
   };
-  const rear = assembly(root),
-    left = assembly(root),
-    right = assembly(root),
-    front = assembly(root),
-    ceiling = assembly(root),
-    furniture = assembly(root);
+  const signs = assembly(exterior.shell);
+  for (const side of [-1, 1])
+    signs.add(
+      m.sign,
+      new T.PlaneGeometry(2.59, 0.486),
+      [side * 5.84, 2.01, -0.38],
+      [0, side * halfPi, 0]
+    );
+  signs.add(m.sign, new T.PlaneGeometry(2.76, 0.518), [0, 4.14, -5], [0, Math.PI, 0]);
+  signs.build();
+  const rear = assembly(interior),
+    left = assembly(interior),
+    right = assembly(interior),
+    front = assembly(interior),
+    ceiling = assembly(interior),
+    furniture = assembly(interior);
   const doors = loftFrame(rear, left, right, front, ceiling, m);
   let opening = 0;
   const noteCenter = new T.Vector3(3.1, 2.23, -4.35);
@@ -557,7 +596,7 @@ export function createRoom({ invalidate, compact }) {
   terminal.scale.setScalar(0.48);
   terminal.rotation.y = 0.37;
   terminal.position.set(-3.4, 0.87, -1.65);
-  root.add(terminal);
+  interior.add(terminal);
   return {
     root,
     terminal,
@@ -575,31 +614,43 @@ export function createRoom({ invalidate, compact }) {
       [-5.5, -1.78, -4.82, -4.56],
       [1.78, 5.5, -4.82, -4.56],
     ],
-    updateVisibility(position) {
-      front.group.visible = position.z < 3.68;
-      ceiling.group.visible = position.y < 3.88;
-      left.group.visible = position.x > -5.1;
-      right.group.visible = position.x < 4.72;
-      rear.group.visible = position.z > -4.48;
+    updateVisibility(eye, pilot) {
+      const outside = outsideStudio(eye, pilot);
+      exterior.shell.visible = outside;
+      // Only the north windows give a close view of furniture from outdoors.
+      // Other views need only the shell and its signs, without a mirror.
+      interior.visible = !outside || (eye.z < -5 && eye.y < 8 && eye.x ** 2 + eye.z ** 2 < 400);
+      front.group.visible = outside || eye.z < 3.68;
+      ceiling.group.visible = outside || eye.y < 3.88;
+      left.group.visible = outside || eye.x > -5.1;
+      right.group.visible = outside || eye.x < 4.72;
+      rear.group.visible = outside || eye.z > -4.48;
+      return !outside;
     },
     setRole(role) {
+      exterior.setRole(role);
       m.accent.color.set(role.primary);
       m.led.emissive.set(role.secondary);
       machine.setRole(role);
     },
     update(seconds, pulse, inspect = 0, open = false, dt = 1 / 60, reduced = false) {
+      if (!interior.visible) {
+        opening = Number(open);
+        return;
+      }
       const amount = reduced ? 1 : Math.min(1, dt * 1.92);
       opening = T.MathUtils.clamp(opening + (open ? amount : -amount), 0, 1);
       const distance = 1.55 * T.MathUtils.smoothstep(opening, 0, 1);
       doors[0].position.x = -distance;
       doors[1].position.x = distance;
-      m.led.emissiveIntensity = 1.75 + 1.65 * pulse;
+      m.led.emissiveIntensity = 1.22 + 0.52 * pulse;
       machine.update(seconds, pulse, inspect);
     },
     dispose() {
-      root.remove(terminal);
+      interior.remove(terminal);
       machine.dispose();
       root.traverse((mesh) => mesh.geometry?.dispose());
+      exterior.shell.material.dispose();
       for (const material of Object.values(m)) {
         material.map?.dispose();
         material.dispose();

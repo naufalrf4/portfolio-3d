@@ -60,9 +60,9 @@ function lighting(world, hdr, compact, invalidate) {
   const sky = new T.HemisphereLight(0xbbdfff, 0x894063, 0.82);
   const key = new T.DirectionalLight(0xffead1, 2.0);
   key.position.set(-3, 6, 4);
-  const rim = new T.DirectionalLight(0xff493e, 3.9);
+  const rim = new T.DirectionalLight(0xff493e, 2.35);
   rim.position.set(-2, 2, -4);
-  const edge = new T.PointLight(0x6efff6, 12, 8, 2);
+  const edge = new T.PointLight(0x6efff6, 6.8, 8, 2);
   const desk = new T.PointLight(0xff9452, 4, 4, 2);
   desk.position.set(-4.1, 2.5, -1.82);
   world.add(sky, key, rim, edge, desk);
@@ -87,8 +87,8 @@ function lighting(world, hdr, compact, invalidate) {
     },
     update(pulse, state) {
       edge.position.set(state.x + 2.35, state.y + 1.78, state.z + 0.38);
-      edge.intensity = 10 + 5 * pulse;
-      rim.intensity = 3.7 + 2 * pulse;
+      edge.intensity = 6.8 + 2.4 * pulse;
+      rim.intensity = 2.35 + 0.75 * pulse;
     },
     dispose() {
       alive = false;
@@ -135,7 +135,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
   const hdr = !!gl.getExtension('EXT_color_buffer_float');
   const renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: false });
   renderer.toneMapping = T.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.04;
+  renderer.toneMappingExposure = 0.98;
   const world = new T.Scene();
   world.background = new T.Color(0x20112d);
   const view = new T.PerspectiveCamera(50, 1, 0.065, 145);
@@ -660,14 +660,10 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       h
     );
     if (journey) frameJourney(view, aim, journey.shot, journey.progress, portrait, journey.atDesk);
-    room.updateVisibility(view.position);
     const below = descent.root.visible;
-    roof.root.visible =
-      !below &&
-      !state.cyber &&
-      (state.area === 0 || (Math.abs(state.x) < 6 && Math.abs(state.z) < 9.5));
-    skyways.root.visible = state.paths && !state.cyber && !below;
-    room.root.visible = roof.root.visible && (!riding || state.y < 0.26);
+    room.root.visible = !below && !state.cyber;
+    roof.root.visible = room.root.visible && room.updateVisibility(view.position, state);
+    skyways.root.visible = state.paths && room.root.visible;
     city.root.visible = !state.cyber;
     district.root.visible = !state.cyber && !below;
     skyline.visible = !below || active < 4;
