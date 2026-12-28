@@ -1,0 +1,86 @@
+// Subset of @naufalrf/http from portfolio-public at eb9e9c6, kept in this standalone checkout.
+const FORWARDED_HEADER_NAMES = [
+  'x-forwarded-for',
+  'user-agent',
+  'accept-language',
+  'referer',
+] as const;
+
+function normalizeHeaderValue(
+  value: string | null | undefined,
+  maxLength: number,
+): string | null {
+  if (!value) return null;
+  const normalized = value.trim();
+  return normalized ? normalized.slice(0, maxLength) : null;
+}
+
+export function isAbortError(error: unknown): boolean {
+  return error instanceof Error && (error.name === 'AbortError' || error.name === 'TimeoutError');
+}
+
+export function createAbortSignal(
+  timeoutMs: number,
+): { signal: AbortSignal; cleanup: () => void } {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  return {
+    signal: controller.signal,
+    cleanup: () => clearTimeout(timeoutId),
+  };
+}
+
+export function buildProxyHeaders(
+  sourceApp: string,
+  sourcePath: string,
+  requestHeaders?: Headers,
+  timezone?: string,
+  clientAddress?: string,
+): Headers {
+  const headers = new Headers({
+    'Content-Type': 'application/json',
+    'x-portfolio-source-app': sourceApp,
+    'x-portfolio-source-path': sourcePath,
+  });
+
+  if (requestHeaders) {
+    for (const headerName of FORWARDED_HEADER_NAMES) {
+      const maxLen = headerName === 'referer' ? 512 : 255;
+      const value = normalizeHeaderValue(requestHeaders.get(headerName), maxLen);
+      if (value) headers.set(headerName, value);
+    }
+  }
+
+  const socketIp = normalizeHeaderValue(clientAddress, 64);
+  const inboundChain = headers.get('x-forwarded-for');
+  if (socketIp) {
+    headers.set('x-forwarded-for', inboundChain ? `${inboundChain}, ${socketIp}` : socketIp);
+  } else if (inboundChain) {
+    headers.delete('x-forwarded-for');
+  }
+
+  const normalizedTimezone = normalizeHeaderValue(timezone, 100);
+  if (normalizedTimezone) {
+    headers.set('x-portfolio-timezone', normalizedTimezone);
+  }
+
+  return headers;
+}
+
+export interface AdminApiSuccessEnvelope<T = unknown> {
+  success: true;
+  data: T;
+  message?: string;
+}
+
+export function isSuccessEnvelope<T>(
+  json: unknown,
+): json is AdminApiSuccessEnvelope<T> {
+  return (
+    typeof json === 'object' &&
+    json !== null &&
+    'success' in json &&
+    (json as AdminApiSuccessEnvelope).success === true &&
+    'data' in json
+  );
+}
