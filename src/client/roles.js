@@ -139,6 +139,11 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
     { signal: controller.signal }
   );
   for (const [i, button] of buttons.entries()) button.onclick = () => select(i);
+  // The picker is server-rendered. Enable its controls as soon as the shell owns input.
+  for (const button of hero.querySelectorAll(
+    '.identity button:disabled, .switches button:disabled'
+  ))
+    button.disabled = false;
   const small = matchMedia('(max-width:820px), (pointer: coarse), (max-height:580px)');
   let mode = 'walk';
   const picks = [...hero.querySelectorAll('[data-mode]')];

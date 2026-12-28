@@ -483,6 +483,9 @@
   font-size: 30px;
   padding: 14px 24px;
 }
+.hero :is(.identity, .switches) button:disabled {
+  cursor: progress;
+}
 .enter svg {
   width: 42px;
   height: 27px;

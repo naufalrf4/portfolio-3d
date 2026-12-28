@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { launch, load, localContext, origin, checkSession } from './browser.mjs';
+import { launch, localContext, origin, checkSession } from './browser.mjs';
 import hero from './checks/hero.mjs';
 
 const browser = await launch();
@@ -98,8 +98,19 @@ try {
       await loading.promise;
       await route.continue();
     });
-    const home = load(page);
+    const shell = Promise.withResolvers();
+    await page.route('**/_astro/Portfolio.*.js', async (route) => {
+      await shell.promise;
+      await route.continue();
+    });
+    await page.goto(origin + '/', { waitUntil: 'commit' });
+    await page.locator('.enter').waitFor();
+    assert.equal(await page.locator('.enter').isDisabled(), true);
+    assert.equal(await page.locator('.next').isDisabled(), true);
+    shell.resolve();
+    await page.waitForLoadState('domcontentloaded');
     await page.locator('.enter').click();
+    assert.equal(await page.locator('#welcome').isVisible(), true);
     assert.equal(await page.locator('#begin').isDisabled(), true);
     await page.locator('.cancel-start').click();
     await page.locator('.next').click();
@@ -107,13 +118,13 @@ try {
     await page.locator('.enter').click();
     assert.equal(await page.locator('#welcome .pilot-tag').textContent(), 'Byte');
     loading.resolve();
-    await home;
+    await page.locator('#world.live canvas[data-frames]').waitFor({ timeout: 45000 });
     assert.equal(await page.locator('#begin').isEnabled(), true);
     await page.locator('.cancel-start').click();
     resolve();
     await page.waitForLoadState('networkidle');
     await page.locator('#world.live').waitFor();
-    results.push({ mode: 'late-hdr', interactive: true });
+    results.push({ mode: 'slow-shell-world-and-hdr', interactive: true });
   } finally {
     resolve();
     await studio.close();
