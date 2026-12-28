@@ -25,6 +25,9 @@ function securePage(asset, url, path, published = false) {
     : '';
   page.headers.set('X-Content-Type-Options', 'nosniff');
   page.headers.set('Referrer-Policy', 'no-referrer');
+  // Keep HTML on the first-party analytics path. Edge-injected scripts are
+  // outside the app's CSP and cannot honor its callback and DNT exclusions.
+  page.headers.append('Cache-Control', 'no-transform');
   page.headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
   page.headers.set(
     'Content-Security-Policy',

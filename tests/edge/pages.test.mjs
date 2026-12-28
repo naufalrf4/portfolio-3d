@@ -107,7 +107,7 @@ test('new CMS slugs work on first visit, without exposing arbitrary markup or fi
     headers: { cookie: 'untrusted', authorization: 'not-forwarded' },
   });
   assert.equal(response.status, 200);
-  assert.equal(response.headers.get('cache-control'), 'private, no-store');
+  assert.equal(response.headers.get('cache-control'), 'private, no-store, no-transform');
   const html = await response.text();
   assert.ok(!html.includes(hostile));
   assert.doesNotMatch(html, /must-be-excluded|untrusted\.example/);

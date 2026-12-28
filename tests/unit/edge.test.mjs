@@ -121,6 +121,16 @@ check(
     const preview = await session({ host: local, vars: localVars });
     assert.ok(preview.reads && !preview.live && !preview.guestbookReady);
     assert.equal(preview.socket, localVars.PUBLIC_CURSOR_WS_URL);
+    for (const host of [
+      local,
+      'https://naufalrf-3d.pages.dev',
+      'https://branch.naufalrf-3d.pages.dev',
+    ]) {
+      const alias = await session({ host });
+      assert.equal(alias.socket, '');
+      assert.equal(alias.siteKey, '');
+      assert.ok(alias.reads && !alias.live);
+    }
     assert.equal((await session({ vars: localVars })).socket, '');
     for (const value of [
       'ws://127.0.0.1:99999/ws',
@@ -623,6 +633,7 @@ check(
       assert.equal(headers.get('x-robots-tag'), indexable ? null : 'noindex', host + path);
       assert.equal(headers.get('x-content-type-options'), 'nosniff');
       assert.equal(headers.get('referrer-policy'), 'no-referrer');
+      assert.match(headers.get('cache-control'), /\bno-transform\b/);
       const policy = headers.get('content-security-policy').split(/;\s*/);
       for (const directive of [
         "default-src 'self'",

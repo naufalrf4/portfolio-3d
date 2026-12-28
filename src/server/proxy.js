@@ -30,7 +30,8 @@ export function config(url, env) {
   } catch {
     /* No Admin binding means offline mode. */
   }
-  if (env.PUBLIC_CURSOR_WS_URL === SOCKET) socket = SOCKET;
+  if (env.PUBLIC_CURSOR_WS_URL === SOCKET && url.origin === SITE && env.PUBLIC_SITE_URL === SITE)
+    socket = SOCKET;
   else if (local && /^ws:\/\/127\.0\.0\.1:[1-9]\d{0,4}\/ws$/.test(env.PUBLIC_CURSOR_WS_URL)) {
     try {
       socket = new URL(env.PUBLIC_CURSOR_WS_URL).href;
@@ -44,7 +45,9 @@ export function config(url, env) {
     env.PUBLIC_SITE_URL === SITE &&
     env.ENABLE_WRITES === 'true';
   const siteKey =
-    typeof env.PUBLIC_TURNSTILE_SITE_KEY === 'string' ? env.PUBLIC_TURNSTILE_SITE_KEY.trim() : '';
+    live && typeof env.PUBLIC_TURNSTILE_SITE_KEY === 'string'
+      ? env.PUBLIC_TURNSTILE_SITE_KEY.trim()
+      : '';
   const key = env.GUESTBOOK_SESSION_KEY;
   const guestbookReady = live && !!siteKey && typeof key === 'string' && key.trim().length >= 32;
   return { admin, live, siteKey, socket, guestbookReady, key };
