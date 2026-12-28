@@ -19,7 +19,7 @@ export function bookingPage(config) {
     <div class="call-bar"><ol aria-label="Booking steps">
       <li aria-current="step">Date</li><li>Time</li><li>Details</li>
     </ol><button type="button" data-refresh aria-label="Refresh availability">↻ Refresh</button></div>
-    <div class="call-header"><h3 tabindex="-1">Choose a date</h3><span>Jakarta · WIB (UTC+7)</span></div>
+    <div class="call-header"><h2 tabindex="-1">Choose a date</h2><span>Jakarta · WIB (UTC+7)</span></div>
     <div class="call-status" role="status" aria-live="polite"></div>
     <div data-calendar></div>
     <div data-times hidden></div>
@@ -45,7 +45,7 @@ export function setupBooking(root, signal, config) {
     back = $('.call-back');
   const calendar = $('[data-calendar]'),
     times = $('[data-times]'),
-    title = $('h3'),
+    title = $('.call-header h2'),
     status = $('.call-status');
   const contact = $('.call-contact'),
     demo = $('.call-sample'),
@@ -106,7 +106,7 @@ export function setupBooking(root, signal, config) {
       cell.disabled = !available;
       cell.dataset.day = key;
       cell.setAttribute(
-        'aria-label',
+        'aria-description',
         dateLabel(key) + (available ? ', ' + available.length + ' available' : ', unavailable')
       );
       if (key === day) cell.setAttribute('aria-pressed', 'true');

@@ -62,12 +62,24 @@ export default async function routes() {
     await document.fonts.ready;
     const original = $('#world canvas');
     check($('audio').paused && !$('audio').autoplay, 'no autoplay');
+    for (const control of all('.logo, #directory, .chat')) {
+      check(
+        control.getAttribute('aria-label')?.includes(control.textContent.trim()),
+        'spoken name includes ' + control.textContent.trim()
+      );
+    }
     for (const route of routes) {
       await go(route);
       const home = route === '/';
       const area = home ? $('#main') : $('.reader');
       const heading = home ? $('.hero h1') : $('#content h1');
       check(heading && heading.getClientRects().length, 'visible title');
+      if (route === '/playground' || route === '/contact/meeting') {
+        check(
+          $('#content :is(h2, h3)')?.tagName === 'H2',
+          'first section after the title has a level two heading'
+        );
+      }
       check($('#world').inert === !home, 'inactive world');
       check(
         (heading?.textContent === 'Off the map.') === ['/404', '/outside'].includes(route),

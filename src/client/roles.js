@@ -97,7 +97,6 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
     document.documentElement.style.setProperty('--red', pilot.primary);
     document.documentElement.style.setProperty('--cyan', pilot.secondary);
     $('[data-command=power] span').textContent = pilot.skill;
-    $('[data-command=power]').setAttribute('aria-label', 'Use ' + pilot.skill + ' power');
     $('.identity p').textContent = pilot.title;
     $('.callsign strong').textContent = pilot.name;
     onboarding.change(pilot, !reduced.matches);

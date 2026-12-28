@@ -350,16 +350,16 @@ const plates = {
   '/overview': ['Lift Naufal’s photograph', fieldNotes],
   '/links': ['Expand the radio signal', mast, 'spread'],
   '/ngl': ['Lift the anonymous note', () => mail(true), 'spread'],
-  '/cv': ['Turn Naufal’s studio badge', badge],
+  '/cv': ['Turn the ~/nau studio badge', badge],
   '/auth/error': ['Separate the torn ticket', failedPass, 'spread'],
-  '/auth/sign-in': ['Lift the guestbook key', guestPass, 'spread'],
+  '/auth/sign-in': ['Lift the guest key', guestPass, 'spread'],
   '/404': ['Lift the studio pin', atlas, 'spread'],
   '/publications': ['Show the knot wireframe', knot, 'narrow'],
   '/publications/ink-knot': ['Reveal the two eight-sided rings', tube, 'article'],
   '/contact/meeting': ['Show digital time in Jakarta', timepiece],
-  '/contact': ['Lift the letter', mail],
+  '/contact': ['Lift the ~/nau letter', mail],
   '/guestbook': ['Move the pen', guestbook],
-  '/chat': ['Switch the terminal to text', terminal],
+  '/chat': ['Switch the nau terminal to text', terminal],
 };
 
 function software(dotFill) {
@@ -521,7 +521,7 @@ export function decorate(main, path, signal) {
     const tick = () => {
       const value = jakartaTime();
       tool.title = label + ' · ' + value + ' WIB';
-      tool.setAttribute('aria-description', 'Current time in Jakarta is ' + value + ' WIB.');
+      tool.setAttribute('aria-label', tool.title);
       paint(timepiece(value));
       timer = setTimeout(tick, 60050 - (Date.now() % 60000));
     };

@@ -1247,9 +1247,15 @@
   .skills-hud button {
     min-height: 44px;
   }
-  .skills-hud kbd,
-  .skills-hud span {
+  .skills-hud kbd {
     display: none;
+  }
+  .skills-hud span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   .touch-tip {
     display: none;

@@ -122,7 +122,7 @@ export function page(path, signed = false, notes = [], config = {}) {
       return (
         title('Experiments & technical explorations', 'Play.') +
         scene() +
-        list(experiments, 'playground') +
+        section('Experiments', list(experiments, 'playground')) +
         section('Publications', article + link('/publications', 'Archive', 'plain'))
       );
     case '/about':

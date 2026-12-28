@@ -68,9 +68,9 @@ const json = JSON.stringify(structuredData(path)).replaceAll('<', '\\u003c');
     <main id="main" tabindex="-1">
       <World home={home} poster={meta.poster} />
       <Reader path={path} html={html} />
+      <AssistantShortcut />
     </main>
     <Radio />
-    <AssistantShortcut />
     <noscript>
       <div class="basic-nav">
         <a href="/">Home</a>
