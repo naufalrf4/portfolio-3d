@@ -1,6 +1,6 @@
 # Release verification · 29 December 2026 WIB
 
-Application revision [d1d0e00](https://github.com/naufalrf4/portfolio-3d/commit/d1d0e00). The game runs at [3d.naufalrf.net](https://3d.naufalrf.net/). It uses independent Pages configuration, a separate asset bundle and the existing public Admin APIs. The main portfolio keeps its own release.
+Application revision [eebdcd2](https://github.com/naufalrf4/portfolio-3d/commit/eebdcd2). The game runs at [3d.naufalrf.net](https://3d.naufalrf.net/). It uses independent Pages configuration, a separate asset bundle and the existing public Admin APIs. The main portfolio keeps its own release.
 
 ## What was exercised
 
@@ -23,7 +23,15 @@ Follow the [verification commands](../README.md#verify) using Node 22.23.4 and B
 - The scripts in `bun run test:browser` cover reader deep links, keyboard and touch input, movement, multiplayer, GPU loss, WebGL denial, no JavaScript, Save-Data and delayed shell, scene and lighting downloads. The interactive suite recorded 4,888 assertions at 1440 × 900, 1280 × 800, 768 × 1024, 390 × 844, 360 × 800, 844 × 390 and 320 × 640. Separate touch targets opened Ink Knot, Publications and AI Assistant from the same circuit. Audio stayed off until activation. All twelve voice and effect files decoded, and the radio continued across in-app navigation.
 - `bun run test:journeys` passed on desktop and mobile with synthetic Admin, OAuth and Turnstile responses. It also checks analytics, stale confirmations, lost sessions and error recovery. Provider credentials and live writes are outside this test.
 
+## Recovery checks
+
+One browser received HTTP 404 for the entry module while the previous Pages release was propagating. The same asset later returned 200. The new static menu needs no JavaScript. Blocking the module on purpose at 1440 and 360 px exposed the menu after five seconds. The keyboard opened it, the Work link reached the static archive and Retry restored controls on the same route. The smaller viewport used reduced motion. A separate check held the scene and HDR downloads while switching pilots.
+
+One public portrait returned a valid PNG without permission for canvas reads. The guestbook displays ordinary images with no referrer. The hologram requests canvas permission independently and uses the visitor’s initials when permission is missing. Desktop and mobile fixture journeys check portrait decoding and the referrer policy.
+
 ## Additional review
+
+The following cross-engine review, accessibility checks and screenshots cover the visual baseline [d1d0e00](https://github.com/naufalrf4/portfolio-3d/commit/d1d0e00). The release adds the recovery menu and portrait fix above.
 
 Firefox 151 and WebKitGTK 2.54.3 on Linux passed 728 checks across 32 visits with WebGL available and disabled. Both engines were tested at desktop and phone widths. WebKitGTK used pointer input and no media playback. Chromium 159 covered audio and two-finger interaction.
 
@@ -35,16 +43,16 @@ Run `bun run measure` against the offline production build. These are medians of
 
 | Surface | Viewport | LCP | CLS | Initial bytes | Deferred scene bytes |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Home | 390 × 844 | 1,116 ms | 0 | 192,441 | 507,895 |
-| MonevHub | 390 × 844 | 1,280 ms | 0 | 232,227 | 0 |
-| Home | 1440 × 900 | 1,152 ms | 0 | 301,229 | 631,230 |
-| MonevHub | 1440 × 900 | 1,296 ms | 0 | 232,298 | 0 |
+| Home | 390 × 844 | 1,140 ms | 0 | 192,710 | 507,535 |
+| MonevHub | 390 × 844 | 1,292 ms | 0 | 232,499 | 0 |
+| Home | 1440 × 900 | 1,164 ms | 0 | 301,502 | 631,285 |
+| MonevHub | 1440 × 900 | 1,296 ms | 0 | 232,506 | 0 |
 
-The build budget uses gzip level 9 or the uncompressed file, whichever is smaller. Initial JavaScript measured 46,684 bytes against 150 KiB on Home and 100 KiB on readers. Home measured 274,595 bytes against 1 MiB and deferred scene files measured 536,314 bytes against 2 MiB. Save-Data made zero scene requests. Optional sound, music and reader images load separately.
+The build budget uses gzip level 9 or the uncompressed file, whichever is smaller. Initial JavaScript measured 46,684 bytes against 150 KiB on Home and 100 KiB on readers. Home measured 274,818 bytes against 1 MiB and deferred scene files measured 536,318 bytes against 2 MiB. Save-Data made zero scene requests. Optional sound, music and reader images load separately.
 
-Scripted median responses on the phone viewport were 27 ms for the menu, 117 ms for navigation and 34 ms for filtering. On desktop, navigation took 128 ms and filtering took 50 ms. Field p75 INP requires visitor data. The goal is 200 ms or less.
+Scripted median responses on the phone viewport were 25 ms for the menu, 117 ms for navigation and 34 ms for filtering. On desktop, navigation took 122 ms and filtering took 34 ms. Field p75 INP requires visitor data. The goal is 200 ms or less.
 
-Separate unthrottled trips on the same AMD graphics device reached Work at 55.2 FPS in Full mode at 1440 × 900 and 59.3 FPS in Lite mode at 390 × 844. Both reported zero frames during simulated page hiding. The motion suite observed zero extra frames during the 500 ms idle windows in the studio and on the roof. Hardware, network, CMS latency and thermal conditions can change these results.
+The first unthrottled trip reached Work at 31.9 FPS at 1440 × 900 while the renderer shifted from Full to Balanced. At 390 × 844 it reached 58.6 FPS in Lite mode. To check the variation, the test repeated the same `frameSample` from `scripts/measure.mjs` five more times per size, alternating desktop and phone. The [five repeat trips per viewport](review/trips.json) had a desktop median of 50.0 FPS in Full mode (49.1–55.3) and a phone median of 60.1 FPS in Lite mode (58.4–60.5). All twelve trips reached Work and recorded zero hidden frames. The motion suite observed zero extra frames during the 500 ms idle windows in the studio and on the roof. Hardware, network, CMS latency and thermal conditions can change these results.
 
 ## Release boundary
 

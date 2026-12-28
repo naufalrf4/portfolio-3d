@@ -1,0 +1,196 @@
+{
+  "trips": [
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "full"
+      ],
+      "reachedWork": true,
+      "tripMs": 2168,
+      "tripFrames": 112,
+      "viewport": [
+        1440,
+        900
+      ],
+      "buffer": [
+        1440,
+        900
+      ],
+      "tripFps": 51.7,
+      "simulatedHiddenFrames": 0
+    },
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "lite"
+      ],
+      "reachedWork": true,
+      "tripMs": 2159,
+      "tripFrames": 126,
+      "viewport": [
+        390,
+        844
+      ],
+      "buffer": [
+        427,
+        924
+      ],
+      "tripFps": 58.4,
+      "simulatedHiddenFrames": 0
+    },
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "full"
+      ],
+      "reachedWork": true,
+      "tripMs": 2167,
+      "tripFrames": 107,
+      "viewport": [
+        1440,
+        900
+      ],
+      "buffer": [
+        1440,
+        900
+      ],
+      "tripFps": 49.4,
+      "simulatedHiddenFrames": 0
+    },
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "lite"
+      ],
+      "reachedWork": true,
+      "tripMs": 2155,
+      "tripFrames": 126,
+      "viewport": [
+        390,
+        844
+      ],
+      "buffer": [
+        427,
+        924
+      ],
+      "tripFps": 58.5,
+      "simulatedHiddenFrames": 0
+    },
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "full"
+      ],
+      "reachedWork": true,
+      "tripMs": 2161,
+      "tripFrames": 108,
+      "viewport": [
+        1440,
+        900
+      ],
+      "buffer": [
+        1440,
+        900
+      ],
+      "tripFps": 50,
+      "simulatedHiddenFrames": 0
+    },
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "lite"
+      ],
+      "reachedWork": true,
+      "tripMs": 2162,
+      "tripFrames": 130,
+      "viewport": [
+        390,
+        844
+      ],
+      "buffer": [
+        427,
+        924
+      ],
+      "tripFps": 60.1,
+      "simulatedHiddenFrames": 0
+    },
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "full"
+      ],
+      "reachedWork": true,
+      "tripMs": 2179,
+      "tripFrames": 107,
+      "viewport": [
+        1440,
+        900
+      ],
+      "buffer": [
+        1440,
+        900
+      ],
+      "tripFps": 49.1,
+      "simulatedHiddenFrames": 0
+    },
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "lite"
+      ],
+      "reachedWork": true,
+      "tripMs": 2168,
+      "tripFrames": 131,
+      "viewport": [
+        390,
+        844
+      ],
+      "buffer": [
+        427,
+        924
+      ],
+      "tripFps": 60.4,
+      "simulatedHiddenFrames": 0
+    },
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "full"
+      ],
+      "reachedWork": true,
+      "tripMs": 2171,
+      "tripFrames": 120,
+      "viewport": [
+        1440,
+        900
+      ],
+      "buffer": [
+        1440,
+        900
+      ],
+      "tripFps": 55.3,
+      "simulatedHiddenFrames": 0
+    },
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "lite"
+      ],
+      "reachedWork": true,
+      "tripMs": 2167,
+      "tripFrames": 131,
+      "viewport": [
+        390,
+        844
+      ],
+      "buffer": [
+        427,
+        924
+      ],
+      "tripFps": 60.5,
+      "simulatedHiddenFrames": 0
+    }
+  ],
+  "issues": [],
+  "failures": []
+}
