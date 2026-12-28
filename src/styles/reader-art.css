@@ -1,0 +1,330 @@
+/* Reader plates. Keep the illustration out of the document title, and keep
+   the action column first in both DOM and phone reading order. */
+.ra-plate {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 29%;
+  align-items: center;
+  gap: 2%;
+  margin: 15px 0 25px;
+}
+.ra-title {
+  min-width: 0;
+}
+.ra-title h1 {
+  margin: 0;
+  font-size: min(14.7cqw, 119px);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.ra-narrow .ra-title h1 {
+  font-size: min(12.7cqw, 110px);
+}
+.ra-article .ra-title h1 {
+  font-size: min(11.2cqw, 100px);
+}
+.ra-spread {
+  grid-template-columns: minmax(0, 1fr) 43%;
+  margin-block: clamp(30px, 7vh, 85px);
+}
+.ra-spread .ra-title h1 {
+  font-size: min(11.9cqw, 108px);
+  margin: 0 0 0.32em;
+}
+.ra-spread .ra-title .btn {
+  max-width: calc(100% - 10px);
+  gap: 12px;
+  text-align: left;
+  padding: 14px 19px;
+}
+.ra-spread .ra-title small {
+  display: block;
+  color: var(--cyan);
+  margin-bottom: 15px;
+}
+.ra-spread .ra-title p {
+  max-width: 32ch;
+}
+.ra-plate .ra-tool,
+.ra-plate .ra-tool:hover {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  margin: 0;
+  color: var(--paper);
+  background: transparent;
+  filter: none;
+  touch-action: manipulation;
+}
+.ra-tool svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 300 / 216;
+  overflow: visible;
+  pointer-events: none;
+}
+.ra-tool span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 0;
+  bottom: 2%;
+  width: clamp(18px, 4cqw, 30px);
+  aspect-ratio: 1;
+  border: 1px solid;
+  color: var(--cyan);
+  background: #141127;
+  font:
+    700 clamp(14px, 3.2cqw, 22px)/1 Arial,
+    sans-serif;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.ra-tool[aria-pressed='true'] span,
+.ra-tool:is(:focus-visible, :hover) span {
+  background: var(--cyan);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.ra-tool :is(.ra-object, .ra-swing, .ra-write, .ra-tear, .ra-waves, .ra-knot) {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ra-tool .ra-swing {
+  transform-origin: 50% 8%;
+}
+.ra-tool .ra-reply {
+  opacity: 0;
+}
+.ra-tool[aria-pressed='true'] .ra-reply {
+  opacity: 1;
+}
+.ra-tool[aria-pressed='true'] :is(.ra-speak, .ra-scope, .ra-skin, .ra-dial) {
+  opacity: 0;
+}
+.ra-tool[aria-pressed='true'] .ra-lift {
+  transform: translateY(-26px);
+}
+.ra-tool[aria-pressed='true'] .ra-swing {
+  transform: rotate(17deg);
+}
+.ra-tool[aria-pressed='true'] .ra-write {
+  transform: translate(30px, -8px) rotate(13deg);
+}
+.ra-tool[aria-pressed='true'] .ra-waves {
+  transform: scale(1.38, 1.1);
+}
+.ra-tool[aria-pressed='true'] .ra-tear {
+  transform: translate(22px, 10px) rotate(14deg);
+}
+.ra-tool[aria-pressed='true'] .ra-knot {
+  transform: rotate(-16deg);
+}
+.ra-tool[aria-pressed='true'] .ra-knot path {
+  fill: #151028;
+  stroke: var(--cyan);
+  stroke-width: 1.3;
+}
+.ra-plate + .ra-service {
+  margin-top: 22px;
+}
+.ra-service {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 39%;
+  column-gap: 5%;
+  align-items: start;
+  padding-block: 30px;
+  margin-top: 16px;
+}
+.reader .ra-service h2 {
+  font-size: clamp(35px, 5vw, 58px);
+  text-wrap: balance;
+  margin: 0 0 18px;
+}
+.ra-service p {
+  margin-top: 0;
+}
+.ra-service .plain {
+  justify-self: start;
+}
+.ra-sample {
+  grid-column: 2;
+  grid-row: 1/4;
+  display: block;
+  align-self: center;
+  color: var(--paper);
+  text-align: center;
+  touch-action: manipulation;
+}
+.ra-sample svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 348/214;
+  pointer-events: none;
+}
+.ra-thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 3px solid var(--paper);
+  box-shadow: 4px 4px 0 var(--red);
+}
+.ra-sample span {
+  display: inline-block;
+  font: 700 14px/1.35 monospace;
+  margin-top: 8px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-decoration: underline;
+  text-decoration-color: var(--cyan);
+  text-underline-offset: 4px;
+}
+.ra-feature:is(:hover, :focus-visible) .ra-thumb {
+  box-shadow: -4px 4px 0 var(--cyan);
+}
+.ra-feature {
+  grid-template-columns: 27% minmax(0, 1fr) 5%;
+}
+.ra-feature small {
+  display: none;
+}
+.ra-feature .ra-thumb {
+  transform: rotate(-2deg);
+}
+.ra-feature:is(:hover, :focus-visible) .ra-thumb {
+  transform: none;
+}
+@media (max-width: 780px), (max-height: 550px) and (orientation: landscape) {
+  .ra-spread {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 22px;
+    margin-block: 25px;
+  }
+  .ra-spread .ra-title h1 {
+    font-size: min(16cqw, 84px);
+  }
+  .ra-spread .ra-tool {
+    width: min(85%, 315px);
+    justify-self: center;
+  }
+  .ra-feature {
+    grid-template-columns: minmax(0, 1fr) 35px;
+  }
+  .ra-feature .ra-thumb {
+    grid-column: 1/-1;
+    grid-row: 1;
+    width: 94%;
+    justify-self: center;
+  }
+  .ra-feature div {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .ra-feature span {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+@media (max-width: 620px) {
+  .ra-service {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-block: 23px;
+  }
+  .reader .ra-service h2 {
+    margin-bottom: 6px;
+  }
+  .ra-service p {
+    margin-bottom: 0;
+  }
+  .ra-service .plain {
+    margin: 0 0 12px;
+  }
+  .ra-service .ra-sample {
+    width: min(95%, 330px);
+    align-self: center;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .ra-sample :is(.ra-cursor, .ra-receipt, .ra-approval) {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition: transform 0.27s cubic-bezier(0.18, 0.76, 0.28, 1.3);
+  }
+  html:not(.still) .ra-sample:is(:hover, :focus-visible) .ra-cursor {
+    transform: translate(-14px, -13px) scale(0.94);
+  }
+  html:not(.still) .ra-sample:is(:hover, :focus-visible) .ra-receipt {
+    transform: translateY(9px);
+  }
+  html:not(.still) .ra-sample:is(:hover, :focus-visible) .ra-approval {
+    transform: rotate(-12deg) scale(1.16);
+  }
+  html:not(.still)
+    .ra-tool
+    :is(.ra-object, .ra-lift, .ra-write, .ra-swing, .ra-tear, .ra-waves, .ra-knot),
+  html:not(.still) .ra-thumb {
+    transition: transform 0.34s cubic-bezier(0.19, 0.78, 0.31, 1.24);
+  }
+  html:not(.still) .ra-tool :is(.ra-speak, .ra-scope, .ra-reply, .ra-skin, .ra-dial) {
+    transition: opacity 0.15s ease;
+  }
+  html:not(.still) .ra-tool:focus-visible .ra-object {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  html:not(.still) .ra-tool:hover .ra-object {
+    transform: translateY(-4px) rotate(-3deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ra-plate .ra-tool,
+  .ra-sample,
+  .ra-feature {
+    transition: none;
+  }
+}
+
+/* The same torus drawing appears in the article and the WebGL fallback. */
+.scene .fallback {
+  touch-action: pan-y;
+  grid-template-rows: minmax(0, 1fr) auto;
+  font: 700 15px/1.45 monospace;
+  padding: 1rem;
+}
+.scene .fallback svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 32rem;
+}
+.scene .fallback small {
+  color: var(--paper);
+  background: var(--ink);
+  padding: 0.45rem 0.75rem;
+}
+.scene .controls button {
+  min-height: 44px;
+}
+.reader .feature.without-photo {
+  grid-template-columns: minmax(0, 1fr);
+}
+.reader :is(.project-tile p, .blog-line, summary, figcaption, article) {
+  overflow-wrap: anywhere;
+}
+.reader article h2 {
+  font-size: clamp(28px, 4.4vw, 48px);
+  margin: 1.2em 0 0.35em;
+}
+.reader article pre {
+  max-width: 100%;
+  overflow: auto;
+}
