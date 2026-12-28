@@ -9,6 +9,7 @@ Use project `naufalrf-3d`, branch `main`, repository root, build command `bun in
 - Allow the exact new HTTPS origin in Admin and Presence. Include the host without scheme in Admin's Turnstile hostname list. Preserve existing entries. Health checks must keep the /presence prefix.
 - Guestbook login requires a separate, high-entropy `GUESTBOOK_SESSION_KEY` binding. Leave it unset while Admin's legacy completion still includes a seven-day bearer and identity in a redirect query. An immediate edge redirect limits subsequent exposure but cannot remove the initial request URL. Upgrade that handoff before enabling live login. Never reuse the Admin signing key or Turnstile verification secret.
 - The production domain accepts only matching-origin JSON submissions. Keep server-verified identity, rate limits, Turnstile challenges and guestbook moderation. Preview identity and confirmation tests use synthetic data.
+- Keep the Worker's `Cache-Control: no-transform` on HTML. Check a deployed reader with the browser console open. Unexpected edge scripts can conflict with the content security policy and bypass the first-party analytics exclusions.
 
 ## Release and rollback
 

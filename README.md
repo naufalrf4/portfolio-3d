@@ -44,6 +44,7 @@ The first command formats nothing. It checks source style, Astro diagnostics, un
 With the offline preview running on port 3007, use a second terminal for `bun run test:browser` and `bun run measure`. Use `USE_NATIVE_GL=1` with an available X11 GPU for representative motion timing. Set `CHROMIUM_EXECUTABLE_PATH` to run an existing Chromium binary. Browser fixtures require a loopback origin. `bun run preview` is the separate read-only preview for live public content.
 
 - [Runtime boundaries and data sources](docs/ARCHITECTURE.md)
+- [Release evidence and known limits](docs/VERIFICATION.md)
 - [Pages settings, release checks and rollback](docs/OPERATIONS.md)
 - [Media sources and licenses](docs/ASSETS.md)
 - [Integration repository](https://github.com/naufalrf4/portfolio-nopal)

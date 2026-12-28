@@ -9,7 +9,7 @@ The main portfolio and this game have independent hosts, builds and repositories
 | `src/pages`, `src/layouts/Portfolio.astro` | Build one semantic shell per catalog path. The layout owns the head, initial content and persistent controls. Local templates supply its HTML. Visitor content uses DOM text nodes. |
 | `src/components` | Navigation, CityGuide, Welcome, ControlGuide, PilotPicker, TravelHUD, Radio and AssistantShortcut expose semantic buttons consumed by the client. World accepts home and poster. Reader accepts path and local HTML. Neither creates a renderer. |
 | `src/client` | One document owns History, keyboard focus, responsive controls and the audio player. Each route receives an AbortSignal. Closing the reader restores its scene. Navigating Home resets to the studio. |
-| `src/shared` | The catalog provides labels, metadata, posters and indexability. Paths own stable stop indices and spans. Assets provide origin-relative URLs. Browser and Worker share the analytics allowlist. |
+| `src/shared` | The catalog provides labels, metadata, posters and indexability. Paths own stable stop indices and spans. The pilot roster maps stable IDs to names, worlds, skills, colors and sound cues. Assets provide origin-relative URLs. Browser and Worker share the analytics allowlist. |
 | `src/game/world.js` | The lazy Three.js owner composes the camera, lighting, renderer, input, pilot, peers, environment and effect passes. Hidden pages, open readers and idle shots stop active rendering. Cleanup disposes GPU resources and event listeners. |
 | `src/game/controls` | Time-stepped movement, support tests, buffered jumps, route planning, descent and impact. A missed landing can enter free fall. Ragdoll starts on bottom impact. |
 | `src/game/peers` | The existing Presence protocol carries normalized x/z plus a bounded pose in room `nauatdev-city`. Unrecognized or stale poses are discarded. Peers are visual and cannot authorize actions. |
@@ -35,6 +35,10 @@ An API path below is relative to `/api/` on this host and `/api/v1/public/` on A
 | Presence | Admin /presence/health and /presence/ws | Same-browser BroadcastChannel when no socket is configured, solo play after a failed connection. |
 
 ## Interaction rules
+
+Astro renders the six choices and the Play control with the page. Play opens guidance during the initial download. Start becomes available after the first rendered frame. If the renderer fails, the guide still offers standard portfolio links. A visitor can open a reader at any point. Direct reader loads use static art until a visitor returns to the studio.
+
+Pilot IDs index the portrait strip, movement rules and the Presence protocol. Keep them stable. The HUD sends an ID to the world. The world looks up that record once and calls `setRole(pilot)` on its themed objects. A remote pilot cannot supply geometry, colors or URLs.
 
 The six pilot selections share the same world coordinates and keep independent outfits, powers, color palettes, terrain and vehicles. The studio selector announces a stable Earth code and location. A second selection cancels the previous transition. Flight and fall states lock the selector until a safe landing.
 
