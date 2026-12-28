@@ -1,0 +1,98 @@
+#notes {
+  margin-top: 25px;
+  display: grid;
+  gap: 12px;
+}
+#notes .wall-entry {
+  padding: 17px;
+  background: linear-gradient(105deg, #1d1c35, #151327);
+  border-left: 3px solid var(--cyan);
+  position: relative;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 16px;
+}
+#notes .wall-entry:nth-child(even) {
+  border-left-color: var(--red);
+}
+.wall-entry > div > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 14px;
+}
+#notes .wall-entry small {
+  letter-spacing: 0.03em;
+  font: 700 14px/1.35 monospace;
+  text-transform: none;
+  color: var(--cyan);
+  overflow-wrap: anywhere;
+}
+.wall-entry time {
+  font: 12px/1.3 monospace;
+  color: #c2bad5;
+}
+#notes .wall-entry p {
+  background: none;
+  margin: 6px 0 0;
+  border: 0;
+  padding: 0;
+  font-size: 17px;
+  color: var(--paper);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.wall-portrait {
+  display: grid;
+  place-items: center;
+  height: 48px;
+  width: 48px;
+  overflow: hidden;
+  position: relative;
+  background: var(--cyan);
+  color: var(--ink);
+  font: 23px Cover;
+  border: 2px solid var(--paper);
+  box-shadow: 2px 3px var(--red);
+  transform: rotate(-3deg);
+}
+.wall-portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.wall-entry:nth-child(even) .wall-portrait {
+  transform: rotate(2deg);
+  background: var(--red);
+  box-shadow: 2px 3px var(--cyan);
+}
+#notes .pilot-portrait {
+  background-image: url(/assets/pilots.webp);
+  background-position: var(--face) center;
+  background-size: 600% auto;
+  background-repeat: no-repeat;
+}
+#logout {
+  font: bold 13px monospace;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+@media (max-width: 560px) {
+  #notes .wall-entry {
+    padding: 13px;
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 11px;
+  }
+  .wall-portrait {
+    height: 38px;
+    width: 38px;
+    font-size: 19px;
+  }
+  #notes .wall-entry p {
+    font-size: 16px;
+  }
+}
