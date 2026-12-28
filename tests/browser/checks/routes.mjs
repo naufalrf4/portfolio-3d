@@ -1,0 +1,233 @@
+export default async function routes() {
+  const $ = (s) => document.querySelector(s);
+  const all = (s) => [...document.querySelectorAll(s)];
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const failed = [];
+  let assertions = 0;
+  const check = (ok, test) => {
+    assertions++;
+    if (!ok) failed.push((location.hash || location.pathname) + ' ' + test);
+  };
+  const still = $('#still').getAttribute('aria-pressed') === 'true';
+  const routes = [
+    '/',
+    '/overview',
+    '/projects',
+    '/playground',
+    '/about',
+    '/contact',
+    '/services',
+    '/links',
+    '/ngl',
+    '/projects/monevhub',
+    '/playground/knot',
+    '/playground/report',
+    '/playground/sensor',
+    '/playground/dots',
+    '/publications',
+    '/publications/ink-knot',
+    '/contact/meeting',
+    '/guestbook',
+    '/chat',
+    '/auth/sign-in',
+    '/auth/error',
+    '/cv',
+    '/404',
+    '/outside',
+  ];
+  const path = () => location.pathname;
+  async function settle(route) {
+    const stop = performance.now() + 4500;
+    while (
+      performance.now() < stop &&
+      (path() !== route || !$('#transit').hidden || $('#panel').hidden !== (route === '/'))
+    ) {
+      await wait(20);
+    }
+    await new Promise(requestAnimationFrame);
+    check(path() === route && $('#panel').hidden === (route === '/'), 'destination ' + route);
+  }
+  async function go(route) {
+    const a = $('a[data-path="' + route + '"]:not([data-resume])');
+    if (a) a.click();
+    else {
+      history.pushState(null, '', route);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+    await wait(32);
+    await settle(route);
+  }
+  try {
+    if (!still) $('#still').click();
+    await document.fonts.ready;
+    const original = $('#world canvas');
+    check($('audio').paused && !$('audio').autoplay, 'no autoplay');
+    for (const route of routes) {
+      await go(route);
+      const home = route === '/';
+      const area = home ? $('#main') : $('.reader');
+      const heading = home ? $('.hero h1') : $('#content h1');
+      check(heading && heading.getClientRects().length, 'visible title');
+      check($('#world').inert === !home, 'inactive world');
+      check(
+        (heading?.textContent === 'Off the map.') === ['/404', '/outside'].includes(route),
+        'route heading'
+      );
+      check(document.activeElement === area, 'reader focus');
+      check(
+        area.scrollWidth <= area.clientWidth + 1 &&
+          document.documentElement.scrollWidth <= innerWidth,
+        'overflow ' + area.scrollWidth + '/' + area.clientWidth
+      );
+      check($('#world canvas') === original, 'same playfield');
+      check($('#transit').hidden, 'motion preference');
+      const canonical = 'https://3d.naufalrf.net' + (route === '/outside' ? '/404' : route);
+      const json = JSON.parse($('script[type="application/ld+json"]').textContent);
+      check(
+        $('link[rel="canonical"]').href === canonical && json.url === canonical,
+        'canonical and structured URL'
+      );
+      check(
+        $('meta[property="og:title"]').content === document.title &&
+          $('meta[name="twitter:title"]').content === document.title &&
+          json.name === document.title,
+        'updated title'
+      );
+      check(
+        $('meta[property="og:image"]').content === json.image &&
+          $('meta[name="twitter:image"]').content === json.image,
+        'updated social images'
+      );
+      check($('meta[name="description"]').content === json.description, 'updated description');
+      const privatePage = [
+        '/auth/error',
+        '/auth/sign-in',
+        '/chat',
+        '/ngl',
+        '/404',
+        '/outside',
+      ].includes(route);
+      check(
+        $('meta[name="robots"]').content.startsWith(privatePage ? 'noindex' : 'index'),
+        'index policy'
+      );
+      const section = route.split('/')[1];
+      if (['projects', 'playground', 'about', 'contact'].includes(section))
+        check($('#nav [aria-current]')?.dataset.path === '/' + section, 'parent nav');
+    }
+    await go('/projects');
+    check(all('.archive a').length === 25, 'portfolio snapshot count');
+    check(
+      new Set(all('.archive img').map((img) => img.src)).size === 25,
+      'each project has its own cover'
+    );
+    check($('.archive').scrollWidth <= $('.archive').clientWidth + 1, 'project grid fits reader');
+    $('[data-slide="-1"]').click();
+    check($('.feature:not([hidden])').dataset.path === '/projects/aira-camp', 'previous wraps');
+    $('[data-slide="1"]').click();
+    check($('.feature:not([hidden])').dataset.path === '/projects/digistar-club', 'next wraps');
+    for (const [tag, total] of Object.entries({
+      Hardware: 3,
+      Web: 20,
+      Desktop: 2,
+      AI: 6,
+      Creative: 4,
+      Infra: 5,
+      All: 25,
+    })) {
+      $('[data-filter="' + tag + '"]').click();
+      check(all('.archive a:not([hidden])').length === total, 'filter ' + tag);
+    }
+    await go('/about');
+    $('[data-skill="1"]').click();
+    check($('.skills p').innerText.includes('ESP32'), 'skill detail');
+    await go('/links');
+    check(
+      !!$('.social-lists a[data-path="/ngl"]') && !!$('.social-lists a[data-path="/"]'),
+      'public portfolio and mailbox stay in-world'
+    );
+    check(all('.social-lists .profile-symbol svg').length === 4, 'four public profile icons');
+    check(all('.social-lists a').length === 7, 'all seven published links');
+    check(!$('#guide-links a[target]'), 'guide stays inside 3D site');
+    await go('/ngl');
+    const anon = $('#ngl-text');
+    anon.value = '     ';
+    anon.dispatchEvent(new Event('input'));
+    check($('#ngl-form .btn').disabled, 'anonymous whitespace rejected');
+    anon.value = 'Visit <b>Echo</b>';
+    anon.dispatchEvent(new Event('input'));
+    $('#ngl-form').requestSubmit();
+    check(
+      $('.ngl-result blockquote')?.textContent === anon.value && !$('.ngl-result b'),
+      'anonymous preview is text'
+    );
+    $('[data-edit]').click();
+    check(!$('#ngl-form').hidden && !!anon.value, 'resume draft');
+    await go('/auth/sign-in');
+    $('#login').click();
+    await settle('/guestbook');
+    $('#note textarea').value = '<i>test</i>';
+    $('#note').requestSubmit();
+    check($('#notes p')?.textContent === '<i>test</i>' && !$('#notes i'), 'escaped note');
+    $('#logout').click();
+    check(!$('#note'), 'sign out');
+    await go('/chat');
+    for (const [choice, word] of [
+      ['no', 'cancelled'],
+      ['yes', 'Confirmed'],
+    ]) {
+      $('#ask input').value = 'meeting';
+      $('#ask').requestSubmit();
+      $('[data-decision="' + choice + '"]').click();
+      check($('#thread').innerText.includes(word), 'confirm ' + choice);
+    }
+    for (const route of ['/contact', '/contact/meeting']) {
+      await go(route);
+      if (route === '/contact/meeting') {
+        $('#call-picker [data-day]:enabled').click();
+        $('#call-picker [data-slot]').click();
+      }
+      const form = $('form');
+      check(!form.checkValidity(), 'required fields');
+      for (const input of form.querySelectorAll('textarea,input')) {
+        input.value =
+          input.type === 'tel'
+            ? '+12025550162'
+            : input.type === 'email'
+              ? 'test@example.invalid'
+              : 'Test';
+      }
+      form.requestSubmit();
+      check(!!form.querySelector('output').value, 'form preview');
+    }
+    await go('/playground/sensor');
+    const slide = $('.demo input');
+    slide.value = 76;
+    slide.dispatchEvent(new Event('input'));
+    check($('.demo output').value === '76%', 'sensor update');
+    if ($('#menu').getClientRects().length) {
+      $('#menu').click();
+      check($('#nav').classList.contains('open'), 'mobile menu');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      check(document.activeElement === $('#menu'), 'menu escape focus');
+    }
+    await go('/');
+    $('#expand').click();
+    $('#mute').click();
+    check($('audio').muted, 'mute');
+    $('#mute').click();
+    $('#expand').click();
+    check($('audio').paused, 'playback requires activation');
+    check(
+      !performance
+        .getEntriesByType('resource')
+        .some((r) => r.name.includes('/api/') && !r.name.endsWith('/api/session')),
+      'snapshot mode checks session only'
+    );
+  } catch (error) {
+    failed.push(error.message);
+  } finally {
+    if (!still) $('#still').click();
+  }
+  return { width: innerWidth, height: innerHeight, routes: routes.length, assertions, failed };
+}

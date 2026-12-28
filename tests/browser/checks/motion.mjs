@@ -1,0 +1,44 @@
+export default async function motion() {
+  const hero = document.querySelector('#world');
+  const canvas = hero.querySelector('canvas');
+  if (document.hidden || !hero.classList.contains('live') || hero.inert)
+    throw new Error('Load the studio with WebGL enabled');
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const frames = () => Number(canvas.dataset.frames);
+  // Startup and landing have finite animation windows. Let both finish
+  // before sampling idle frames, with a bound for a stuck animation loop.
+  async function idleFrames() {
+    const end = performance.now() + 7500;
+    do {
+      const before = frames();
+      await wait(200);
+      if (frames() === before) break;
+    } while (performance.now() < end);
+    const start = frames();
+    await wait(500);
+    return frames() - start;
+  }
+  const result = {
+    viewport: [innerWidth, innerHeight],
+    buffer: [canvas.width, canvas.height],
+    quality: canvas.dataset.quality,
+    reduced: document.documentElement.classList.contains('still'),
+  };
+  result.studioIdleFrames = await idleFrames();
+  const start = performance.now();
+  const first = frames();
+  hero.querySelector('.enter').click();
+  document.querySelector('#begin').click();
+  while (
+    canvas.dataset.area !== 'Work' ||
+    hero.classList.contains('flying') ||
+    hero.classList.contains('autowalk')
+  ) {
+    if (performance.now() - start > 22000) throw new Error('Work roof not reached');
+    await new Promise(requestAnimationFrame);
+  }
+  result.tripMs = Math.round(performance.now() - start);
+  result.tripFrames = frames() - first;
+  result.roofIdleFrames = await idleFrames();
+  return result;
+}

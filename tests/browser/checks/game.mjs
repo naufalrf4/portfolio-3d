@@ -1,0 +1,124 @@
+export default async function game() {
+  const $ = (s) => document.querySelector(s);
+  const $$ = (s) => [...document.querySelectorAll(s)];
+  const canvas = $('#world canvas');
+  const tick = () => new Promise(requestAnimationFrame);
+  const failed = [];
+  const result = { width: innerWidth, height: innerHeight, assertions: 0, failed };
+  const check = (v, label) => {
+    result.assertions++;
+    if (!v) failed.push(label);
+  };
+  const visible = (e) => e && e.getClientRects().length;
+  const click = (s) => $(s).click();
+  const key = (code) =>
+    canvas.dispatchEvent(
+      new KeyboardEvent('keydown', { bubbles: true, cancelable: true, key: code, code })
+    );
+  const label = (e) =>
+    e.getAttribute('aria-label') || e.innerText.trim().slice(0, 28) || e.className;
+  function inspect(e, scroll = false) {
+    if (!visible(e)) return;
+    if (scroll) e.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    const b = e.getBoundingClientRect(),
+      x = b.left + b.width * 0.5,
+      y = b.top + b.height * 0.5;
+    check(
+      b.left >= -1 && b.right <= innerWidth + 1 && y > 0 && y < innerHeight,
+      label(e) + ' clipped'
+    );
+    check(e.contains(document.elementFromPoint(x, y)), label(e) + ' obscured');
+  }
+  try {
+    const still = $('#still').getAttribute('aria-pressed') === 'true';
+    if (!still) click('#still');
+    click('.how-to');
+    check(!$('#controls').hidden, 'guide opens');
+    $$('#controls button')
+      .filter(visible)
+      .forEach((b) => inspect(b, true));
+    click('#help-close');
+    click('.enter');
+    check($('#welcome').open && document.activeElement.id === 'begin', 'welcome and focus');
+    check(
+      $('#welcome [data-game-audio]').getAttribute('aria-pressed') === 'false',
+      'sound defaults off'
+    );
+    check($('.earth strong').textContent.startsWith('EARTH-'), 'universe label');
+    $$('#welcome button').forEach((b) => inspect(b, true));
+    click('#begin');
+    await tick();
+    await tick();
+    check(canvas.dataset.area === 'Work', 'work after play');
+    check($('#world.roaming') && !$('#world.inspecting'), 'third person');
+    $$('.travel button,.online,.radio button,.chat,#stick').forEach((b) => inspect(b));
+    check($('.screen-controls small').textContent.startsWith('01'), 'first project');
+    click('[data-command=later]');
+    check($('.screen-controls small').textContent.startsWith('02'), 'second project');
+    key('BracketLeft');
+    check($('.screen-controls small').textContent.startsWith('01'), 'keyboard previous');
+    key('KeyM');
+    await tick();
+    check(!$('#map').hidden, 'map shortcut');
+    check(document.activeElement.matches('[data-mode=walk]'), 'map focuses current mode');
+    key('KeyE');
+    await tick();
+    check($('#panel').hidden && !$('#map').hidden, 'no station input through map');
+    key('KeyM');
+    check($('#map').hidden && document.activeElement.matches('.map-toggle'), 'M restores focus');
+    key('KeyM');
+    check($$('.destinations button').length === 13, '13 stops');
+    check($$('.route-lines line').length === 14, '14 skywalks');
+    for (const el of $$('#map button')) inspect(el, true);
+    click('[data-mode=ride]');
+    const names = [
+      'Studio',
+      'Work',
+      'Play',
+      'About',
+      'Contact',
+      'Guestbook',
+      'Services',
+      'Publications',
+      'Assistant',
+      'CV',
+      'Meeting',
+      'Links',
+      'NGL',
+    ];
+    for (let i = 0; i < names.length; i++) {
+      if ($('#map').hidden) click('.map-toggle');
+      $$('.destinations button')[i].click();
+      await tick();
+      await tick();
+      check(
+        canvas.dataset.area === names[i] && !canvas.dataset.falling.includes('true'),
+        'landed ' + names[i]
+      );
+      check($('.place').textContent === names[i] && $('#map').hidden, 'location ' + names[i]);
+      check($$('.destinations button[aria-pressed=true]').length === 1, 'active pin ' + names[i]);
+      inspect($('[data-command=visit]'));
+      inspect($('.travel-actions [data-command=fly]'));
+      inspect($('.map-toggle'));
+    }
+    key('KeyR');
+    await tick();
+    check(canvas.dataset.power === '0', 'scanner skill');
+    key('KeyV');
+    await tick();
+    check(canvas.dataset.wave === 'true', 'greeting');
+    key('KeyG');
+    check($('#guide').open, 'open directory');
+    await tick();
+    check($$('#guide-links a').length === 14, 'full navigation');
+    click('#guide-close');
+    check(!$('#guide').open, 'close directory');
+    key('Home');
+    await tick();
+    check(!$('#world.roaming'), 'selector reset');
+    if (!still) click('#still');
+  } catch (e) {
+    failed.push(e.message);
+  }
+  return result;
+}

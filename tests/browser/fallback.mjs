@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict';
+import { launch, localContext, origin, checkSession } from './browser.mjs';
+import hero from './checks/hero.mjs';
+
+const browser = await launch();
+const issues = [],
+  results = [];
+
+// The static reader still exposes real destinations, with neither a running
+// engine nor a form that could submit before its checks attach.
+async function staticReader(width, height) {
+  const context = await localContext(browser, width, height, issues, { javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    async function checkStatic(path) {
+      const controls = await page
+        .locator('form:visible, button:visible')
+        .evaluateAll((items) => items.map((el) => el.id || el.className || el.tagName));
+      if (controls.length)
+        issues.push(
+          'Inactive controls without JavaScript at ' +
+            width +
+            ' ' +
+            path +
+            ': ' +
+            controls.join(', ')
+        );
+      if (path !== '/') {
+        const overlap = await page.locator('.reader').evaluate((reader) => {
+          const menu = document.querySelector('.basic-nav').getBoundingClientRect();
+          const panel = reader.getBoundingClientRect();
+          return Math.min(panel.bottom, menu.bottom) - Math.max(panel.top, menu.top);
+        });
+        if (overlap > 1)
+          issues.push(
+            'Static navigation covers ' + Math.round(overlap) + 'px at ' + width + ' ' + path
+          );
+      }
+    }
+    const interactive = [];
+    page.on('request', (request) => {
+      if (['script', 'media', 'xhr', 'fetch'].includes(request.resourceType())) {
+        interactive.push(new URL(request.url()).pathname);
+      }
+    });
+    await page.goto(origin + '/');
+    await checkStatic('/');
+    const links = page.locator('.basic-nav a');
+    assert.deepEqual(await links.evaluateAll((items) => items.map((a) => a.getAttribute('href'))), [
+      '/',
+      '/projects',
+      '/playground',
+      '/about',
+      '/contact',
+      '/overview',
+    ]);
+    for (const path of ['/projects', '/about', '/contact']) {
+      await page.locator('.basic-nav a[href="' + path + '"]').click();
+      await page.locator('#panel[data-route="' + path + '"] #content h1').waitFor();
+      await page.waitForLoadState('load');
+      const layout = await page.locator('.reader').evaluate(async (el) => {
+        await document.fonts.ready;
+        return [el.scrollWidth, el.clientWidth];
+      });
+      assert(layout[0] <= layout[1] + 1, path + ' at ' + width + ': reader ' + layout.join('/'));
+      await checkStatic(path);
+      if (path === '/projects') {
+        const project = page.locator('.archive a').first();
+        const href = await project.getAttribute('href');
+        assert.match(href, /^\/projects\/[a-z0-9-]+$/);
+        await project.click();
+        await page.locator('#panel[data-route="' + href + '"] #content h1').waitFor();
+      }
+    }
+    assert.deepEqual(interactive, []);
+    results.push({ mode: 'no-js', width, projectLinks: true, formsHidden: true });
+  } finally {
+    await context.close();
+  }
+}
+
+try {
+  await checkSession(browser);
+  await staticReader(1440, 900);
+  await staticReader(390, 844);
+  for (const mode of ['no-webgl', 'save-data']) {
+    const context = await localContext(browser, 390, 844, issues, { reducedMotion: 'reduce' });
+    try {
+      const page = await context.newPage();
+      await page.addInitScript((mode) => {
+        if (mode === 'no-webgl') {
+          const get = HTMLCanvasElement.prototype.getContext;
+          HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+            return /^webgl|experimental-webgl/.test(kind) ? null : get.call(this, kind, ...args);
+          };
+        } else
+          Object.defineProperty(navigator, 'connection', {
+            value: { saveData: true },
+            configurable: true,
+          });
+      }, mode);
+      await page.goto(origin + '/');
+      await page.locator('.roles button').first().waitFor();
+      if (mode === 'no-webgl') await page.locator('.fallback-profile').waitFor();
+      else await page.locator('.enable-3d').waitFor();
+      const checks = await page.evaluate(hero, 'fallback');
+      assert.deepEqual(checks.failed, []);
+      assert(
+        await page
+          .locator('audio')
+          .first()
+          .evaluate((el) => el.paused && !el.autoplay)
+      );
+      await page.locator('.roles button').nth(2).tap();
+      assert.equal(await page.locator('.identity p').textContent(), 'Hardware Engineer');
+      assert.equal(await page.locator('.callsign strong').textContent(), 'Fuse');
+      await page.locator('.role-work').tap();
+      await page.locator('.reader:visible').waitFor();
+      assert.equal(await page.locator('.archive a:not([hidden])').count(), 3);
+      await page.locator('.archive a:not([hidden])').first().tap();
+      await page.locator('.cover img').evaluate((img) => img.decode());
+      await page.locator('.logo').tap();
+      if (mode === 'save-data') {
+        assert.equal(await page.locator('#world.live').count(), 0);
+        await page.locator('.enable-3d').tap();
+        await page.locator('#world.live canvas[data-frames]').waitFor({ timeout: 45000 });
+      } else {
+        await page.locator('.cv').tap();
+        const download = page.waitForEvent('download');
+        await page.locator('#download').tap();
+        const file = await download;
+        assert.match(file.suggestedFilename(), /^Naufal-Rizqullah-Firdaus\.(txt|pdf)$/);
+        await file.delete();
+      }
+      results.push({ mode, fallbackAssertions: checks.assertions });
+    } finally {
+      await context.close();
+    }
+  }
+  assert.deepEqual(issues, []);
+  console.log(JSON.stringify({ ok: true, results }));
+} finally {
+  await browser.close();
+}
