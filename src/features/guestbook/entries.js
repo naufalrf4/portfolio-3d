@@ -72,7 +72,8 @@ export function renderWall(host, items) {
       img.height = 48;
       img.loading = 'lazy';
       img.decoding = 'async';
-      img.crossOrigin = 'anonymous';
+      // Some portraits permit display but not canvas reads. Only the 3D
+      // screen needs CORS to paint the image into a texture.
       img.referrerPolicy = 'no-referrer';
       img.onerror = () => img.remove();
       img.src = item.avatar;

@@ -358,7 +358,7 @@ async function intercept(context, page, worker, env, fail) {
       assert(!request.headers.has('referer') && !request.headers.has('cookie'));
       return new Response(
         '<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48"><path fill="cyan" d="M0 0h48v48H0z"/></svg>',
-        { headers: { 'content-type': 'image/svg+xml', 'access-control-allow-origin': site } }
+        { headers: { 'content-type': 'image/svg+xml' } }
       );
     }
     assert.equal(url.origin, site, 'Unexpected browser origin');
@@ -624,6 +624,12 @@ async function run(context, page) {
   await photo.scrollIntoViewIfNeeded();
   await photo.evaluate((img) => img.decode());
   assert.equal(await photo.getAttribute('src'), avatar);
+  assert.equal(await photo.getAttribute('referrerpolicy'), 'no-referrer');
+  assert.equal(
+    await photo.getAttribute('crossorigin'),
+    null,
+    'Display-only portraits do not require CORS'
+  );
   await contains('#notes time', '25 Dec 2026');
   await at('#note textarea').fill(wallText);
   await click('#note .btn');
