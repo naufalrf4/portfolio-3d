@@ -46,8 +46,8 @@ import GameAudioToggle from './GameAudioToggle.astro';
     <p class="unlock-tip">Press Esc to free the cursor. Open the map with M.</p>
     <div class="ready">
       <GameAudioToggle />
-      <button class="btn" id="begin" data-track="play">
-        Start →
+      <button class="btn" id="begin" data-track="play" disabled aria-live="polite">
+        Loading 3D…
       </button>
     </div>
   </div>

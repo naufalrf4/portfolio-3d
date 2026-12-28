@@ -269,6 +269,11 @@
 .ready {
   margin-top: 20px;
 }
+.ready .btn:disabled {
+  cursor: progress;
+  background: var(--cyan);
+  color: var(--ink);
+}
 .ready .btn {
   font-size: 29px;
   min-height: 49px;

@@ -833,6 +833,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     if (!frames) {
       hero.classList.add('live');
       canvas.tabIndex = 0;
+      ui.ready();
     }
     canvas.dataset.frames = String(++frames);
     syncMode();

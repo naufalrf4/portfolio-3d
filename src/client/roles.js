@@ -74,8 +74,8 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
   }
   const controller = new AbortController();
   const sounds = gameAudio(controller.signal);
-  const showUniverse = welcome(hero, controller.signal, sounds);
-  showUniverse(pilots[0], null);
+  const onboarding = welcome(hero, controller.signal, sounds);
+  onboarding.change(pilots[0], null);
   let lastTransit = false,
     lastPower = false,
     lastImpact = false,
@@ -100,7 +100,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
     $('[data-command=power]').setAttribute('aria-label', 'Use ' + pilot.skill + ' power');
     $('.identity p').textContent = pilot.title;
     $('.callsign strong').textContent = pilot.name;
-    showUniverse(pilot, !reduced.matches);
+    onboarding.change(pilot, !reduced.matches);
     const work = $('.role-work');
     work.dataset.path = '/projects' + (i ? '?focus=' + pilot.category : '');
     work.href = (location.protocol === 'file:' ? '#' : '') + work.dataset.path;
@@ -319,6 +319,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
   const walk = document.querySelector('#explore-room');
   walk.hidden = true;
   const offline = () => {
+    onboarding.offline();
     presence?.dispose();
     $('.online').hidden = true;
     document.querySelector('#network-status').textContent = playerNames.offline;
@@ -329,6 +330,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
       const { createWorld } = await import('../game/world.js');
       if (controller.signal.aborted) return;
       stage = createWorld(hero, controller.signal, reduced, {
+        ready: onboarding.ready,
         update,
         notify: notification,
         next: () => cycle(1),

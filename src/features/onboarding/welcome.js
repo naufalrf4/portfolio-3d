@@ -41,7 +41,7 @@ export function welcome(hero, signal, sound) {
     event.stopPropagation();
     dialog.showModal();
     dialog.scrollTop = 0;
-    begin.focus({ preventScroll: true });
+    if (!begin.disabled) begin.focus({ preventScroll: true });
   });
   on(begin, 'click', () => {
     introduced = true;
@@ -58,5 +58,18 @@ export function welcome(hero, signal, sound) {
     },
     { once: true }
   );
-  return change;
+  return {
+    change,
+    ready() {
+      begin.disabled = false;
+      begin.textContent = 'Start →';
+    },
+    offline() {
+      hero.classList.add('offline');
+      if (dialog.open) {
+        dialog.close();
+        hero.querySelector('.role-work').focus({ preventScroll: true });
+      }
+    },
+  };
 }

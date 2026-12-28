@@ -243,8 +243,10 @@ main {
   font-size: 14px;
   text-shadow: 1px 2px #000;
 }
-.live .fallback-profile,
-.hero:not(.live) :is(.enter, .scene-tools, .hints, [data-command='quality']),
+.hero:not(.offline) .fallback-profile,
+.offline .enter,
+.actions:has(.enable-3d:not([hidden])) .enter,
+.hero:not(.live) :is(.scene-tools, .hints, [data-command='quality']),
 .travel,
 .touch,
 .desk-hud,

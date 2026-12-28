@@ -93,9 +93,23 @@ try {
       await promise;
       await route.continue();
     });
-    await load(page);
+    const loading = Promise.withResolvers();
+    await page.route('**/_astro/world.*.js', async (route) => {
+      await loading.promise;
+      await route.continue();
+    });
+    const home = load(page);
+    await page.locator('.enter').click();
+    assert.equal(await page.locator('#begin').isDisabled(), true);
+    await page.locator('.cancel-start').click();
     await page.locator('.next').click();
     assert.equal(await page.locator('.callsign strong').textContent(), 'Byte');
+    await page.locator('.enter').click();
+    assert.equal(await page.locator('#welcome .pilot-tag').textContent(), 'Byte');
+    loading.resolve();
+    await home;
+    assert.equal(await page.locator('#begin').isEnabled(), true);
+    await page.locator('.cancel-start').click();
     resolve();
     await page.waitForLoadState('networkidle');
     await page.locator('#world.live').waitFor();
