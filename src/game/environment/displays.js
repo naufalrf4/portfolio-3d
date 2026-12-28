@@ -33,7 +33,7 @@ const decks = {
       path: '/contact/meeting',
     },
   ],
-  5: [{ title: 'Leave a note', sub: 'Your message goes on this wall.' }],
+  5: [{ title: 'Visitor wall', sub: 'See who stopped by the studio.' }],
   6: [
     {
       title: 'Product engineering',
@@ -73,12 +73,12 @@ const action = [
   'Try experiment',
   'View profile',
   'Contact',
-  'Write a note',
+  'Open guestbook',
   'View work',
   'Read more',
   'Start a chat',
   'View CV',
-  'Pick a time',
+  'Check dates',
   'Browse links',
   'Open NGL',
 ];
@@ -518,14 +518,19 @@ export function createDisplays({ compact, invalidate, controls }) {
     if (canRotate) schedule();
     else stop();
     if (!area) return;
+    front.position.y = 3.16;
     const depth = view.position.distanceTo(front.position);
-    const playerScale = Math.min(1, Math.max(0.26, Math.min(view.aspect * 0.125, 0.153) * depth));
+    const base = T.MathUtils.clamp(Math.min(view.aspect * 0.125, 0.153) * depth, 0.26, 1);
+    // Grow the portrait screen upwards, keeping the emitter and the touch controls clear.
+    const playerScale =
+      view.aspect < 0.97 ? T.MathUtils.clamp(view.aspect * 0.182 * depth, base, 1) : base;
+    const lift = (playerScale - base) * surface.parameters.height * 0.5 * (1 - reader);
     // As the reader opens, compose the entire projection alongside its pilot.
     const readerScale = Math.min(0.64, Math.max(0.34, view.aspect * depth * 0.035));
     const scale = T.MathUtils.lerp(playerScale, readerScale, reader);
     front.scale.setScalar(scale);
-    front.position.y = 3.16;
-    fan.position.y = -1.56 / scale;
+    front.position.y += lift;
+    fan.position.y = (-1.56 - lift) / scale;
 
     fan.scale.y = 1 / scale;
     age += dt;
@@ -538,7 +543,7 @@ export function createDisplays({ compact, invalidate, controls }) {
     display.rotation.y = -0.047 + idle * 0.033;
     fan.material.uniforms.t.value = time;
     led.rotation.z = time * 1.2;
-    led.position.y = (-2.7 + 0.074 * idle) / scale;
+    led.position.y = (-2.7 - lift + 0.074 * idle) / scale;
     strip.scale.x = 0.61;
     strip.position.set(-0.97, reduced ? 0 : 1.13 * Math.sin(time * 1.65), 0.13);
     const x = 1.84 + force * (area % 2 ? 0.65 : -0.4);

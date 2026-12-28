@@ -39,6 +39,16 @@ export default async function motion() {
   }
   result.tripMs = Math.round(performance.now() - start);
   result.tripFrames = frames() - first;
+  const cycle = hero.querySelector('.auto-slide');
+  if (cycle.hidden !== result.reduced) throw new Error('Unexpected slideshow control visibility');
+  if (!result.reduced) {
+    const style = getComputedStyle(cycle);
+    if (style.color === style.backgroundColor) throw new Error('Invisible hologram pause icon');
+    cycle.click();
+    if (cycle.getAttribute('aria-pressed') !== 'false') throw new Error('Slideshow did not pause');
+    cycle.click();
+    if (cycle.getAttribute('aria-pressed') !== 'true') throw new Error('Slideshow did not resume');
+  }
   result.roofIdleFrames = await idleFrames();
   return result;
 }

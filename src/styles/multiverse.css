@@ -873,6 +873,10 @@
   min-width: 44px;
   min-height: 44px;
 }
+.screen-controls .auto-slide[aria-pressed='true'] {
+  background: var(--cyan);
+  color: var(--ink);
+}
 .travel-actions button {
   display: flex;
   align-items: center;
