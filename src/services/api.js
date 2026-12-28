@@ -133,6 +133,19 @@ export async function read(path, signal) {
     throw failure(404);
   if (signal?.aborted) throw abort();
   if (!(await waitFor(session(), signal)).reads) throw failure(503);
+  if (path.startsWith('/projects/')) {
+    // Use the verified initial response once. Every return visit checks publication again.
+    const bootstrap = globalThis.document?.getElementById?.('initial-project');
+    if (bootstrap) {
+      bootstrap.remove();
+      try {
+        const project = JSON.parse(bootstrap.textContent);
+        if ('/projects/' + project.slug === path) return project;
+      } catch {
+        /* Recover from an incomplete document through the API. */
+      }
+    }
+  }
   return request(path, undefined, signal);
 }
 export async function send(path, payload, signal) {

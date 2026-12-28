@@ -1,0 +1,19 @@
+name = "naufalrf-3d"
+compatibility_date = "2026-10-30"
+pages_build_output_dir = "./dist"
+
+[vars]
+BUN_VERSION = "1.4.5"
+NODE_VERSION = "22.23.4"
+PUBLIC_SITE_URL = "https://3d.naufalrf.net"
+ADMIN_API_URL = "https://admin.naufalrf.net"
+PUBLIC_CURSOR_WS_URL = "wss://admin.naufalrf.net/presence/ws"
+ENABLE_WRITES = "true"
+
+[env.preview.vars]
+BUN_VERSION = "1.4.5"
+NODE_VERSION = "22.23.4"
+PUBLIC_SITE_URL = "https://3d.naufalrf.net"
+ADMIN_API_URL = "https://admin.naufalrf.net"
+PUBLIC_CURSOR_WS_URL = ""
+ENABLE_WRITES = "false"

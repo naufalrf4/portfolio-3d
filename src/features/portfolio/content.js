@@ -47,7 +47,7 @@ const savedWork = work.map(([slug, title, type, description, tech], i) => ({
   featured: i < 3,
 }));
 
-export function portfolio(updateFeed, localNotes = []) {
+export function portfolio(updateFeed, localNotes = [], onProject) {
   const memo = new Map();
   const unpublished = new Set();
   let published = [];
@@ -135,6 +135,7 @@ export function portfolio(updateFeed, localNotes = []) {
         memo.delete('/projects');
         currentProjects();
         projectUnavailable(main, { missing: true });
+        onProject?.('/404');
       } else if (!unpublished.has(path) && !savedWork.some((entry) => entry.path === path)) {
         projectUnavailable(main, { retry });
       }
@@ -147,6 +148,7 @@ export function portfolio(updateFeed, localNotes = []) {
       return;
     }
     if (unpublished.delete(path)) memo.delete('/projects');
+    onProject?.(path, entry);
     showProject(main, data, entry);
   }
   async function loadWall(main, path, signal) {

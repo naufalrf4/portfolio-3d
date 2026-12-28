@@ -144,19 +144,33 @@ for (const [slug, label, , description] of work) {
   });
 }
 
-export function metadata(path) {
-  const entry = catalog.get(path) || catalog.get('/404');
+export function metadata(path, project) {
+  const detail = project?.path === path && path.startsWith('/projects/');
+  const entry = detail
+    ? {
+        path,
+        label: project.title,
+        description: project.description || project.sub,
+        poster: '/assets/views/work.webp',
+        indexable: true,
+      }
+    : catalog.get(path) || catalog.get('/404');
   if (!entry) throw new Error('Missing 404 metadata');
   const title = path === '/' ? 'nauatdev — ' + owner : entry.label + ' — nauatdev';
   const image =
     path.startsWith('/projects/') && catalog.has(path)
       ? '/assets/work/' + path.split('/')[2] + '.webp'
       : entry.poster;
-  return { ...entry, title, image: site + image, canonical: site + entry.path };
+  return {
+    ...entry,
+    title,
+    image: detail && !catalog.has(path) && project.remote ? project.remote : site + image,
+    canonical: site + entry.path,
+  };
 }
 
-export function structuredData(path) {
-  const data = metadata(path);
+export function structuredData(path, project) {
+  const data = metadata(path, project);
   const author = {
     '@type': 'Person',
     name: owner,
