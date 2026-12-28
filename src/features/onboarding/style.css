@@ -1,0 +1,376 @@
+/* Keep the universe tag clear of the face and selection controls. */
+.earth {
+  position: absolute;
+  right: 4%;
+  top: clamp(98px, 15%, 176px);
+  z-index: 3;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  transform-origin: right center;
+  isolation: isolate;
+  padding: 9px 18px 10px 12px;
+  pointer-events: none;
+  font: 700 11px/1.2 monospace;
+  color: var(--paper);
+  text-transform: uppercase;
+}
+.earth::before,
+.earth::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #0b0a1cea;
+  transform: skew(-8deg);
+  border-bottom: 3px solid var(--red);
+  border-right: 2px solid var(--cyan);
+}
+.earth::after {
+  inset: -4px 0 auto auto;
+  width: 42%;
+  height: 7px;
+  border: 0;
+  background: repeating-linear-gradient(115deg, var(--cyan) 0 4px, transparent 4px 7px);
+}
+.earth strong,
+.earth small {
+  display: block;
+}
+.earth strong {
+  font: clamp(24px, 2.4vw, 43px)/1 Cover;
+  letter-spacing: 0.025em;
+  text-shadow: 2px 1px var(--red);
+}
+.earth small {
+  font: inherit;
+  color: var(--cyan);
+  letter-spacing: 0.08em;
+  margin-top: 4px;
+}
+.earth svg {
+  width: 38px;
+  stroke-width: 1.55;
+  color: var(--cyan);
+}
+.earth.show svg {
+  animation: spin-earth 0.77s cubic-bezier(0.2, 0.75, 0.36, 1);
+}
+@keyframes spin-earth {
+  from {
+    transform: rotate(-130deg) scale(0.8);
+  }
+  to {
+    transform: rotate(0) scale(1);
+  }
+}
+.roaming .earth {
+  left: 50%;
+  right: auto;
+  top: 26%;
+  translate: -50% 0;
+  transform-origin: center;
+}
+.roaming .earth:not(.show),
+.mapping .earth,
+.reading .earth,
+.inspecting .earth {
+  display: none;
+}
+.hero:not(.live) .earth {
+  display: none;
+}
+@media (max-width: 1130px) {
+  .earth {
+    right: 3%;
+    padding: 9px 11px;
+    gap: 5px;
+  }
+  .earth svg {
+    width: 28px;
+  }
+}
+@media (max-width: 930px), (max-aspect-ratio: 97/100) {
+  .earth {
+    right: 4%;
+    top: 84px;
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .earth strong {
+    font-size: 25px;
+  }
+  .earth small {
+    font-size: 10px;
+    letter-spacing: 0.035em;
+  }
+  .earth svg {
+    display: none;
+  }
+  .earth.show svg {
+    display: none;
+  }
+}
+@media (max-width: 530px) {
+  .earth {
+    top: 72px;
+  }
+  .earth strong {
+    font-size: 22px;
+  }
+  .earth small {
+    font-size: 9px;
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  .earth {
+    top: auto;
+    bottom: 25%;
+    right: 3%;
+    padding: 5px 9px;
+  }
+  .earth strong {
+    font-size: 19px;
+  }
+  .earth small {
+    font-size: 9px;
+  }
+  .roaming .earth {
+    top: 25%;
+    bottom: auto;
+  }
+}
+#welcome {
+  margin: auto;
+  padding: 0;
+  max-width: min(525px, 92vw);
+  max-height: 92dvh;
+  color: var(--paper);
+  background: #100e21;
+  border: 2px solid var(--paper);
+  box-shadow:
+    6px 6px var(--red),
+    -3px -3px var(--cyan);
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+#welcome[open] {
+  animation: arrive 0.24s ease-out;
+}
+@keyframes arrive {
+  from {
+    opacity: 0.3;
+    transform: translateY(12px) rotate(-2deg);
+  }
+}
+#welcome::backdrop {
+  background: #060416ba;
+}
+.boarding {
+  padding: 0 clamp(17px, 4vw, 30px) clamp(17px, 3vw, 28px);
+  background: radial-gradient(#9884cd13 1px, transparent 1.4px) 0 0/6px 6px;
+}
+.arrival,
+.player-pass,
+.ready,
+[data-game-audio] {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.arrival,
+.ready,
+.player-pass small,
+[data-game-audio] {
+  font: 700 13px/1.25 monospace;
+  text-transform: uppercase;
+}
+.arrival,
+.ready {
+  justify-content: space-between;
+}
+.arrival {
+  margin-bottom: 20px;
+  border-bottom: 1px solid #ffffff45;
+  color: var(--cyan);
+  letter-spacing: 0.06em;
+}
+.cancel-start {
+  font: 32px/1 monospace;
+  min-width: 46px;
+  min-height: 48px;
+  padding: 0;
+  margin-right: -9px;
+  color: var(--paper);
+}
+.player-pass i {
+  display: block;
+  flex: none;
+  width: 80px;
+  aspect-ratio: 0.88;
+  background: var(--red) url(/assets/pilots.webp) var(--face) center / 600% auto no-repeat;
+  border: 2px solid var(--paper);
+  box-shadow: -3px 4px var(--cyan);
+  transform: skew(-4deg);
+}
+.player-pass small {
+  display: block;
+  color: var(--cyan);
+  margin-bottom: 4px;
+}
+.player-pass h2 {
+  font: clamp(42px, 8vw, 64px)/0.92 Cover;
+  text-transform: uppercase;
+  margin: 0;
+  text-shadow: 3px 3px var(--red);
+}
+.boarding p {
+  font-size: 17px;
+  line-height: 1.45;
+  margin: 20px 0;
+}
+.tutorial {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 0;
+  margin: 0;
+}
+.tutorial li {
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 7px;
+  padding: 15px 3px;
+  background: #211e34;
+  border-top: 2px solid var(--red);
+  text-align: center;
+}
+.tutorial svg,
+[data-game-audio] svg {
+  width: 28px;
+  height: 28px;
+  color: var(--cyan);
+}
+.tutorial b {
+  font: 22px/1 Cover;
+  text-transform: uppercase;
+}
+.tutorial small {
+  font: 700 11px/1.35 monospace;
+}
+.boarding p.unlock-tip {
+  font: 13px/1.4 monospace;
+  color: #cdc7df;
+  margin: 12px 0;
+}
+.ready {
+  margin-top: 20px;
+}
+.ready .btn {
+  font-size: 29px;
+  min-height: 49px;
+  margin: 0;
+  padding: 8px 24px;
+}
+[data-game-audio] {
+  gap: 9px;
+  font-size: 12px;
+  border: 1px solid #f8f5ff56;
+  min-height: 46px;
+  padding: 7px 11px;
+}
+[data-game-audio] svg {
+  width: 20px;
+}
+[data-game-audio] strong {
+  color: var(--cyan);
+  padding: 5px 7px;
+  background: #332a47;
+}
+[data-game-audio][aria-pressed='true'] strong {
+  background: var(--cyan);
+  color: var(--ink);
+}
+[data-game-audio]:hover {
+  border-color: var(--cyan);
+}
+@media (pointer: coarse), (max-width: 720px) {
+  .unlock-tip {
+    display: none;
+  }
+}
+@media (max-width: 500px) {
+  .player-pass i {
+    width: 62px;
+  }
+  .tutorial b {
+    font-size: 18px;
+  }
+  .tutorial small {
+    font-size: 10px;
+  }
+  .arrival,
+  .ready {
+    gap: 8px;
+  }
+  .ready .btn {
+    padding-inline: 16px;
+    font-size: 24px;
+  }
+  .ready [data-game-audio] {
+    font-size: 11px;
+    padding: 6px 8px;
+    gap: 6px;
+  }
+  .boarding p {
+    font-size: 16px;
+  }
+}
+@media (max-width: 372px) {
+  .ready {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .ready button {
+    justify-content: center;
+  }
+  .player-pass h2 {
+    font-size: 37px;
+  }
+}
+@media (max-height: 540px) and (orientation: landscape) {
+  .boarding {
+    padding: 0 18px 14px;
+  }
+  .arrival {
+    margin-bottom: 11px;
+  }
+  .player-pass i,
+  .unlock-tip {
+    display: none;
+  }
+  .player-pass h2 {
+    font-size: 35px;
+  }
+  .player-pass small {
+    font-size: 11px;
+  }
+  .boarding p {
+    font-size: 15px;
+    margin: 9px 0;
+  }
+  .tutorial li {
+    padding: 8px 3px;
+    gap: 4px;
+  }
+  .tutorial svg {
+    display: none;
+  }
+  .ready {
+    margin-top: 11px;
+  }
+}
