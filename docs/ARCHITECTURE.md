@@ -19,6 +19,8 @@ The main portfolio and this game have independent hosts, builds and repositories
 
 ## Data map
 
+In development Astro registers `/api/[...path]` as an on-demand endpoint in `src/server/dev.ts`. It forwards the original request to the same Worker with writes off. Static page middleware would strip query parameters before validation. The endpoint is excluded from production builds, where Pages passes the request straight to the Worker.
+
 An API path below is relative to `/api/` on this host and `/api/v1/public/` on Admin, unless marked local.
 
 | Experience | Data | Unavailable or preview state |

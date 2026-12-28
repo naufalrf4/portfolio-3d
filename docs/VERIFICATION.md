@@ -1,6 +1,6 @@
 # Release verification · 29 December 2026 WIB
 
-Application revision [eebdcd2](https://github.com/naufalrf4/portfolio-3d/commit/eebdcd2). The game runs at [3d.naufalrf.net](https://3d.naufalrf.net/). It uses independent Pages configuration, a separate asset bundle and the existing public Admin APIs. The main portfolio keeps its own release.
+Runtime baseline [eebdcd2](https://github.com/naufalrf4/portfolio-3d/commit/eebdcd2). The game runs at [3d.naufalrf.net](https://3d.naufalrf.net/). It uses independent Pages configuration, a separate asset bundle and the existing public Admin APIs. The main portfolio keeps its own release. After the local API routing fix, all 123 built files matched the published 6502e31 release byte for byte.
 
 ## What was exercised
 
@@ -19,7 +19,7 @@ The captures use the offline build with the owner's portfolio snapshot. Guestboo
 
 Follow the [verification commands](../README.md#verify) using Node 22.23.4 and Bun 1.4.5. Browser tests use local Pages with writes, Admin access and the production socket disabled.
 
-- `bun run verify` passed formatting, Astro diagnostics, 142 unit tests, the 47-page production build, three workerd checks and the transfer limits. The same 142 unit tests passed with `node --test tests/unit/*.test.mjs`. The Bun audit reported no known vulnerabilities in the 400 packages checked.
+- `bun run verify` passed formatting, Astro diagnostics, 142 unit tests, the 47-page production build, three workerd checks and the transfer limits. A fourth integration check starts Astro dev on loopback, verifies query validation and confirms writes are disabled. The same 142 unit tests passed with `node --test tests/unit/*.test.mjs`. The Bun audit reported no known vulnerabilities in the 400 packages checked.
 - The scripts in `bun run test:browser` cover reader deep links, keyboard and touch input, movement, multiplayer, GPU loss, WebGL denial, no JavaScript, Save-Data and delayed shell, scene and lighting downloads. The interactive suite recorded 4,888 assertions at 1440 × 900, 1280 × 800, 768 × 1024, 390 × 844, 360 × 800, 844 × 390 and 320 × 640. Separate touch targets opened Ink Knot, Publications and AI Assistant from the same circuit. Audio stayed off until activation. All twelve voice and effect files decoded, and the radio continued across in-app navigation.
 - `bun run test:journeys` passed on desktop and mobile with synthetic Admin, OAuth and Turnstile responses. It also checks analytics, stale confirmations, lost sessions and error recovery. Provider credentials and live writes are outside this test.
 
