@@ -108,6 +108,10 @@ async function inspect(context, path, width) {
     if (interactive.has(path)) await page.locator('.scene.ready canvas').waitFor();
     await page.evaluate(() => document.fonts.ready);
     await page.waitForLoadState('networkidle');
+    assert.ok(
+      await page.locator('#content').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      path + ' reader overflows at ' + width
+    );
     const before = await measure();
     assert.equal(before.engine, 0, path + ' downloaded the city engine');
     assert.deepEqual(before.models, [], path + ' downloaded city media');

@@ -345,6 +345,7 @@ footer small {
   margin-bottom: 5px;
 }
 .skills p {
+  margin-inline: 12px;
   background: var(--purple);
   color: var(--ink);
   padding: 40px;
@@ -357,7 +358,7 @@ footer small {
   float: right;
   transform: rotate(3deg);
   border: 6px solid var(--paper);
-  margin: 0 0 42px 35px;
+  margin: 0 4px 42px 35px;
 }
 article {
   max-width: 700px;
@@ -655,7 +656,7 @@ aside {
   }
   .portrait {
     width: 38%;
-    margin: 0 0 22px 18px;
+    margin: 0 4px 22px 18px;
   }
   article {
     font-size: 18px;
@@ -816,7 +817,7 @@ main:has(#contact) .columns {
   font-size: 16px;
 }
 .cover {
-  margin: 0 0 34px;
+  margin: 0 6px 34px;
   transform: rotate(-1.1deg);
   border: 2px solid var(--paper);
   box-shadow: 6px 6px var(--red);
