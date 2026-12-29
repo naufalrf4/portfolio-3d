@@ -9,6 +9,18 @@ export function interrupted() {
 }
 
 export function onInterruption(host, signal, pause) {
+  // Re-align the whole board when the toolbar moves. Ordinary browser bar
+  // resizes should not stop a run or steal the player's scroll position.
+  const reframe = () => {
+    pause();
+    if (host.dataset.state === 'paused')
+      host.closest('[data-arcade]')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+  };
+  matchMedia('(orientation: landscape)').addEventListener('change', reframe, { signal });
+  const native = document.documentElement.requestFullscreen && document.exitFullscreen;
+  document.addEventListener(native ? 'fullscreenchange' : 'webkitfullscreenchange', reframe, {
+    signal,
+  });
   const check = () => {
     if (interrupted()) pause();
   };

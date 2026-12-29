@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { checkSession, launch, localContext, origin, sizes } from './browser.mjs';
-import arcade from './checks/arcade.mjs';
+import arcade, { checkView } from './checks/arcade.mjs';
 
 async function recoverModule(page) {
   await page.route(
@@ -102,6 +102,45 @@ async function checkInterruptions(page) {
   await activate('[data-quit]');
 }
 
+async function checkRotation(page) {
+  const portrait = page.viewportSize();
+  const root = page.locator('[data-arcade]');
+  const stage = root.locator('.arc-stage');
+  const resume = async () => {
+    await root.locator('.arc-stage[data-state=paused]').waitFor({ timeout: 3000 });
+    await stage.locator('[data-run], [data-grid-resume]').tap();
+    assert.match(await stage.getAttribute('data-state'), /^(playing|watching)$/);
+    await checkView(root);
+  };
+
+  for (const game of ['rush', 'echo', 'circuit']) {
+    await root.locator('[data-pick=' + game + ']').tap();
+    await root.locator('[value=practice]').tap();
+    await root.locator('[data-match]:visible').waitFor();
+    if (game === 'echo') await stage.locator('.arc-pads .lit').waitFor();
+    if (game === 'circuit') await stage.locator('.arc-pads button').first().tap();
+    await page.setViewportSize({ width: portrait.height, height: portrait.width });
+    if (game !== 'rush') await stage.locator('[data-grid-resume]:focus').waitFor({ timeout: 3000 });
+    await resume();
+    // Shorter display, same orientation. Browser chrome must not pause play.
+    await page.setViewportSize({ width: 640, height: 320 });
+    await checkView(root);
+    assert.notEqual(await stage.getAttribute('data-state'), 'paused');
+    await page.setViewportSize(portrait);
+    await resume();
+    if (game === 'circuit') {
+      if (await page.evaluate(() => document.fullscreenEnabled)) {
+        await page.evaluate(() => document.documentElement.requestFullscreen());
+        await resume();
+        await page.evaluate(() => document.exitFullscreen());
+        await resume();
+      }
+      assert.equal(await stage.locator('.grid-call span').innerText(), '11 taps left');
+    }
+    await root.locator('[data-quit]').tap();
+  }
+}
+
 async function scrollLobby(page) {
   const reader = page.locator('#panel .reader');
   const overflow = await reader.evaluate((el) => el.scrollHeight - el.clientHeight);
@@ -153,6 +192,7 @@ try {
       await scrollLobby(page);
       const results = await arcade(page, true);
       await checkInterruptions(page);
+      if (width === 390 || width === 360) await checkRotation(page);
       assert.deepEqual(issues, []);
       console.log(JSON.stringify({ width, height, ...results }));
     } finally {

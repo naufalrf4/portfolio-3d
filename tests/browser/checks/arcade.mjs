@@ -23,7 +23,7 @@ function solution(board) {
 }
 
 // Bounding boxes alone miss controls covered by the sticky reader toolbar.
-async function checkView(game) {
+export async function checkView(game) {
   const clipped = await game.evaluate((root) => {
     const issues = [];
     if (

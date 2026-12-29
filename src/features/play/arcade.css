@@ -519,6 +519,29 @@
     width: 1px;
   }
 }
+@media (min-width: 480px) and (max-height: 340px) {
+  [data-arcade] .arc-stage:has(.rush-track, .arc-pads),
+  .rush-controls {
+    padding-block: 2px;
+  }
+  .rush-goal {
+    gap: 0;
+    padding-block: 2px;
+    font-size: 14px;
+  }
+  .rush-track,
+  .arc-pads {
+    height: 140px;
+  }
+  .arc-pads {
+    width: 140px;
+    gap: 4px;
+  }
+  .arc-pads button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .cartridges button:hover {
     transform: none;

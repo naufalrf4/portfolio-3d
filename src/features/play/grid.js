@@ -96,6 +96,7 @@ export function mountGrid(host, turn, signal, cue, submit) {
   }
   function pause() {
     if (!ready && host.dataset.state !== 'watching') return;
+    const padFocused = tray.contains(document.activeElement);
     replayOnResume = host.dataset.state === 'watching';
     clearTimeout(timer);
     ready = false;
@@ -105,6 +106,7 @@ export function mountGrid(host, turn, signal, cue, submit) {
     status.textContent = 'Paused';
     resume.textContent = replayOnResume ? 'Replay sequence' : 'Resume';
     resume.hidden = false;
+    if (padFocused && document.hasFocus() && !interrupted()) resume.focus({ preventScroll: true });
   }
   resume.addEventListener(
     'click',
