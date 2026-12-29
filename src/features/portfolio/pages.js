@@ -6,7 +6,7 @@ import { snapshot } from './portfolio-snapshot.js';
 import { escape } from './reader-elements.js';
 import { owner } from '../../shared/catalog.js';
 import { serviceExample } from './reader-art.js';
-import { scene } from '../play/scene.js';
+import { cvMarkup } from '../cv/viewer.js';
 import { projectPath } from './project-reader.js';
 import { socialPage } from '../social/reader.js';
 import { asset } from '../../shared/assets.js';
@@ -27,12 +27,6 @@ export const skills = [
     'Creative coding',
     'Here I’m exploring how geometry, print textures and light respond to a pointer.',
   ],
-];
-const experiments = [
-  ['knot', 'Ink knot', 'Three.js · Drag to rotate'],
-  ['report', 'From notes to drafts', 'AI · Interaction study'],
-  ['sensor', 'Signal bench', 'Hardware & IoT · Simulation'],
-  ['dots', 'Print screen', 'Creative coding · Halftone'],
 ];
 export const link = (path, name, style = 'btn') =>
   `<a class="${style}" href="${path.startsWith('/') ? '#' : ''}${path}">${name} <span aria-hidden="true">↗</span></a>`;
@@ -67,7 +61,6 @@ const story = section(
   `<p>From a hardware engineering internship to product engineering, I’ve worked on both sides of the screen.</p>${link('/about', 'About me', 'plain')}`
 );
 const contact = section('Let’s build something.', link('/contact', 'Get in touch'));
-const article = link('/publications/ink-knot', 'Drawing a knot with triangles', 'plain');
 const email = '<a href="mailto:contact@naufalrf.net">contact@naufalrf.net</a>';
 const social =
   '<a href="https://github.com/naufalrf4">GitHub ↗</a> · <a href="https://linkedin.com/in/naufalrf">LinkedIn ↗</a>';
@@ -88,10 +81,10 @@ function aboutPage() {
         <p data-full-name>${owner}</p>
         <p data-location>${escape(profile.location)}</p>
       </div>
-      <figure><img src="${asset('avatar.webp')}" width="176" height="176" alt="Naufal’s nauatdev avatar"><figcaption>~/nau</figcaption></figure>
+      <figure><div><img src="${asset('portrait.webp')}" width="512" height="512" alt="Naufal Rizqullah Firdaus" data-portrait></div><figcaption>~/nau</figcaption></figure>
     </div>
     <p class="profile-intro" data-intro>${escape(profile.shortBio)}</p>
-    <div class="profile-actions">${link('/cv', 'Open CV PDF')}${link('/contact', 'Get in touch', 'plain')}<span hidden data-availability>Available for work</span></div>
+    <div class="profile-actions">${link('/cv', 'Read my CV')}${link('/contact', 'Get in touch', 'plain')}<span hidden data-availability>Available for work</span></div>
     <details class="profile-story"><summary>How I work</summary>
       <p data-story>${escape(profile.bio)}</p>
       <p>I start with the person holding the device. What do they need to see, change or trust?</p>
@@ -157,11 +150,7 @@ export function page(path, config = {}) {
     case '/achievements':
       return achievementsPage();
     case '/playground':
-      return (
-        arcadeMarkup() +
-        section('Experiments', list(experiments, 'playground')) +
-        section('Publications', article + link('/publications', 'Archive', 'plain'))
-      );
+      return arcadeMarkup();
     case '/about':
       return aboutPage();
     case '/contact':
@@ -183,19 +172,7 @@ export function page(path, config = {}) {
         '.</p></noscript>'
       );
     case '/publications':
-      return (
-        title('Writing / Technical notes', 'Publications.') +
-        article +
-        '<p>Creative coding · Field notes</p>' +
-        elsewhere
-      );
-    case '/publications/ink-knot':
-      return (
-        title('Creative coding', 'Drawing a knot with triangles.') +
-        '<article><p>Follow a loop through space with the tip of a pencil. Now replace that point with a ring. Each time you move forward, connect the new ring to the last one with triangles.</p><h2>Why leave the edges visible?</h2><p>The edges show where the surface turns. In the playground, each ring has eight sides. Flat shading lets you see those eight planes turn as you drag the knot.</p>' +
-        link('/playground/knot', 'Rotate the knot') +
-        '</article>'
-      );
+      return title('Writing / Technical notes', 'Publications.') + elsewhere;
     case '/guestbook':
       return (
         title('Visitor wall', 'Guestbook.') +
@@ -220,25 +197,7 @@ export function page(path, config = {}) {
         '.</p></noscript>'
       );
     case '/cv':
-      return (
-        title('Curriculum vitae', 'CV PDF') +
-        '<p>The PDF needs a live connection. Retry when you’re online.</p><a href="/cv" class="btn">Open PDF ↗</a>'
-      );
+      return cvMarkup();
   }
-  const experiment = experiments.find(([slug]) => path === '/playground/' + slug);
-  if (!experiment) return missing;
-  const [slug, name, type] = experiment;
-  return (
-    title(type, name) +
-    (slug === 'knot'
-      ? scene()
-      : slug === 'report'
-        ? form(
-            'draft',
-            '<label>One thing you worked on<input required maxlength="160"></label>',
-            'Preview template draft'
-          )
-        : `<div class="demo ${slug}"><label>${slug === 'dots' ? 'Dot spacing' : 'Signal strength'}<input type="range" value="50"></label><output>50%</output></div>`) +
-    link('/playground', 'All experiments', 'plain')
-  );
+  return missing;
 }

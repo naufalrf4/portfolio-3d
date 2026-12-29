@@ -21,12 +21,7 @@ export default async function routes() {
     '/links',
     '/ngl',
     '/projects/monevhub',
-    '/playground/knot',
-    '/playground/report',
-    '/playground/sensor',
-    '/playground/dots',
     '/publications',
-    '/publications/ink-knot',
     '/contact/meeting',
     '/guestbook',
     '/chat',
@@ -64,9 +59,11 @@ export default async function routes() {
     const original = $('#world canvas');
     check($('audio').loop && $('audio').preload === 'none', 'radio streams on playback');
     for (const control of all('.logo, #directory, .chat')) {
+      const label = control.cloneNode(true);
+      for (const icon of label.querySelectorAll('[aria-hidden=true]')) icon.remove();
       check(
-        control.getAttribute('aria-label')?.includes(control.textContent.trim()),
-        'spoken name includes ' + control.textContent.trim()
+        control.getAttribute('aria-label')?.includes(label.textContent.trim()),
+        'spoken name includes ' + label.textContent.trim()
       );
     }
     for (const route of routes) {
@@ -122,17 +119,37 @@ export default async function routes() {
         check(!next.open, 'close result');
       }
       if (route === '/playground') {
+        const end = performance.now() + 4500;
+        while (!$('[data-leaders]')?.textContent && performance.now() < end) await wait(20);
         check(
-          $('#arcade-title')?.textContent.trim() === 'Packet Rush' &&
-            $('[data-arcade] canvas') &&
-            !$('.scene'),
-          'Play opens Packet Rush'
+          all('[data-pick] span')
+            .map((el) => el.textContent)
+            .join('|') === 'Packet Rush|Echo Grid|Circuit Flip' &&
+            !$('#content canvas') &&
+            $('#arc-name')?.required &&
+            $('[value=ranked]').hidden &&
+            /offline practice/i.test($('[data-leaders]').textContent),
+          'Play opens the offline arcade lobby'
         );
+        for (const id of ['echo', 'circuit', 'rush']) {
+          const pick = $('[data-pick="' + id + '"]');
+          const previous = $('.arc-instructions').textContent;
+          pick.click();
+          check(
+            pick.getAttribute('aria-pressed') === 'true' &&
+              all('[data-pick][aria-pressed=true]').length === 1 &&
+              $('.arc-instructions').textContent !== previous,
+            'choose ' + id
+          );
+        }
       }
       if (route === '/cv') {
         check(
-          !$('#download') && /PDF needs a live connection/i.test($('#content').textContent),
-          'offline PDF notice'
+          $('#cv-reader #cv-page') &&
+            $('#cv-view').hidden &&
+            /preview is offline/i.test($('#cv-status').textContent) &&
+            !$('#cv-reader :is(a,iframe,embed,object), [download]'),
+          'embedded CV viewer gives an offline notice with no download'
         );
       }
       check($('#world').inert === !home, 'inactive world');
@@ -207,6 +224,15 @@ export default async function routes() {
       check(all('.archive a:not([hidden])').length === total, 'filter ' + tag);
     }
     await go('/about');
+    check(
+      $('[data-portrait]')?.alt === 'Naufal Rizqullah Firdaus' &&
+        $('.profile-actions [data-path="/cv"]'),
+      'profile image and CV remain together'
+    );
+    check(
+      all('#journey .profile-track').length === 4 && $('[data-history="Work"] .profile-mark img'),
+      'illustrated work timeline'
+    );
     $('[data-skill="1"]').click();
     check($('.skills p').innerText.includes('ESP32'), 'skill detail');
     await go('/links');
@@ -216,17 +242,13 @@ export default async function routes() {
     );
     check(all('.social-lists .profile-symbol svg').length === 4, 'four public profile icons');
     check(all('.social-lists a').length === 7, 'all seven published links');
-    check(!$('#guide-links a[target]:not([href="/cv"])'), 'only the CV leaves the current tab');
+    check(!$('#guide-links a[target]'), 'all guide links stay in the current tab');
     check(
       $('#guide-links a[href="/cv"]') &&
         all('a[href="/cv"]').every(
-          (link) =>
-            link.target === '_blank' &&
-            link.relList.contains('noopener') &&
-            link.relList.contains('noreferrer') &&
-            !link.hasAttribute('data-path')
+          (link) => link.dataset.path === '/cv' && !link.target && !link.hasAttribute('download')
         ),
-      'native PDF anchors are isolated from the opener'
+      'CV links target the internal viewer'
     );
     await go('/ngl');
     const anon = $('#ngl-text');
@@ -293,11 +315,23 @@ export default async function routes() {
       form.requestSubmit();
       check(!!form.querySelector('output').value, 'form preview');
     }
-    await go('/playground/sensor');
-    const slide = $('.demo input');
-    slide.value = 76;
-    slide.dispatchEvent(new Event('input'));
-    check($('.demo output').value === '76%', 'sensor update');
+    await go('/playground');
+    $('[data-pick=circuit]').click();
+    $('#arc-name').value = 'Test Pilot';
+    $('[value=practice]').click();
+    const bits = () => all('.arc-pads button').map((el) => el.getAttribute('aria-pressed'));
+    const previous = bits();
+    $('.arc-pads button').click();
+    check(
+      previous.length === 9 &&
+        bits().every((bit, i) => (bit !== previous[i]) === [0, 1, 3].includes(i)),
+      'Circuit corner switches only its neighbors'
+    );
+    $('[data-quit]').click();
+    check(
+      !$('.arc-pads') && document.activeElement === $('#arc-name'),
+      'quit restores arcade keyboard focus'
+    );
     if ($('#menu').getClientRects().length) {
       $('#menu').click();
       check($('#nav').classList.contains('open'), 'mobile menu');

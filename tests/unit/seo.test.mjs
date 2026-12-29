@@ -46,7 +46,7 @@ test('robots permits public crawlers and points them to the same canonical sitem
   assert.ok(text.endsWith('Sitemap: ' + site + '/sitemap.xml\n'));
 });
 
-test('llms contains the owner, project and experiment directory, and no interactive secrets', async () => {
+test('llms contains the owner and portfolio directory without interactive secrets', async () => {
   const text = await documentText(llms, 'text/plain');
   assert.ok(text.startsWith('# ' + owner));
   assert.match(text, /Accept: text\/markdown/);
@@ -55,14 +55,14 @@ test('llms contains the owner, project and experiment directory, and no interact
   assert.ok(!text.includes('mailto:'));
 });
 
-test('RSS has stable canonical GUIDs for the local article and five reviewed HTTPS publications', async () => {
+test('RSS has stable canonical GUIDs for the published HTTPS records only', async () => {
   const xml = await documentText(rss, 'application/rss+xml');
   assert.match(xml, /<rss version="2.0" xmlns:atom="http:\/\/www.w3.org\/2005\/Atom">/);
   assert.ok(
     xml.includes('<atom:link href="' + site + '/rss.xml" rel="self" type="application/rss+xml"')
   );
   const items = values(xml, /<item>([\s\S]*?)<\/item>/g);
-  assert.equal(items.length, 6);
+  assert.equal(items.length, snapshot.blogs.blogs.length);
   const urls = items.map((item) => {
     const [url] = values(item, /<link>([^<]+)<\/link>/g);
     assert.match(url, /^https:\/\//);
@@ -71,7 +71,6 @@ test('RSS has stable canonical GUIDs for the local article and five reviewed HTT
     return url;
   });
   assert.deepEqual(urls, [
-    site + '/publications/ink-knot',
     ...snapshot.blogs.blogs.map((item) => item.url.replace(/^http:/, 'https:')),
   ]);
   assert.equal(new Set(urls).size, items.length);

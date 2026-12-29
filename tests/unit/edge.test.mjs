@@ -147,7 +147,8 @@ check(
         assert.equal(response.headers.get(h), null);
       assert.match(response.headers.get('cache-control'), /no-store/);
       const sent = mock.calls.at(-1);
-      assert.equal(sent.url, base + route);
+      const query = ['blogs', 'achievements'].includes(route) ? '?limit=50' : '';
+      assert.equal(sent.url, base + route + query);
       assert.equal(sent.method, 'GET');
       assert.equal(sent.redirect, 'manual');
       assert.equal(sent.headers.get('x-forwarded-for'), '192.0.2.10');
@@ -696,13 +697,22 @@ check('Pages routes isolate build files and preserve HTML 404 status', async (mo
     '/about/',
     '/guestbook',
     '/contact/meeting',
-    '/playground/knot',
+    '/playground',
     '/ngl',
     '/links',
   ]) {
     const response = await call(path, { vars });
     assert.equal(response.status, 200, path);
     assert.equal(response.headers.get('Referrer-Policy'), 'no-referrer');
+  }
+  for (const legacy of ['knot', 'report', 'sensor', 'dots', 'ink-knot']) {
+    const target = legacy === 'ink-knot' ? '/publications' : '/playground';
+    const response = await call(target + '/' + legacy, { vars });
+    assert.equal(response.status, 302);
+    assert.equal(
+      new URL(response.headers.get('location'), 'https://3d.naufalrf.net').pathname,
+      target
+    );
   }
   for (const path of ['/404', '/missing', '/auth/fake', '/playground/unknown']) {
     const response = await call(path, { vars });

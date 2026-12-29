@@ -10,6 +10,7 @@ import {
   weekday,
   weekOffset,
   timeRange,
+  slotLabel,
   samples,
 } from './calendar.js';
 
@@ -121,10 +122,10 @@ export function setupBooking(root, signal, config) {
     calendar.replaceChildren(range, grid);
   }
 
-  function chooseDay(key) {
+  function chooseDay(key, focus = true) {
     if (busy || signal.aborted || !model.slots.has(key)) return;
     day = key;
-    stage(2);
+    stage(2, focus);
     status.textContent = dateLabel(day);
     times.replaceChildren();
     for (const option of model.slots.get(day)) {
@@ -244,5 +245,17 @@ export function setupBooking(root, signal, config) {
     }
     if (stale) load('That time is taken. Choose another date. Your details have been kept.', true);
   };
-  load();
+  // Reconcile a projected time with a fresh response. Let the visitor confirm
+  // it in the picker, including when the old slot was withdrawn.
+  function focusTime(label) {
+    if (step !== 1 || busy || signal.aborted || !model) return;
+    for (const [key, slots] of model.slots) {
+      const index = slots.findIndex((item) => slotLabel(item) === label);
+      if (index < 0) continue;
+      chooseDay(key, false);
+      times.children[index]?.focus();
+      return;
+    }
+  }
+  return load().then(() => focusTime);
 }

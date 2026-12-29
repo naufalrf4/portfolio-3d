@@ -140,7 +140,21 @@ function refreshHistory(host, rows) {
   for (const item of existing.slice(rows.length)) item.remove();
 }
 
+export function portrait(about) {
+  const url = publicImage(about?.avatarUrl, 'about');
+  return url && url !== snapshot.about.avatarUrl ? url : asset('portrait.webp');
+}
+
 export function updateProfile(main, about) {
+  const photo = main.querySelector('[data-portrait]');
+  const source = portrait(about);
+  if (photo && photo.getAttribute('src') !== source) {
+    photo.onerror = () => {
+      photo.onerror = null;
+      photo.src = asset('portrait.webp');
+    };
+    photo.src = source;
+  }
   for (const [key, selector] of [
     ['fullName', '[data-full-name]'],
     ['location', '[data-location]'],

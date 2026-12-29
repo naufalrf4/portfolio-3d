@@ -6,6 +6,7 @@
 @import '../features/portfolio/profile.css';
 @import '../features/portfolio/achievements.css';
 @import '../features/play/arcade.css';
+@import '../features/cv/viewer.css';
 @import '../features/onboarding/tour.css';
 @import '../features/guestbook/wall.css';
 @import '../features/social/social.css';

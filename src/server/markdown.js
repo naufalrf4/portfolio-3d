@@ -1,24 +1,7 @@
 import { catalog, metadata, owner, site } from '../shared/catalog.js';
 import { work } from '../features/portfolio/projects.js';
 import { snapshot } from '../features/portfolio/portfolio-snapshot.js';
-import { publications } from '../features/portfolio/editorial.js';
-
-// Feed and Markdown both present the local field notes and the reviewed
-// publication links. Nothing in this module reads a session or requests data.
-export const publishedArticles = [
-  ...[...catalog.values()]
-    .filter((entry) => entry.indexable && entry.path.startsWith('/publications/'))
-    .map((entry) => ({
-      title: entry.label,
-      url: site + entry.path,
-      description: entry.description,
-    })),
-  ...publications(snapshot.blogs.blogs).map(({ title, url, source }) => ({
-    title,
-    url: url.split(/[?#]/, 1)[0],
-    description: source,
-  })),
-];
+import { savedArticles } from '../features/portfolio/editorial.js';
 
 // Ignore quoted media parameters before splitting. Only an explicit Markdown
 // range selects it. A wildcard still sets the quality of an unspecified HTML
@@ -60,7 +43,7 @@ function awards() {
     )
   );
 }
-function content({ path }) {
+function content({ path }, articles) {
   switch (path) {
     case '/':
     case '/overview':
@@ -109,23 +92,11 @@ function content({ path }) {
     case '/publications':
       return [
         bulletList(
-          publishedArticles.map(
-            (article) => `[${article.title}](${article.url}) · ${article.description}`
-          )
+          articles.map((article) => `[${article.title}](${article.url}) · ${article.source}`)
         ),
       ];
-    case '/publications/ink-knot':
-      return [
-        'Follow a loop through space with the tip of a pencil. Now replace that point with a ring. Each time you move forward, connect the new ring to the last one with triangles.',
-        '## Why leave the edges visible?',
-        'The edges show where the surface turns. In the playground, each ring has eight sides. Flat shading lets you see those eight planes turn as you drag the knot.',
-        related(['/playground/knot', '/publications']),
-      ];
     case '/playground':
-      return [
-        related([...catalog.keys()].filter((path) => path.startsWith('/playground/'))),
-        related(['/publications']),
-      ];
+      return [related(['/projects', '/publications'])];
     case '/contact':
       return [related(['/contact/meeting', '/links', '/guestbook'])];
     case '/contact/meeting':
@@ -142,13 +113,12 @@ function content({ path }) {
         const record = work.find(([slug]) => '/projects/' + slug === path);
         return [record?.[2], record?.[4], related(['/projects'])];
       }
-      if (path.startsWith('/playground/')) return [related(['/playground', '/publications'])];
       return [];
   }
 }
 
 /** The Worker keeps HTML as the default and adds Vary: Accept to that response. */
-export function markdownResponse(request, path, project) {
+export function markdownResponse(request, path, project, articles = savedArticles) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return null;
   if (typeof path !== 'string') return null;
   const entry = project
@@ -162,7 +132,7 @@ export function markdownResponse(request, path, project) {
       : [
           '# ' + (entry.path === '/' ? owner + ' (nauatdev)' : entry.label),
           entry.description,
-          ...(project ? [project.sub, related(['/projects'])] : content(entry)),
+          ...(project ? [project.sub, related(['/projects'])] : content(entry, articles)),
           `[Read on nauatdev](${canonical})`,
         ]
           .filter(Boolean)

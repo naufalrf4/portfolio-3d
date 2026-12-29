@@ -1,67 +1,35 @@
-import { isSuccessEnvelope } from '../../packages/http/src/index.ts';
-import { error, upstream } from './proxy.js';
+import { error, json, upstream } from './proxy.js';
 
-// Admin grants a short-lived GET for a private R2 object. Only the bytes cross
-// the Pages boundary, even for a PDF reader's subsequent range requests.
-function resumeObject(value) {
-  if (typeof value !== 'string' || value.length > 8192 || !URL.canParse(value)) return;
-  const url = new URL(value);
-  if (url.protocol !== 'https:' || url.port || url.username || url.password || url.hash) return;
-  if (!/^[a-z0-9-]{3,63}\.[a-f0-9]{32}\.r2\.cloudflarestorage\.com$/.test(url.hostname)) return;
-  if (!/^\/resumes\/[^/]+\.pdf$/i.test(url.pathname) || /%(2f|5c|00|2e)/i.test(url.pathname))
-    return;
-  if (!url.searchParams.get('X-Amz-Signature')) return;
-  return url.href;
-}
-
-export async function cv(request, admin) {
-  const unavailable = () => error(503, 'The CV is unavailable. Please try again later.');
-  const { payload, status } = await upstream(request, admin, 'about', '/cv');
-  const link =
-    status === 200 && isSuccessEnvelope(payload) && resumeObject(payload.data?.resumeUrl);
-  if (!link) return unavailable();
-  const range = request.headers.get('range');
-  const head = request.method === 'HEAD';
-  const response = await fetch(link, {
-    redirect: 'manual',
-    headers:
-      !head && range && /^bytes=(?:\d{1,12}-\d{0,12}|-\d{1,12})$/.test(range)
-        ? { Range: range }
-        : {},
-    signal: AbortSignal.timeout(15000),
-  });
-  if (response.status === 416) {
-    await response.body?.cancel();
-    const result = error(416, 'Range not satisfiable.');
-    const size = response.headers.get('content-range');
-    if (/^bytes \*\/\d+$/.test(size)) result.headers.set('Content-Range', size);
-    return result;
-  }
+// Only a rendered page may leave this boundary. Never proxy a PDF, a signed
+// link, or a client-supplied storage key, even for a direct /cv visit.
+export async function cvPage(request, url, admin) {
+  if (!admin) return error(503, 'The CV preview needs a connection.');
+  if (!/^\?page=(?:[1-9]|1[0-2])$/.test(url.search)) return error(400, 'Invalid page.');
+  if (request.headers.get('sec-fetch-mode') === 'navigate') return error(403, 'Use the CV reader.');
+  const page = Number(url.searchParams.get('page'));
+  const { status, payload } = await upstream(request, admin, 'cv?page=' + page, '/cv');
+  const data = payload?.data;
   if (
-    ![200, 206].includes(response.status) ||
-    !/^application\/pdf(?:;|$)/i.test(response.headers.get('content-type') || '')
-  ) {
-    await response.body?.cancel();
-    return unavailable();
-  }
-  const headers = new Headers();
-  const size = response.headers.get('content-length');
-  const bytes = response.headers.get('content-range');
-  if (/^\d{1,12}$/.test(size)) headers.set('Content-Length', size);
-  if (response.status === 206) {
-    if (!/^bytes \d{1,12}-\d{1,12}\/\d{1,12}$/.test(bytes)) {
-      await response.body?.cancel();
-      return unavailable();
-    }
-    headers.set('Content-Range', bytes);
-  }
-  headers.set('Accept-Ranges', 'bytes');
-  headers.set('Content-Type', 'application/pdf');
-  headers.set('Content-Disposition', 'inline; filename="Naufal-Rizqullah-Firdaus.pdf"');
-  headers.set('Cache-Control', 'private, no-store, no-transform');
-  headers.set('Referrer-Policy', 'no-referrer');
-  headers.set('X-Content-Type-Options', 'nosniff');
-  headers.set('X-Robots-Tag', 'noindex');
-  if (head) await response.body?.cancel();
-  return new Response(head ? null : response.body, { status: response.status, headers });
+    status !== 200 ||
+    payload?.success !== true ||
+    !data ||
+    data.page !== page ||
+    !Number.isInteger(data.total) ||
+    data.total < page ||
+    data.total > 12 ||
+    typeof data.text !== 'string' ||
+    data.text.length > 20000 ||
+    /\.r2\.cloudflarestorage\.com|x-(?:amz|goog)-signature=/i.test(data.text) ||
+    typeof data.image !== 'string' ||
+    data.image.length < 64 ||
+    data.image.length > 3000000 ||
+    data.image.length % 4 ||
+    !data.image.startsWith('iVBORw0KGgo') ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(data.image)
+  )
+    return error(status === 404 ? 404 : 503, 'The CV preview is unavailable.');
+  const response = json({ page, total: data.total, text: data.text, image: data.image });
+  response.headers.set('X-Robots-Tag', 'noindex');
+  response.headers.set('Cross-Origin-Resource-Policy', 'same-origin');
+  return response;
 }

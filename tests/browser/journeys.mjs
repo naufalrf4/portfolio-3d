@@ -7,6 +7,7 @@ import { join, extname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launch, profile } from './browser.mjs';
 import { checkPages } from './checks/pages.mjs';
+import { boardFor, evaluateTurn } from '../../packages/contracts/src/arcade.ts';
 import { guestbookAuth } from './checks/guestbook-auth.mjs';
 
 const site = 'https://3d.naufalrf.net';
@@ -72,6 +73,8 @@ const entries = [
     user: { name: 'QA Visitor', image: avatar },
   },
 ];
+const arcadeToken = 'session_' + crypto.randomUUID().replaceAll('-', '') + '123';
+let arcade, previousMoves;
 const proofs = new Map();
 const count = (name) => (counters[name] = (counters[name] || 0) + 1);
 const auth = guestbookAuth({ site, admin, count, privateValues });
@@ -139,15 +142,20 @@ async function fakeAdmin(input, init) {
   const n = count(req.method + ' ' + path);
   if (req.method === 'GET') {
     switch (path) {
+      case 'games/rush':
+      case 'games/echo':
+        return ok({ leaders: [] });
+      case 'games/circuit':
+        return ok({ leaders: arcade?.done ? [{ alias: 'Test Pilot', score: arcade.score }] : [] });
       case 'about':
         return ok({
           socialLinks: [{ platform: 'github', url: 'https://github.com/fixture-user' }],
         });
       case 'projects':
         return ok({ projects: [] });
-      case 'blogs':
+      case 'blogs?limit=50':
         return ok({ blogs: [] });
-      case 'achievements':
+      case 'achievements?limit=50':
         return ok({ achievements: [] });
       case 'bookings/available?days=21':
         return ok({ [time.date]: [counters['POST bookings'] ? replacement : time] });
@@ -190,6 +198,7 @@ async function fakeAdmin(input, init) {
     return ok({ success: true });
   }
   const action = {
+    'games/start': 'arcade',
     guestbook: 'guestbook',
     bookings: 'booking',
     contact: 'contact',
@@ -204,6 +213,44 @@ async function fakeAdmin(input, init) {
     proofs.delete(body.turnstileToken);
   }
   switch (path) {
+    case 'games/start':
+      assert.equal(req.headers.get('x-portfolio-source-path'), '/playground');
+      assert.deepEqual(Object.keys(body).sort(), ['alias', 'game', 'turnstileToken']);
+      assert.equal(body.alias, 'Test Pilot');
+      assert.equal(body.game, 'circuit');
+      arcade = {
+        id: crypto.randomUUID(),
+        game: body.game,
+        round: 0,
+        lives: 3,
+        score: 0,
+        streak: 0,
+        board: boardFor('circuit', 0, () => 0),
+        done: false,
+      };
+      return ok({ turn: arcade, token: arcadeToken });
+    case 'games/turn': {
+      assert.deepEqual(Object.keys(body).sort(), ['id', 'moves', 'round', 'token']);
+      assert.equal(body.id, arcade.id);
+      assert.equal(body.token, arcadeToken);
+      if (n === 2) {
+        // Simulate a committed turn whose first response was lost.
+        assert.equal(body.moves, previousMoves);
+        assert.equal(body.round, '0');
+        return ok({ turn: arcade });
+      }
+      assert.equal(Number(body.round), arcade.round);
+      const result = evaluateTurn(arcade, body.moves);
+      assert(result);
+      previousMoves = body.moves;
+      arcade = {
+        ...arcade,
+        ...result,
+        board: result.done ? '' : boardFor('circuit', result.round, () => 0),
+      };
+      if (n === 1) return failure(503);
+      return ok({ turn: arcade });
+    }
     case 'guestbook':
       assert.equal(req.headers.get('x-portfolio-source-path'), '/guestbook');
       assert.deepEqual(Object.keys(body).sort(), ['guestbookToken', 'message', 'turnstileToken']);
@@ -319,8 +366,8 @@ async function intercept(context, page, worker, env, fail) {
     try {
       assert.equal(new URL(frame.url()).origin, site);
       assert.equal(key, siteKey);
-      assert(['booking', 'ngl-message', 'contact', 'guestbook'].includes(action));
-      if (count('challenge ' + action) === 1 && ['contact', 'guestbook'].includes(action))
+      assert(['booking', 'ngl-message', 'contact', 'guestbook', 'arcade'].includes(action));
+      if (count('challenge ' + action) === 1 && ['contact', 'guestbook', 'arcade'].includes(action))
         return null;
       const token = 'proof-' + crypto.randomUUID();
       proofs.set(token, action);
@@ -372,9 +419,16 @@ async function intercept(context, page, worker, env, fail) {
       if (url.pathname === '/api/analytics') clean(data, 'browser analytics payload', sensitive);
     }
     const response = await worker.fetch(request, env, execution);
-    auth.checkResponse(url.pathname, response);
+    if (url.pathname === '/api/games/start' && response.ok) {
+      assert.deepEqual(response.headers.getSetCookie(), [
+        '__Host-nau-arcade=' +
+          arcadeToken +
+          '; Path=/; Max-Age=600; Secure; HttpOnly; SameSite=Lax',
+      ]);
+    } else auth.checkResponse(url.pathname, response);
     if (response.status >= 400) {
       const expected =
+        (url.pathname === '/api/games/turn' && response.status === 503) ||
         (url.pathname === '/api/bookings' && response.status === 409) ||
         (url.pathname === '/api/guestbook' &&
           request.method === 'POST' &&
@@ -388,6 +442,7 @@ async function intercept(context, page, worker, env, fail) {
       assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
       const payload = await response.clone().text();
       auth.assertPrivate(payload);
+      assert(!payload.includes(arcadeToken), 'Browser must not receive a run credential');
       if (
         [
           '/api/session',
@@ -780,9 +835,45 @@ async function run(context, page) {
   assert.equal(counters['challenge contact'], 2);
   assert.equal(counters['challenge booking'], 2);
   assert.equal(counters['challenge ngl-message'], 1);
-  assert.equal(counters['handled failures'], 5);
+  await visit('/playground');
+  await click('[data-pick=circuit]');
+  await at('#arc-name').fill('Test Pilot');
+  await contains('[data-leaders]', 'No scores');
+  await click('.arc-buttons [value=ranked]');
+  await contains('#arc-status', 'Verification failed');
+  assert(!arcade);
+  await click('.arc-buttons [value=ranked]');
+  await at('.arc-pads').waitFor();
+  const cookie = (await context.cookies(site)).find((c) => c.name === '__Host-nau-arcade');
+  assert(cookie?.httpOnly && cookie.secure && cookie.value === arcadeToken);
+  assert(!(await page.evaluate(() => document.cookie.includes('nau-arcade'))));
+  for (let round = 0; round < 4; round++) {
+    await at('.arc-stage[data-state=playing] .arc-pads').waitFor();
+    for (let pad = 1; pad <= round + 2; pad++)
+      await click('.arc-pads button:nth-child(' + pad + ')');
+    if (round === 0) {
+      await contains('.arc-result button', 'Retry');
+      await click('.arc-result button');
+    }
+    await contains('.arc-result button', round === 3 ? 'Back to arcade' : 'Next round');
+    await click('.arc-result button');
+  }
+  await contains('[data-leaders] li', 'Test Pilot');
+  assert.equal(await at('[data-leaders] b').innerText(), '3,300');
+  assert.equal(counters['challenge arcade'], 2);
+  assert.equal(counters['POST games/start'], 1);
+  assert.equal(counters['POST games/turn'], 5);
+  assert.equal(counters['handled failures'], 6);
   assert.equal(proofs.size, 0, 'Unconsumed Turnstile proof');
-  for (const path of ['/contact', '/contact/meeting', '/chat', '/links', '/ngl', '/guestbook'])
+  for (const path of [
+    '/contact',
+    '/contact/meeting',
+    '/chat',
+    '/links',
+    '/ngl',
+    '/playground',
+    '/guestbook',
+  ])
     assert(
       analytics.some((e) => e.page === path && e.eventType === 'pageview'),
       'Missing pageview for ' + path

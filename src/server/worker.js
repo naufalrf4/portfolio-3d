@@ -1,17 +1,18 @@
 import { isAbortError } from '../../packages/http/src/index.ts';
-import { catalog, site } from '../shared/catalog.js';
+import { catalog, site, retiredRoutes } from '../shared/catalog.js';
 import { api } from './api.js';
-import { config, error, pickHeaders, redirect } from './proxy.js';
-import { cv } from './cv.js';
+import { error, pickHeaders, redirect } from './proxy.js';
 import { markdownResponse } from './markdown.js';
 import { projectPath } from '../features/portfolio/project-reader.js';
 import { resolveProject, projectResponse } from './projects.js';
+import { liveArticles, rssResponse, archiveResponse } from './publications.js';
 
 const aliases = new Map([
   ['/index.html', '/'],
   ['/ai-chatbot', '/chat'],
   ['/auth/signin', '/auth/sign-in'],
   ['/blogs', '/publications'],
+  ...retiredRoutes,
 ]);
 
 function securePage(asset, url, path, published = false) {
@@ -61,13 +62,14 @@ async function serve(request, url, env) {
   if (/^\/(?:_worker\.js|edge(?:\/|$)|wrangler\.|package\.json|\.env|.*\.mjs$)/i.test(path))
     return error(404, 'Resource not found.');
   if (aliases.has(path)) return redirect(url.origin + aliases.get(path));
-  if (path === '/cv') {
-    const { admin } = config(url, env);
-    if (admin) return cv(request, admin);
-  }
   const project = projectPath.test(path);
+  const articles =
+    path === '/publications' || path === '/rss.xml'
+      ? await liveArticles(request, url, env)
+      : undefined;
+  if (articles && path === '/rss.xml') return rssResponse(articles, request.method === 'HEAD');
   if (!project) {
-    const text = markdownResponse(request, path);
+    const text = markdownResponse(request, path, undefined, articles);
     if (text) return text;
   }
   const headers = pickHeaders(request, [
@@ -84,6 +86,9 @@ async function serve(request, url, env) {
   const file = (target) =>
     env.ASSETS.fetch(new Request(target, { method: request.method, headers }));
   let asset = await file(url);
+  if (articles && request.method === 'GET' && asset.status === 200) {
+    asset = archiveResponse(asset, articles);
+  }
   const location = asset.headers.get('location');
   if (location && new URL(location, url).origin !== url.origin)
     return error(502, 'Invalid asset redirect.');

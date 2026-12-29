@@ -1,8 +1,8 @@
-import { metadata, structuredData } from '../shared/catalog.js';
+import { metadata, structuredData, retiredRoutes } from '../shared/catalog.js';
 
 export function currentRoute() {
   const { pathname, hash, search } = location;
-  if (hash.startsWith('#/')) return hash.slice(1);
+  if (hash.startsWith('#/')) return retiredRoutes.get(hash.slice(1)) || hash.slice(1);
   if (hash === '#guestbook') return '/guestbook';
   const path = pathname.replace(/\/$/, '') || '/';
   if (path === '/contact' && hash === '#booking') return '/contact/meeting';
@@ -10,7 +10,7 @@ export function currentRoute() {
   if (path === '/ai-chatbot') return '/chat';
   if (path === '/auth/signin') return '/auth/sign-in';
   if (path === '/blogs') return '/publications';
-  return path === '/projects' ? path + search : path;
+  return path === '/projects' ? path + search : retiredRoutes.get(path) || path;
 }
 
 export function bindLinks(root) {
@@ -18,11 +18,6 @@ export function bindLinks(root) {
     const path = link.getAttribute('href').slice(1);
     link.dataset.path = path;
     link.setAttribute('href', path);
-  }
-  for (const link of root.querySelectorAll('a[href="/cv"]')) {
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    delete link.dataset.path;
   }
 }
 

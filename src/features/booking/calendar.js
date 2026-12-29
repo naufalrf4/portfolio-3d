@@ -29,6 +29,8 @@ export const weekOffset = (key) => (noon(key).getUTCDay() + 6) % 7;
 export const startsAt = (slot) => Date.parse(slot.date + 'T' + slot.startTime + ':00+07:00');
 export const timeRange = (slot) =>
   slot.startTime + ' – ' + slot.endTime + (slot.endTime <= slot.startTime ? ' (+1 day)' : '');
+export const slotLabel = (slot) => shortDate(slot.date) + ' · ' + timeRange(slot);
+
 export function availability(raw, now = Date.now()) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw))
     throw new TypeError('Invalid availability');

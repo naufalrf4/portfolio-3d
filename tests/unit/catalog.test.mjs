@@ -89,9 +89,9 @@ test('legacy entries resolve to clean reader paths and telemetry uses only fixed
       ['/blogs', '/publications', '/publications'],
       ['/contact/#booking', '/contact/meeting', '/contact/meeting'],
       ['/#guestbook', '/guestbook', '/guestbook'],
-      ['/#/playground/knot', '/playground/knot', '/playground/[slug]'],
+      ['/#/playground/knot', '/playground', '/playground'],
       ['/projects/monevhub/', '/projects/monevhub', '/projects/[slug]'],
-      ['/publications/ink-knot', '/publications/ink-knot', '/publications/[slug]'],
+      ['/publications/ink-knot', '/publications', '/publications'],
       ['/projects?focus=AI', '/projects?focus=AI', '/projects'],
       ['/contact?ignored=private', '/contact', '/contact'],
     ]) {

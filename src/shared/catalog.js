@@ -1,6 +1,10 @@
 import { work } from '../features/portfolio/projects.js';
 import { scenePoster, studio } from './assets.js';
 
+export const retiredRoutes = new Map([
+  ...['knot', 'dots', 'report', 'sensor'].map((name) => ['/playground/' + name, '/playground']),
+  ['/publications/ink-knot', '/publications'],
+]);
 export const site = 'https://3d.naufalrf.net';
 export const owner = 'Naufal Rizqullah Firdaus';
 
@@ -19,7 +23,7 @@ const mainPages = [
   [
     '/playground',
     'Playground',
-    'Play Packet Rush in the studio computer. Steer between lanes, dodge blockers and collect twelve packets.',
+    'Play Packet Rush, Echo Grid or Circuit Flip on my studio computer. Practice or try for a high score.',
     'circuit',
   ],
   [
@@ -70,11 +74,11 @@ const mainPages = [
     'Ask about my projects, tools or experience. Review any proposed action before it happens.',
     'assistant',
   ],
-  ['/cv', 'CV', 'Open Naufal’s current CV as a PDF.', 'cv'],
+  ['/cv', 'CV', 'Read Naufal’s CV in the portfolio viewer.', 'cv'],
   [
     '/overview',
     'Field notes',
-    'An introduction to my projects, experience and experiments, all in one place.',
+    'An introduction to my projects, experience and interests, all in one place.',
   ],
   ['/links', 'Links', 'Find my profiles, websites and contact links.', 'links'],
   ['/ngl', 'NGL', 'Send Naufal a private, anonymous message.', 'ngl'],
@@ -84,36 +88,6 @@ export const directory = Object.fromEntries(mainPages.map(([path, label]) => [pa
 
 const pages = [
   ...mainPages,
-  [
-    '/playground/knot',
-    'Ink knot',
-    'Drag a three-dimensional knot to see how triangles describe a curve.',
-    'circuit',
-  ],
-  [
-    '/playground/report',
-    'From notes to drafts',
-    'Try turning a short daily note into a structured draft.',
-    'circuit',
-  ],
-  [
-    '/playground/sensor',
-    'Signal bench',
-    'Explore a simulated hardware signal by changing its strength.',
-    'circuit',
-  ],
-  [
-    '/playground/dots',
-    'Print screen',
-    'Change the distance between halftone dots to see how the texture reads.',
-    'circuit',
-  ],
-  [
-    '/publications/ink-knot',
-    'Drawing a knot with triangles',
-    'How rings and triangles describe a curve in three dimensions.',
-    'writing',
-  ],
   [
     '/auth/sign-in',
     'Visitor wall',
@@ -184,7 +158,7 @@ export function structuredData(path, project) {
     alternateName: 'nauatdev',
     url: 'https://naufalrf.net/',
     jobTitle: 'Product Engineer',
-    image: site + '/assets/avatar.webp',
+    image: site + '/assets/portrait.webp',
   };
   return {
     '@context': 'https://schema.org',

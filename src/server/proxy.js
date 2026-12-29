@@ -66,7 +66,7 @@ export function pickHeaders(request, names) {
   return headers;
 }
 export async function upstream(request, admin, path, source, body, zone) {
-  const timeout = path.startsWith('rag/') ? 75000 : body ? 15000 : 5000;
+  const timeout = path.startsWith('rag/') ? 75000 : body || path.startsWith('cv?') ? 15000 : 5000;
   const { signal, cleanup } = createAbortSignal(timeout);
   try {
     const safe = pickHeaders(request, ['user-agent', 'accept-language']);

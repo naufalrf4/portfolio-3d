@@ -19,8 +19,7 @@ const projectTypes = new Map([
 export const projectPath = /^\/projects\/[a-z0-9][a-z0-9_-]{0,159}$/i;
 const imageUrl = (value) => publicImage(value, 'projects');
 
-// The 3D screen can load only registered local assets. The HTML reader can
-// also display a newly published R2 cover without a frontend deployment.
+// Both readers share the same allowlisted CMS covers and bundled alternatives.
 export function projectEntry(project) {
   const slug = string(project?.slug);
   const title = string(project?.title);

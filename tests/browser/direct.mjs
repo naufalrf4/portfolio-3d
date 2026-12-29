@@ -1,7 +1,7 @@
 // Measure actual Chromium transfers. Discover chunks by their public runtime
 // markers, not Vite's release-specific names or import ordering.
 import assert from 'node:assert/strict';
-import { metadata } from '../../src/shared/catalog.js';
+import { metadata, retiredRoutes } from '../../src/shared/catalog.js';
 import { checkSession, launch, localContext, origin } from './browser.mjs';
 
 const routes = [
@@ -13,7 +13,6 @@ const routes = [
   '/contact',
   '/contact/meeting',
   '/publications',
-  '/publications/ink-knot',
   '/services',
   '/links',
   '/ngl',
@@ -22,11 +21,7 @@ const routes = [
   '/auth/error',
   '/chat',
   '/cv',
-  '/playground/report',
-  '/playground/dots',
-  '/playground/sensor',
   '/playground',
-  '/playground/knot',
 ];
 const gameMedia =
   /^\/assets\/(face\.webp|asphalt(?:-normal|-rough)?\.webp|rooftop\.hdr|audio\/.*|.*\.(?:glb|ktx2))$/;
@@ -110,10 +105,27 @@ async function inspect(context, path, width) {
       assert.equal(html[field], meta[field], path + ' ' + field);
     assert.equal(html.structured, meta.canonical, path + ' structured URL');
     await page.locator('#world picture img').evaluate((img) => img.decode());
-    if (path === '/playground/knot') await page.locator('.scene.ready canvas').waitFor();
     if (path === '/playground') {
-      await page.locator('[data-arcade] [data-run]:enabled').waitFor();
-      assert(await page.locator('[data-arcade] canvas').evaluate((el) => !!el.getContext('2d')));
+      const arcade = page.locator('[data-arcade]');
+      await arcade
+        .locator('[data-leaders]')
+        .filter({ hasText: /offline practice/i })
+        .waitFor();
+      assert.deepEqual(
+        await arcade
+          .locator('[data-pick]')
+          .allTextContents()
+          .then((labels) => labels.map((label) => label.trim())),
+        ['Packet Rush', 'Echo Grid', 'Circuit Flip']
+      );
+      assert.equal(await arcade.locator('[data-pick] svg').count(), 3);
+      assert.equal(await arcade.locator('canvas').count(), 0, 'Do not start a game in the lobby');
+      assert(await arcade.locator('[value=practice]').isEnabled());
+      assert(await arcade.locator('[value=ranked]').isHidden());
+    }
+    if (path === '/about') {
+      await page.locator('[data-portrait]').evaluate((img) => img.decode());
+      assert.equal(await page.locator('.profile-actions a[data-path="/cv"]').count(), 1);
     }
     if (path === '/achievements') {
       const photos = page.locator('#award-list .award-photo img');
@@ -121,7 +133,16 @@ async function inspect(context, path, width) {
       await photos.evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
     }
     if (path === '/cv') {
-      assert.match(await page.locator('#content').innerText(), /PDF needs a live connection/i);
+      await page
+        .locator('#cv-reader #cv-status')
+        .filter({ hasText: /preview is offline/i })
+        .waitFor();
+      assert.equal(await page.locator('#cv-reader canvas#cv-page').count(), 1);
+      assert.equal(
+        await page.locator('#cv-reader :is(a,iframe,embed,object), [download]').count(),
+        0
+      );
+      assert(await page.locator('#cv-view').isHidden());
     }
     assert(
       await page.locator('#route-gate').isHidden(),
@@ -142,7 +163,7 @@ async function inspect(context, path, width) {
     const before = await measure();
     assert.equal(before.engine, 0, path + ' downloaded the city engine');
     assert.deepEqual(before.models, [], path + ' downloaded city media');
-    assert.equal(before.three, path === '/playground/knot', path + ' unexpected Three.js transfer');
+    assert.equal(before.three, false, path + ' unexpected Three.js transfer');
     assert.equal(before.radio, false, path + ' loaded audio before activation');
     assert.equal(await page.locator('#world.live').count(), 0, path + ' started a hidden city');
     assert(
@@ -268,6 +289,12 @@ try {
   ]) {
     const ctx = await localContext(browser, width, height, issues, { reducedMotion: 'reduce' });
     try {
+      if (width === 1440)
+        for (const [oldPath, destination] of retiredRoutes) {
+          const response = await ctx.request.get(origin + oldPath, { maxRedirects: 0 });
+          assert(response.status() >= 300 && response.status() < 400, oldPath);
+          assert.equal(new URL(response.headers().location, origin).href, origin + destination);
+        }
       for (const path of routes) results.push(await inspect(ctx, path, width));
     } finally {
       await ctx.close();

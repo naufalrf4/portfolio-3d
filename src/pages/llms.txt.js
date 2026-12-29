@@ -6,18 +6,10 @@ export function GET() {
   const sections = new Map([
     ['Portfolio', []],
     ['Projects', []],
-    ['Experiments', []],
-    ['Field notes', []],
   ]);
   for (const { path, label, description, indexable } of catalog.values()) {
     if (!indexable) continue;
-    const section = path.startsWith('/projects/')
-      ? 'Projects'
-      : path.startsWith('/playground/')
-        ? 'Experiments'
-        : path.startsWith('/publications/')
-          ? 'Field notes'
-          : 'Portfolio';
+    const section = path.startsWith('/projects/') ? 'Projects' : 'Portfolio';
     sections.get(section).push(`- [${label}](${site}${path}) · ${description}`);
   }
   const directory = [...sections]

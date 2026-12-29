@@ -693,6 +693,7 @@
 #world.offline .how-to {
   display: none;
 }
+.roaming:not(.inspecting, .mapping) .print canvas:is(.held, :not(:hover)),
 .roaming:not(.inspecting, .mapping, .free-cursor) .print canvas {
   cursor: none;
 }
@@ -1090,7 +1091,45 @@
 }
 .blog-line small {
   font: 700 11px/1.4 monospace;
-  min-width: 68px;
+  flex: 0 0 clamp(75px, 19%, 118px);
+}
+.blog-line strong {
+  flex: 1;
+  font: inherit;
+  overflow-wrap: anywhere;
+}
+.article-record summary::-webkit-details-marker {
+  display: none;
+}
+.article-record summary::after {
+  content: '+';
+  color: var(--cyan);
+  font: 700 22px monospace;
+}
+.article-record[open] summary::after {
+  content: '−';
+}
+.article-record[open] {
+  padding-bottom: 24px;
+}
+.article-record[open] summary {
+  color: var(--cyan);
+}
+.reader .article-record p {
+  margin: 0 0 16px;
+  font-size: 16px;
+  line-height: 1.55;
+}
+@media (max-width: 530px) {
+  .blog-line {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 7px;
+    padding: 18px 0;
+  }
+  .blog-line small {
+    grid-column: 1/-1;
+  }
 }
 .image-strip {
   display: grid;

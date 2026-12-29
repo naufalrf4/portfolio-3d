@@ -1,0 +1,200 @@
+#panel[data-route='/cv'] .reader {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  min-width: 0;
+}
+#panel[data-route='/cv'] #content {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+#panel[data-route='/cv'] footer {
+  display: none;
+}
+#cv-reader {
+  container-type: inline-size;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100%;
+  font: 700 14px/1.35 monospace;
+}
+.cv-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 0 2cqw;
+  padding: 6px 2.5cqw;
+  border-bottom: 1px solid #574b71;
+  background: #111026;
+}
+#cv-reader h1 {
+  margin: 0;
+  font-size: clamp(24px, 4.6cqw, 44px);
+  letter-spacing: 0;
+  text-shadow: 2px 2px #b62146;
+}
+.cv-pages,
+.cv-size {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+#cv-count {
+  text-align: center;
+  min-width: 5ch;
+}
+#cv-reader button {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 0 8px;
+  color: var(--cyan);
+  touch-action: manipulation;
+}
+#cv-reader button:disabled {
+  color: #827c9a;
+  cursor: default;
+}
+#cv-reader button:enabled:hover,
+#cv-reader [aria-pressed='true'],
+#cv-reader [data-cv='retry'] {
+  color: var(--ink);
+  background: var(--cyan);
+}
+#cv-reader :focus-visible {
+  outline-offset: -3px;
+  outline-color: #ffcb53;
+}
+#cv-reader button svg {
+  width: 21px;
+  height: 21px;
+}
+#cv-reader [data-cv='fit'] {
+  min-width: 54px;
+  color: var(--paper);
+  background: #28213e;
+}
+#cv-reader [data-cv='text'] {
+  justify-self: end;
+  border: 1px solid var(--cyan);
+  white-space: nowrap;
+}
+#cv-view {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-behavior: auto;
+  scrollbar-color: #a799ce #201935;
+  background: #1a162a;
+  padding: clamp(5px, 1.75cqw, 18px);
+  -webkit-touch-callout: none;
+}
+#cv-page {
+  display: block;
+  visibility: visible;
+  touch-action: auto;
+  width: calc(100% * var(--cv-zoom, 1));
+  height: auto;
+  background: #fff;
+  margin-inline: auto;
+  cursor: grab;
+  user-select: none;
+}
+#cv-page:active {
+  cursor: grabbing;
+}
+#cv-text {
+  margin: auto;
+  max-width: 68ch;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    400 calc(1.125rem * var(--cv-zoom, 1))/1.6 system-ui,
+    sans-serif;
+  padding: 2cqw;
+}
+.cv-message {
+  display: grid;
+  justify-items: center;
+  align-content: safe center;
+  text-align: center;
+  padding: 18px;
+  gap: 18px;
+  overflow: auto;
+  font:
+    500 17px/1.5 system-ui,
+    sans-serif;
+}
+.cv-message span {
+  max-width: 36ch;
+}
+.cv-message svg {
+  width: clamp(85px, 16cqw, 144px);
+  height: auto;
+}
+#cv-reader [data-cv='retry'] {
+  padding-inline: 18px;
+  font: 700 15px monospace;
+}
+@container (min-width: 555px) and (max-width: 725px) {
+  .cv-tools {
+    gap: 4px;
+    padding-inline: 1.5cqw;
+    font-size: 12px;
+  }
+  #cv-reader h1 {
+    font-size: clamp(21px, 9cqw - 29px, 34px);
+  }
+  #cv-reader [data-cv='text'] svg {
+    display: none;
+  }
+}
+@container (width < 555px) {
+  .cv-tools {
+    grid-template-columns: 1fr auto;
+    gap: 4px 0;
+    padding-inline: 2cqw;
+    font-size: 13px;
+  }
+  #cv-reader h1 {
+    grid-area: 1 / 1 / 2 / 3;
+    max-width: calc(100% - 120px);
+    font-size: clamp(22px, 7.2cqw, 34px);
+    padding-inline-start: 2cqw;
+  }
+  #cv-reader [data-cv='text'] {
+    grid-area: 1 / 2;
+    margin-inline-end: 1cqw;
+  }
+  .cv-pages {
+    grid-area: 2 / 1;
+    justify-self: start;
+  }
+  .cv-size {
+    grid-area: 2 / 2;
+    justify-self: end;
+  }
+}
+@container (max-width: 354px) {
+  #cv-reader [data-cv='text'] svg {
+    display: none;
+  }
+  .cv-tools {
+    font-size: 12px;
+  }
+}
+@media (min-height: 581px) {
+  #panel[data-route='/cv'] {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+}
+@media print {
+  #panel[data-route='/cv'] #cv-reader {
+    display: none !important;
+  }
+}

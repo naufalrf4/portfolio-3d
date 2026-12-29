@@ -1,3 +1,5 @@
+import { cvPage } from './cv.js';
+import { articleRoute } from './publications.js';
 import { gameForms, prepareGame, gameResponse } from './arcade.js';
 import {
   startGuestbook,
@@ -181,6 +183,7 @@ export async function api(request, url, env) {
     response.headers.set('Allow', 'GET, POST');
     return response;
   }
+  if (route === 'cv' && request.method === 'GET') return cvPage(request, url, settings.admin);
   const availability = route === 'bookings/available';
   if (url.search && !(availability && url.search === '?days=21'))
     return error(400, 'Unexpected query.');
@@ -206,12 +209,15 @@ export async function api(request, url, env) {
     }
     if (readRoutes.has(route) || /^projects\/[a-z0-9][a-z0-9_-]{0,159}$/i.test(route)) {
       if (!admin) return error(503, 'Portfolio data is offline.');
-      const { payload, status } = await upstream(
-        request,
-        admin,
-        route + (availability ? '?days=21' : ''),
-        '/' + route
-      );
+      const target =
+        route === 'blogs'
+          ? articleRoute
+          : route === 'achievements'
+            ? 'achievements?limit=50'
+            : availability
+              ? route + '?days=21'
+              : route;
+      const { payload, status } = await upstream(request, admin, target, '/' + route);
       if (route === 'about') {
         if (
           status !== 200 ||
@@ -224,6 +230,7 @@ export async function api(request, url, env) {
         delete payload.data.resumeUrl;
         if (Array.isArray(payload.data.socialLinks))
           payload.data.socialLinks = publicSocialLinks(payload.data.socialLinks);
+        return json({ success: true, data: payload.data });
       }
       if (route === 'links') return publicLinks(payload, status, json, error);
       if (route === 'guestbook') return publicGuestbook(payload, status, json, error);

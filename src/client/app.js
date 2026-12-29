@@ -4,12 +4,13 @@ import { motionPreference } from './motion.js';
 import { radio } from '../features/audio/radio.js';
 import { mountSocial } from '../features/social/reader.js';
 import { portfolio } from '../features/portfolio/content.js';
+import { focusSelection } from '../features/portfolio/screens.js';
 import { session } from '../services/api.js';
 import { setupLiveForms } from '../features/forms/interactions.js';
 import { filterProjects, slide } from '../features/portfolio/projects.js';
 import { setupHero } from './roles.js';
 import { page, skills } from '../features/portfolio/pages.js';
-import { mount } from '../features/play/scene.js';
+import { mountCv } from '../features/cv/viewer.js';
 import { decorate } from '../features/portfolio/reader-art.js';
 import { mountArcade } from '../features/play/arcade.js';
 import { setupTour } from '../features/onboarding/tour.js';
@@ -117,17 +118,12 @@ $('#explore-room').onclick = () => {
   $('#world canvas').focus({ preventScroll: true });
 };
 bindLinks(document);
-function go(path, resume = false) {
-  if (path === '/cv') {
-    game.clearInput();
-    window.open('/cv', '_blank', 'noopener,noreferrer');
-    return;
-  }
+function go(path, resume = false, selected) {
   if (path !== route() || location.hash.startsWith('#/')) history.pushState({ resume }, '', path);
-  render({ resume });
+  render({ resume, selected });
 }
 let currentPath = '';
-async function render({ resume = false, instant = false } = {}) {
+async function render({ resume = false, instant = false, selected } = {}) {
   life?.abort();
   life = new AbortController();
   const { signal } = life;
@@ -178,11 +174,13 @@ async function render({ resume = false, instant = false } = {}) {
       'The connection was interrupted. Reload this page to reconnect before sending anything.'
     );
   }
+  let contentReady, socialReady, formReady;
   if (!home) {
     decorate(main, path, signal);
-    data.load(main, path, signal);
-    if (!config?.unavailable || path !== '/ngl') mountSocial(main, path, signal, config);
-    setupLiveForms(main, signal, config);
+    contentReady = data.load(main, path, signal);
+    if (!config?.unavailable || path !== '/ngl')
+      socialReady = mountSocial(main, path, signal, config, data.get);
+    formReady = setupLiveForms(main, signal, config);
   }
   const tag = new URLSearchParams(query).get('focus');
   const focusWork =
@@ -216,6 +214,13 @@ async function render({ resume = false, instant = false } = {}) {
   focus.scrollTop = 0;
   if (focusWork) $('.filters').scrollIntoView({ block: 'start' });
   focus.focus({ preventScroll: true });
+  if (selected) {
+    Promise.allSettled([contentReady, socialReady, formReady]).then(([, , form]) => {
+      if (signal.aborted || document.activeElement !== focus || focus.scrollTop) return;
+      if (path === '/contact/meeting') form.value?.(selected.title);
+      else focusSelection(main, path, selected);
+    });
+  }
   if (!reduced.matches && !home && !instant && !same)
     focus.animate(
       [
@@ -225,17 +230,7 @@ async function render({ resume = false, instant = false } = {}) {
       { duration: 300, easing: 'cubic-bezier(.21,.77,.35,1)' }
     );
   if (path === '/playground') mountArcade(main, signal, game, config);
-  if ($('.scene')) {
-    const host = $('.scene');
-    mount(host, signal).catch(() => host.classList.remove('ready'));
-  }
-  const range = $('.demo input');
-  if (range)
-    range.oninput = () => {
-      $('.demo').style.setProperty('--level', range.value + '%');
-      $('.demo').style.setProperty('--size', 2 + range.value / 4 + 'px');
-      $('.demo output').value = range.value + '%';
-    };
+  if (path === '/cv') mountCv(main, signal);
 }
 transit.querySelector('button').onclick = () => game.skip();
 $('.skip').onclick = (e) => {
@@ -283,20 +278,17 @@ main.onclick = (e) => {
   }
 };
 main.onsubmit = (e) => {
-  if (!['draft', 'contact'].includes(e.target.id)) return;
+  if (e.target.id !== 'contact') return;
   e.preventDefault();
   const f = e.target,
     val = f.elements[0].value.trim(),
     out = f.querySelector('output');
-  if (config?.live && f.id !== 'draft') return;
+  if (config?.live) return;
   if (!val) {
     out.value = 'Please enter some text.';
     return;
   }
-  out.value =
-    f.id === 'draft'
-      ? 'Template only · Today I worked on ' + val + '. Next, I’ll check the result.'
-      : 'Message preview complete. Nothing was sent.';
+  out.value = 'Message preview complete. Nothing was sent.';
 };
 render({ instant: true });
 tour.firstVisit();

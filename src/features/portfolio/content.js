@@ -3,7 +3,8 @@ import { guestMessages, renderWall } from '../guestbook/entries.js';
 import { read, session } from '../../services/api.js';
 import { element } from './reader-elements.js';
 import { updateAchievements, awardSlides } from './achievements.js';
-import { showAbout, showPublications, publications } from './editorial.js';
+import { screenRows } from './screens.js';
+import { showAbout, showPublications } from './editorial.js';
 import {
   projectEntry,
   projectPath,
@@ -48,7 +49,7 @@ const demoNotes = [
   {
     author: 'Nau · Demo',
     pilot: 0,
-    title: 'Open About for my timeline. My CV opens as a PDF.',
+    title: 'Open About for my timeline. Read my CV right here.',
   },
 ];
 
@@ -110,22 +111,7 @@ export function portfolio(updateFeed, onProject) {
       updateFeed(2, awardSlides(data.achievements));
     }
     if (area === 3) currentProjects(await get('/projects'));
-    if (area === 7) {
-      const data = (await get('/blogs')) || snapshot.blogs;
-      const rows = publications(data.blogs).map((blog) => ({
-        title: blog.title,
-        sub: blog.source,
-        path: '/publications',
-      }));
-      updateFeed(7, [
-        {
-          title: 'Drawing a knot with triangles',
-          sub: 'Creative coding · Field notes',
-          path: '/publications/ink-knot',
-        },
-        ...rows,
-      ]);
-    }
+    if ([1, 4, 6, 7, 9, 10, 11].includes(area)) updateFeed(area, await screenRows(area, get));
   }
 
   async function loadProject(main, path, signal) {
@@ -205,5 +191,5 @@ export function portfolio(updateFeed, onProject) {
     if (['/about', '/contact'].includes(path)) use('/about', (data) => showAbout(main, path, data));
     await Promise.all(tasks);
   }
-  return { load, feed };
+  return { load, feed, get };
 }

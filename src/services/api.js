@@ -69,7 +69,7 @@ async function request(path, body, signal) {
   if (signal?.aborted) throw abort();
   const controller = new AbortController();
   const cancel = () => controller.abort();
-  const delay = path.startsWith('/rag/') ? 75000 : body ? 15000 : 5000;
+  const delay = path.startsWith('/rag/') ? 75000 : body || path.startsWith('/cv?') ? 18000 : 5000;
   const timer = setTimeout(cancel, delay);
   signal?.addEventListener('abort', cancel, { once: true });
   try {
@@ -133,19 +133,24 @@ export async function session() {
 export async function read(path, signal) {
   if (
     typeof path !== 'string' ||
-    (!reads.has(path) && !/^\/projects\/[a-z0-9][a-z0-9_-]{0,159}$/i.test(path))
+    (!reads.has(path) &&
+      !/^\/cv\?page=(?:[1-9]|1[0-2])$/.test(path) &&
+      !/^\/projects\/[a-z0-9][a-z0-9_-]{0,159}$/i.test(path))
   )
     throw failure(404);
   if (signal?.aborted) throw abort();
   if (!(await waitFor(session(), signal)).reads) throw failure(503);
-  if (path.startsWith('/projects/')) {
+  if (path.startsWith('/projects/') || path === '/blogs') {
     // Use the verified initial response once. Every return visit checks publication again.
-    const bootstrap = globalThis.document?.getElementById?.('initial-project');
+    const bootstrap = globalThis.document?.getElementById?.(
+      path === '/blogs' ? 'initial-blogs' : 'initial-project'
+    );
     if (bootstrap) {
       bootstrap.remove();
       try {
-        const project = JSON.parse(bootstrap.textContent);
-        if ('/projects/' + project.slug === path) return project;
+        const data = JSON.parse(bootstrap.textContent);
+        if (path === '/blogs' ? Array.isArray(data.blogs) : '/projects/' + data.slug === path)
+          return data;
       } catch {
         /* Recover from an incomplete document through the API. */
       }

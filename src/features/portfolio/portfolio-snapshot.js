@@ -1,6 +1,7 @@
 // Public editorial fallback. Exclude visitor identities, private contacts and signed media.
 export const snapshot = {
   about: {
+    avatarUrl: 'https://assets.naufalrf.net/about/1787958739527-1787761341827-pp_new.png',
     shortBio:
       'Product-oriented engineer who builds web applications, IoT hardware, and AI-augmented workflows from prototype to production. Based in Indonesia and open to remote projects.',
     bio: "I'm Naufal, an AI-Augmented Engineer based in Indonesia. I like figuring out how to make things easier, and that keeps pulling me into web development, embedded systems, and AI-augmented workflows. Along the way I've built full-stack web applications, worked hands-on with IoT hardware, and brought AI and agentic coding tools into how I research, prototype, debug, and ship, through internships, hackathons, community work, and a long list of side projects.\n\nToday I work across hardware, cloud, and web engineering, building end-to-end products that combine custom hardware, cloud infrastructure, and modern web interfaces. I also take freelance development work for clients who need something built right, and I mentor student engineers. I'm interested in software engineering, IoT, and AI-driven products worth building.",

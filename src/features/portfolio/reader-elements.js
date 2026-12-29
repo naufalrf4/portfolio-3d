@@ -77,7 +77,7 @@ export function escape(value) {
   return string(value).replace(/[&<>"']/g, (char) => entities[char]);
 }
 
-// Public image assets are unsigned. Signed CV links follow their own policy.
+// Public image assets are unsigned. Resume pages use a dedicated preview endpoint.
 export function publicImage(input, prefix) {
   const url = safeUrl(input);
   if (

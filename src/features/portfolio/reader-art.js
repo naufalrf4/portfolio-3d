@@ -13,7 +13,10 @@ const paths = (d, fill = 'none', stroke = ink, width = 5) =>
   `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
 const dot = (x, y, r, fill = paper, stroke = ink, width = 4) =>
   `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="${width}"/>`;
-const group = (name, body) => `<g class="ra-${name}">${body}</g>`;
+// An isolated SVG on the rooftop has no reader CSS. The alternate
+// illustration stays hidden until the reader toggles its pressed state.
+const group = (name, body) =>
+  `<g class="ra-${name}"${name === 'reply' ? ' opacity="0"' : ''}>${body}</g>`;
 const type = (x, y, size, text, color = ink) =>
   `<text x="${x}" y="${y}" fill="${color}" font-family="monospace" font-size="${size}" font-weight="900" letter-spacing="-1">${text}</text>`;
 const repeat = (n, draw) => Array.from({ length: n }, (_, i) => draw(i)).join('');
@@ -46,7 +49,8 @@ function fieldNotes() {
     paths('M126 140Q139 108 143 137T161 135 185 126', 'none', red, 5);
   const print =
     paths('M141 70H242V183H141Z', paper) +
-    `<image href="${asset('avatar.webp')}" x="149" y="78" width="85" height="85"/>` +
+    '<clipPath id="ra-photo"><rect x="149" y="78" width="85" height="85"/></clipPath>' +
+    `<image href="${asset('portrait.webp')}" clip-path="url(#ra-photo)" x="128" y="52" width="125" height="125"/>` +
     paths('M153 173H181', 'none', ink, 4) +
     paths('M170 61 209 63 211 79 166 77Z', cyan, ink, 3);
   return (
@@ -199,90 +203,20 @@ function atlas() {
   );
 }
 
-// Project an eight-sided tube over a (2,3) torus knot, matching the Play
-// experiment. Painter-sort the triangles without allocating another WebGL context.
-export function knotPreview() {
-  return sheet(knot(28));
-}
-function knot(count = 48) {
-  const round = Math.round,
-    { sin, cos, PI } = Math;
-  const mesh = Array.from({ length: count }, (_, i) => {
-    const u = (4 * PI * i) / count,
-      v = u * 1.5;
-    return Array.from({ length: 8 }, (_, j) => {
-      const a = (j * PI) / 4,
-        r = 1 + 0.5 * cos(v) + 0.26 * cos(a),
-        z = 0.5 * sin(v) + 0.26 * sin(a);
-      return [round(142 + 60 * r * cos(u)), round(106 + 55 * r * sin(u) - 8 * z), z];
-    });
-  });
-  const faces = [];
-  for (let i = 0; i < count; i++)
-    for (let j = 0; j < 8; j++) {
-      const next = (i + 1) % count,
-        m = (j + 1) % 8;
-      const a = mesh[i][j],
-        b = mesh[next][j],
-        c = mesh[next][m],
-        d = mesh[i][m];
-      for (const [p, q, r] of [
-        [a, b, c],
-        [a, c, d],
-      ]) {
-        if ((q[0] - p[0]) * (r[1] - p[1]) < (r[0] - p[0]) * (q[1] - p[1])) continue;
-        const path = `M${p[0]} ${p[1]}L${q[0]} ${q[1]} ${r[0]} ${r[1]}Z`;
-        faces.push([
-          p[2] + q[2] + r[2],
-          paths(path, [cyan, paper, lilac, red, red, red, lilac, cyan][j], ink, 0.88),
-        ]);
-      }
-    }
-  return group(
-    'knot',
-    faces
-      .sort((a, b) => a[0] - b[0])
-      .map(([, path]) => path)
-      .join('')
-  );
-}
-
-// The article describes a single step along the tube. Remove its surface
-// to expose the two octagonal rings and their connecting edges.
-function tube() {
-  const point = (i, far = false) => {
-    const angle = (i * Math.PI) / 4;
-    return [
-      Math.round((far ? 201 : 95) + 45 * Math.cos(angle)),
-      Math.round((far ? 85 : 130) + 64 * Math.sin(angle)),
-    ];
-  };
-  const ring = (far) => {
-    const outline = 'M' + repeat(8, (i) => point(i, far).join(' ') + ' ') + 'Z';
-    return (
-      paths(outline, ink, paper, 4) +
-      repeat(8, (i) => dot(...point(i, far), 6, far ? red : cyan, ink, 3))
-    );
-  };
-  const edges = repeat(8, (i) => paths(`M${point(i)}L${point(i, true)}`, 'none', cyan, 3));
-  const skin = repeat(4, (k) => {
-    const i = k - 3;
-    return (
-      paths(
-        `M${point(i)}L${point(i, true)} ${point(i + 1, true)}Z`,
-        [paper, cyan, lilac, red][k],
-        ink,
-        3
-      ) +
-      paths(
-        `M${point(i)}L${point(i + 1, true)} ${point(i + 1)}Z`,
-        [cyan, lilac, red, '#bf3752'][k],
-        ink,
-        3
-      )
-    );
-  });
-  return ring(true) + edges + group('skin', skin) + ring(false);
+function journal() {
+  const page =
+    paths('M54 52H225V184H54Z', lilac) +
+    paths('M63 33H235L259 58V172H63Z', paper) +
+    paths('M235 33V58H259', cyan) +
+    paths('M77 48H164V60H77Z', red, 'none') +
+    paths('M78 74H242M161 89H237M161 107H216M161 125H237M161 143H201M78 154H141', 'none', ink, 6) +
+    paths('M79 87H142V139H79Z', cyan) +
+    paths('M81 135 94 112 111 124 125 97 139 109', 'none', ink, 5);
+  const pen =
+    paths('M119 155 195 79 213 97 137 173 108 184Z', red) +
+    paths('M120 155 137 173 108 184Z', paper) +
+    paths('M191 82 209 100M125 150 142 167', 'none', ink, 5);
+  return lines + `<g transform="rotate(-7 150 108)">${page}</g>` + group('write', pen);
 }
 
 // The original copy and controls stay in their own DOM nodes. Only the
@@ -295,8 +229,7 @@ const plates = {
   '/auth/error': ['Move the pen', guestbook, 'spread'],
   '/auth/sign-in': ['Move the pen', guestbook, 'spread'],
   '/404': ['Lift the studio pin', atlas, 'spread'],
-  '/publications': ['Show the knot wireframe', knot, 'narrow'],
-  '/publications/ink-knot': ['Reveal the two eight-sided rings', tube, 'article'],
+  '/publications': ['Move the pen across the article', journal, 'narrow'],
   '/contact/meeting': ['Show digital time in Jakarta', timepiece],
   '/contact': ['Lift the ~/nau letter', mail],
   '/guestbook': ['Move the pen', guestbook],
@@ -400,6 +333,12 @@ function servicePlate(index) {
     ${paths('M34 191 100 176M253 51 328 20', 'none', cyan, 3)}
     ${draw(dots)}${spark(67, 167, 0.76)}${spark(313, 139, 0.62)}
   </svg>`;
+}
+
+export function projectionArt(path, index = 0) {
+  if (path === '/services' && serviceExamples[index]) return servicePlate(index);
+  if (!Object.hasOwn(plates, path)) return '';
+  return sheet(plates[path][1]());
 }
 
 // Services retain their local case studies and ink illustrations without a JS runtime.

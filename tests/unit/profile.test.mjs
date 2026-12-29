@@ -84,10 +84,12 @@ test('Profile projections exclude identity data, third-party images and signed r
   );
 });
 
-test('About opens a PDF without duplicating the profile as a text résumé', () => {
-  assert.match(page('/about'), /Open CV PDF/);
+test('About opens the embedded CV viewer without direct PDF links', () => {
+  assert.match(page('/about'), /Read my CV/);
+  assert.match(page('/about'), /portrait\.webp/);
   const cv = page('/cv');
-  assert.match(cv, /href="\/cv"/);
+  assert.match(cv, /id="cv-reader"/);
+  assert.doesNotMatch(cv, /href="\/cv"|\.pdf/i);
   assert.doesNotMatch(
     cv,
     /class="resume"|data-print-cv|id="download"|X-Amz-|cloudflarestorage|class="skills"|<form/

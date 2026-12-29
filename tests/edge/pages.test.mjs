@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { after, test } from 'node:test';
+import { after, beforeEach, test } from 'node:test';
 import { Miniflare } from 'miniflare';
 import { site } from '../../src/shared/catalog.js';
 
@@ -29,6 +29,7 @@ async function assets(request) {
     '/about/': 'about/index.html',
     '/guestbook/': 'guestbook/index.html',
     '/projects/': 'projects/index.html',
+    '/publications/': 'publications/index.html',
     '/projects/monevhub/': 'projects/monevhub/index.html',
     '/404': '404.html',
     '/rss.xml': 'rss.xml',
@@ -77,6 +78,9 @@ const worker = new Miniflare({
   ],
 });
 after(() => worker.dispose());
+beforeEach(() => {
+  calls.length = 0;
+});
 
 const request = (path, options = {}) =>
   worker.dispatchFetch(site + path, { redirect: 'manual', ...options });
@@ -100,7 +104,10 @@ test('the built Pages Worker negotiates the same route as HTML, Markdown and HEA
   const xml = await request('/rss.xml');
   assert.equal(xml.headers.get('content-type'), 'application/rss+xml; charset=utf-8');
   assert.match(await xml.text(), /<rss /);
-  assert.equal(calls.length, 0);
+  assert.deepEqual(
+    calls.map((request) => request.url),
+    [admin + '/api/v1/public/blogs?limit=50']
+  );
 });
 
 test('new CMS slugs work on first visit, without exposing arbitrary markup or fields', async () => {
@@ -176,4 +183,53 @@ test('without a Turnstile key the Worker allows only public guestbook reads', as
   assert.equal(calls.length, before + 1);
   assert.equal(calls.at(-1).url, admin + '/api/v1/public/guestbook');
   assert.equal(calls.at(-1).method, 'GET');
+});
+
+test('live publication links, HTML, Markdown and RSS share a filtered archive that honors withdrawals', async () => {
+  const saved = reply;
+  try {
+    let blogs = [
+      {
+        title: 'New paper & notes',
+        url: 'https://example.org/paper?tracking=value',
+        description: hostile,
+        source: 'Lab',
+        publishedAt: '2026-09-09 07:00:00+07',
+        privateField: 'must-be-excluded',
+      },
+      { title: 'Private', url: 'https://example.org/private', visible: false },
+      { title: 'Duplicate', url: 'https://example.org/paper' },
+      { title: 'Invalid', url: 'javascript:test()' },
+    ];
+    reply = () => Response.json({ success: true, data: { blogs } });
+    const html = await (await request('/publications')).text();
+    assert.equal(calls.at(-1).url, admin + '/api/v1/public/blogs?limit=50');
+    assert.match(html, /New paper &amp; notes/);
+    assert.ok(html.includes('&lt;script&gt;'));
+    assert.equal(
+      JSON.parse(html.match(/id="initial-blogs" type="application\/json">(.*?)<\/script>/s)[1])
+        .blogs.length,
+      1
+    );
+    const md = await (
+      await request('/publications', { headers: { accept: 'text/markdown' } })
+    ).text();
+    assert.ok(md.includes('[New paper & notes](https://example.org/paper)'));
+    const xml = await (await request('/rss.xml')).text();
+    assert.match(xml, /<pubDate>Wed, 09 Sep 2026 00:00:00 GMT<\/pubDate>/);
+    assert.equal(xml.split('<item>').length, 2);
+    for (const text of [html, md, xml]) {
+      assert.doesNotMatch(
+        text,
+        /must-be-excluded|<script>window.untrusted|tracking=value|https:\/\/example.org\/private|javascript:test|Duplicate/
+      );
+    }
+    blogs = [];
+    assert.doesNotMatch(await (await request('/rss.xml')).text(), /<item>/);
+    assert.match(await (await request('/publications')).text(), /No publications yet/);
+    reply = () => new Response(null, { status: 503 });
+    assert.match(await (await request('/rss.xml')).text(), /<item>/);
+  } finally {
+    reply = saved;
+  }
 });

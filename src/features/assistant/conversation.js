@@ -6,7 +6,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validId = (value) => typeof value === 'string' && uuid.test(value);
 const tools = new Set(['create_booking', 'send_message']);
 const localPages =
-  /^\/(?:about|contact(?:\/meeting)?|services|achievements|projects(?:\/[a-z0-9_-]+)?|playground(?:\/[a-z0-9_-]+)?|publications(?:\/ink-knot)?|guestbook|cv|ngl|links|overview)?$/;
+  /^\/(?:about|contact(?:\/meeting)?|services|achievements|projects(?:\/[a-z0-9_-]+)?|playground|publications|guestbook|cv|ngl|links|overview)?$/;
 const safeText = (value, max = 16000) =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
 const array = (value) => (Array.isArray(value) ? value : []);

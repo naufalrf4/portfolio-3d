@@ -20,9 +20,6 @@
 .ra-narrow .ra-title h1 {
   font-size: min(12.7cqw, 110px);
 }
-.ra-article .ra-title h1 {
-  font-size: min(11.2cqw, 100px);
-}
 .ra-spread {
   grid-template-columns: minmax(0, 1fr) 43%;
   margin-block: clamp(30px, 7vh, 85px);
@@ -89,7 +86,7 @@
   color: var(--ink);
   border-color: var(--ink);
 }
-.ra-tool :is(.ra-object, .ra-write, .ra-waves, .ra-knot) {
+.ra-tool :is(.ra-object, .ra-write, .ra-waves) {
   transform-box: fill-box;
   transform-origin: center;
 }
@@ -99,7 +96,7 @@
 .ra-tool[aria-pressed='true'] .ra-reply {
   opacity: 1;
 }
-.ra-tool[aria-pressed='true'] :is(.ra-speak, .ra-scope, .ra-skin, .ra-dial) {
+.ra-tool[aria-pressed='true'] :is(.ra-speak, .ra-scope, .ra-dial) {
   opacity: 0;
 }
 .ra-tool[aria-pressed='true'] .ra-lift {
@@ -110,14 +107,6 @@
 }
 .ra-tool[aria-pressed='true'] .ra-waves {
   transform: scale(1.38, 1.1);
-}
-.ra-tool[aria-pressed='true'] .ra-knot {
-  transform: rotate(-16deg);
-}
-.ra-tool[aria-pressed='true'] .ra-knot path {
-  fill: #151028;
-  stroke: var(--cyan);
-  stroke-width: 1.3;
 }
 .ra-plate + .ra-service {
   margin-top: 22px;
@@ -258,11 +247,11 @@
   html:not(.still) .ra-sample:is(:hover, :focus-visible) .ra-approval {
     transform: rotate(-12deg) scale(1.16);
   }
-  html:not(.still) .ra-tool :is(.ra-object, .ra-lift, .ra-write, .ra-waves, .ra-knot),
+  html:not(.still) .ra-tool :is(.ra-object, .ra-lift, .ra-write, .ra-waves),
   html:not(.still) .ra-thumb {
     transition: transform 0.34s cubic-bezier(0.19, 0.78, 0.31, 1.24);
   }
-  html:not(.still) .ra-tool :is(.ra-speak, .ra-scope, .ra-reply, .ra-skin, .ra-dial) {
+  html:not(.still) .ra-tool :is(.ra-speak, .ra-scope, .ra-reply, .ra-dial) {
     transition: opacity 0.15s ease;
   }
   html:not(.still) .ra-tool:focus-visible .ra-object {
@@ -282,27 +271,6 @@
   }
 }
 
-/* The same torus drawing appears in the article and the WebGL fallback. */
-.scene .fallback {
-  touch-action: pan-y;
-  grid-template-rows: minmax(0, 1fr) auto;
-  font: 700 15px/1.45 monospace;
-  padding: 1rem;
-}
-.scene .fallback svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  max-width: 32rem;
-}
-.scene .fallback small {
-  color: var(--paper);
-  background: var(--ink);
-  padding: 0.45rem 0.75rem;
-}
-.scene .controls button {
-  min-height: 44px;
-}
 .reader .feature.without-photo {
   grid-template-columns: minmax(0, 1fr);
 }

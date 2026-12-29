@@ -2,47 +2,76 @@ import { linkGroups } from '../social/links.js';
 import { mailbox } from '../social/contract.js';
 import { snapshot } from './portfolio-snapshot.js';
 import { updateProfile } from './profile.js';
-import { element, escape, externalLink, list, string, safeUrl } from './reader-elements.js';
+import { escape, externalLink, list, string, safeUrl } from './reader-elements.js';
 
+const publishedDate = new Intl.DateTimeFormat('en-GB', {
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Asia/Jakarta',
+});
 export function publications(rows) {
-  const articles = [];
+  const articles = new Map();
   for (const item of list(rows)) {
+    if (item.visible === false) continue;
     // The public thesis record was published with a legacy HTTP repository URL.
     const target = string(item.url).replace(
       /^http:\/\/repository\.ipb\.ac\.id\/handle\//,
       'https://repository.ipb.ac.id/handle/'
     );
-    const url = safeUrl(target);
+    const link = safeUrl(target);
     const title = string(item.title);
-    if (url && title)
-      articles.push({ title, url: url.href, source: string(item.source) || 'Article' });
+    if (!link || !title) continue;
+    link.search = link.hash = '';
+    const url = link.href;
+    if (articles.has(url)) continue;
+    const date = string(item.publishedAt).slice(0, 10);
+    const publishedAt =
+      /^\d{4}-\d\d-\d\d$/.test(date) && Number.isFinite(Date.parse(date)) ? date : '';
+    articles.set(url, {
+      title,
+      url,
+      source: string(item.source) || 'Article',
+      description: string(item.description),
+      publishedAt,
+    });
   }
-  return articles;
+  return [...articles.values()];
 }
+export const publicationLabel = ({ source, publishedAt }) =>
+  publishedAt ? source + ' · ' + publishedDate.format(new Date(publishedAt)) : source;
 
-// Ship the complete public snapshot for readers without JavaScript. Only the
-// normalized public fields below enter static HTML, never the full API payload.
-const outgoing = 'target="_blank" rel="noopener noreferrer"';
-export const savedPublications = publications(snapshot.blogs.blogs)
-  .map(
-    (item) =>
-      `<a class="blog-line" href="${escape(item.url)}" ${outgoing}><small>${escape(item.source)}</small>${escape(item.title)} ↗</a>`
-  )
-  .join('');
+export const savedArticles = publications(snapshot.blogs.blogs);
+export function publicationList(articles) {
+  return (
+    articles
+      .map((item) => {
+        const title = escape(item.title);
+        const cite = `<small>${escape(publicationLabel(item))}</small>`;
+        const href = `href="${escape(item.url)}" target="_blank" rel="noopener noreferrer"`;
+        return item.description
+          ? `<details class="article-record"><summary class="blog-line">${cite}<strong>${title}</strong></summary><p>${escape(item.description)}</p><a class="plain" ${href}>Read at ${escape(item.source)} ↗</a></details>`
+          : `<a class="blog-line" ${href}>${cite}<strong>${title}</strong> ↗</a>`;
+      })
+      .join('') || '<p>No publications yet.</p>'
+  );
+}
+export const savedPublications = publicationList(savedArticles);
 
 export function showPublications(main, rows) {
   const host = main.querySelector('#article-list');
   if (!host || !Array.isArray(rows)) return;
-  const focused = host.contains(document.activeElement) && document.activeElement.href;
-  const links = publications(rows).map((item) => {
-    const link = externalLink(item.title, item.url, 'blog-line');
-    link.prepend(element('small', item.source));
-    return link;
-  });
-  if (rows.length && !links.length) return;
-  host.replaceChildren(...links);
-  main.querySelector('#elsewhere').hidden = !links.length;
-  if (focused) links.find((anchor) => anchor.href === focused)?.focus({ preventScroll: true });
+  const focused =
+    host.contains(document.activeElement) &&
+    document.activeElement.closest('.blog-line')?.querySelector('strong')?.textContent;
+  const open = new Set(
+    [...host.querySelectorAll('details[open] strong')].map((node) => node.textContent)
+  );
+  host.innerHTML = publicationList(publications(rows));
+  for (const title of host.querySelectorAll('.blog-line strong')) {
+    const details = title.closest('details');
+    if (details && open.has(title.textContent)) details.open = true;
+    if (title.textContent === focused) title.closest('.blog-line').focus({ preventScroll: true });
+  }
 }
 
 export function showAbout(main, path, about) {

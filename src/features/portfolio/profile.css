@@ -1,6 +1,6 @@
 .profile-mast {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 25%;
+  grid-template-columns: minmax(0, 1fr) 31%;
   align-items: center;
   gap: 5%;
   container-type: inline-size;
@@ -26,14 +26,22 @@
   background: var(--paper);
   padding: 6px;
   margin: 0 14px 0 0;
-  transform: rotate(4deg);
+  transform: rotate(2deg);
   box-shadow: 6px 5px var(--red);
+}
+.profile-mast figure > div {
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 2px solid var(--ink);
+  background: #dee1df;
 }
 .profile-mast img {
   display: block;
   width: 100%;
-  height: auto;
-  border: 2px solid var(--ink);
+  height: 100%;
+  object-fit: cover;
+  transform: scale(1.4);
+  transform-origin: 50% 62%;
 }
 .profile-mast figcaption {
   color: var(--ink);
@@ -233,7 +241,7 @@
 }
 @media (max-width: 640px) {
   .profile-mast {
-    grid-template-columns: minmax(0, 1fr) 28%;
+    grid-template-columns: minmax(0, 1fr) 32%;
   }
   .profile-mast figure {
     padding: 4px;
