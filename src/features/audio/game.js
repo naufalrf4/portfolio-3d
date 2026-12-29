@@ -32,7 +32,9 @@ export function gameAudio(hero, signal, radio) {
       cache.set(path, clip);
       return clip;
     }
-    const request = fetch(asset(path), { signal })
+    // Two existing paths have new recordings. Avoid a day of stale guidance after deploy.
+    const revision = /\/(?:guestbook|computer)\.mp3$/.test(path) ? '?v=2' : '';
+    const request = fetch(asset(path) + revision, { signal })
       .then((response) => {
         if (!response.ok) throw new Error('Missing sound');
         return response.arrayBuffer();
@@ -63,18 +65,20 @@ export function gameAudio(hero, signal, radio) {
   }
   function activate(event) {
     if (!event.isTrusted || event.ctrlKey || event.metaKey || event.altKey) return;
-    const start = event.target.closest?.('#begin,#explore-room');
+    const start = event.target.closest?.(
+      '#begin,#explore-room,#tour,[data-arcade] button,[data-arcade] canvas'
+    );
     if (hero.inert && !start) return;
     if (event.type === 'keydown') {
       if (
-        !/^(Arrow|Key[WEASDFMRV]|Space|Enter)/.test(event.code) ||
+        !/^(Arrow|Key[WEASDFMRVC]|Space|Enter)/.test(event.code) ||
         event.target.closest?.('input,textarea,select,a') ||
         (!start && !hero.contains(event.target) && event.target.closest?.('button'))
       )
         return;
     } else if (!hero.contains(event.target) && !start) return;
     activated = true;
-    radio.start();
+    if (!event.target.closest?.('#tour')) radio.start();
     if (enabled && context?.state !== 'running') resume();
   }
   // Mobile browsers can grant activation only at the end of a tap.

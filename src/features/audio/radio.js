@@ -86,11 +86,14 @@ export function radio(root, closeMap) {
     show(deck.hidden);
     if (!deck.hidden && event.detail === 0) volume.focus({ preventScroll: true });
   };
-  toggle.onclick = () => {
-    stopped = !audio.paused || pending;
-    if (stopped) audio.pause();
-    else start(true);
-  };
+  function setMusic(enabled) {
+    stopped = !enabled;
+    if (stopped) {
+      interrupted = false;
+      audio.pause();
+    } else start(true);
+  }
+  toggle.onclick = () => setMusic(audio.paused && !pending);
   audio.onplay = audio.onpause = playing;
   audio.ontimeupdate = audio.onloadedmetadata = progress;
   document.addEventListener('visibilitychange', () => {
@@ -104,6 +107,8 @@ export function radio(root, closeMap) {
   });
   return {
     close: () => show(false),
+    music: () => !stopped,
+    setMusic,
     start,
     duck(value) {
       if (speaking === value) return;

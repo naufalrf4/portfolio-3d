@@ -1,0 +1,163 @@
+<dialog id="tour" aria-label="Studio tour" data-step="1">
+  <div class="tour-tools">
+    <span>Studio tour</span>
+    <button type="button" data-tour-music aria-pressed="true" aria-label="Music">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10 4 4 9H1v6h3l6 5z"></path>
+        <path class="tour-wave" d="M14 8q4 4 0 8M17 4q8 8 0 16"></path>
+        <path class="tour-muted" d="m15 9 6 6m0-6-6 6"></path>
+      </svg>
+      Music <span>on</span>
+    </button>
+    <button type="button" data-tour-skip>
+      Skip tour
+    </button>
+  </div>
+  <div class="tour-strip" aria-hidden="true">
+    <svg class="tour-scene" viewBox="0 0 480 152">
+      <defs>
+        <pattern
+          id="tour-halftone"
+          width="7"
+          height="7"
+          patternUnits="userSpaceOnUse"
+          patternTransform="rotate(18)"
+        >
+          <circle cx="3.5" cy="3.5" r="1.6" fill="#100c26"></circle>
+        </pattern>
+        <pattern id="tour-lights" width="14" height="12" patternUnits="userSpaceOnUse">
+          <rect width="14" height="12" fill="#251e47"></rect>
+          <path d="M2 2h8v5H2z" fill="#b1fafa" opacity=".55"></path>
+        </pattern>
+      </defs>
+      <path fill="var(--red)" d="M0 0h480v152H0z"></path>
+      <path fill="url(#tour-halftone)" d="M0 0h480v152H0z" opacity=".54"></path>
+      <path
+        fill="#17112d"
+        d="m0 13 177 44L0 28v81l199-14L0 132zm480-9L305 58l175-35v94L311 91l169 44z"
+      ></path>
+      <path fill="var(--cyan)" d="M0 59 173 76 0 68zm480 10L337 79l143-1z"></path>
+      <g class="tour-lineup">
+        <circle cx="248" cy="134" r="132" fill="var(--cyan)"></circle>
+        <circle
+          cx="240"
+          cy="130"
+          r="132"
+          fill="var(--paper)"
+          stroke="#100c26"
+          stroke-width="5"
+        ></circle>
+        <path
+          d="m54 57-22 20 22 20m372-40 22 20-22 20"
+          fill="none"
+          stroke="var(--paper)"
+          stroke-width="12"
+        ></path>
+      </g>
+      <g class="tour-roofs">
+        <path
+          fill="#241a45"
+          d="M0 124h12V72h13V45h19v42h25v45h106V46h19v14h18V32h16v61h107v-8h42V28h27v37h20v-9h28v39h28v57H0z"
+        ></path>
+        <path
+          fill="url(#tour-lights)"
+          d="M51 116 120 92l66 19v41H51zm199-37 68-22 80 26v69H250z"
+        ></path>
+        <g stroke="#0a0920" stroke-width="5">
+          <path fill="var(--cyan)" d="m46 114 78-26 68 23-81 28zm197-35 76-27 85 27-78 29z"></path>
+          <path fill="#473376" d="m139 110 129-35 21 7-124 39z"></path>
+          <path fill="var(--paper)" d="M136 49q0 13-21 42-21-29-21-42a21 21 0 0 1 42 0z"></path>
+          <circle cx="115" cy="49" r="7" fill="var(--red)"></circle>
+          <path
+            d="M305 25h-14q-2 18 18 18m29-18h14q2 18-18 18"
+            fill="none"
+            stroke="var(--paper)"
+          ></path>
+          <path
+            d="M301 17h41q-1 30-17 34v13l10 3v6h-28v-6l10-3V51q-15-5-16-34z"
+            fill="#ffe08c"
+          ></path>
+        </g>
+        <path
+          d="m122 102 144-41m-20-6 20 6-11 14"
+          stroke="var(--paper)"
+          stroke-width="5"
+          fill="none"
+          stroke-dasharray="10 8"
+        ></path>
+        <path
+          d="m190 89 13 5-7 12m15-23 14 5-8 13"
+          stroke="var(--cyan)"
+          stroke-width="4"
+          fill="none"
+        ></path>
+      </g>
+      <g class="tour-desktop" stroke="#0a0920" stroke-width="5">
+        <path fill="var(--cyan)" d="M134 14h212v106H134z"></path>
+        <path fill="#1a133b" d="M143 23h194v91H143z"></path>
+        <path fill="var(--paper)" d="M134 120h212l28 16-4 6H110l-4-6z"></path>
+        <path fill="#0a0920" d="M215 133h50l-8-5h-34z" stroke="none"></path>
+        <g stroke-width="2">
+          <path fill="#402c79" stroke="var(--cyan)" d="M214 47h52l63 63H151z"></path>
+          <path stroke="var(--paper)" stroke-dasharray="9 5" d="m229 50-19 60m41-60 19 60"></path>
+          <path fill="var(--red)" d="m204 62 7-7 8 7-8 7zm53 6 8-8 8 8-8 8z"></path>
+          <path fill="var(--cyan)" d="m240 70-26 35 26-9 26 9z"></path>
+          <path stroke="var(--cyan)" d="M153 36h25m-25 6h16m136-6h22m-13 6h13"></path>
+        </g>
+      </g>
+    </svg>
+    <div class="tour-faces">
+      <i></i>
+      <i></i>
+      <i></i>
+    </div>
+  </div>
+  <div class="tour-copy" aria-live="polite" aria-atomic="true">
+    <div class="tour-progress">
+      <span data-tour-count>1 / 3</span>
+      <i aria-hidden="true"></i>
+    </div>
+    <div data-tour-slide>
+      <h2>Pick your pilot.</h2>
+      <p>
+        I’m Naufal. After the tour, <span class="tour-key">use the arrows</span>
+        <span class="tour-touch">tap a pilot</span>
+        to switch worlds and powers. Choose <strong>Explore city</strong> to head out.
+      </p>
+    </div>
+    <div data-tour-slide hidden>
+      <h2>Find your way.</h2>
+      <p>
+        <span class="tour-key">
+          Move with <strong>WASD</strong>. Press <strong>E</strong> to open a hologram. Press{' '}
+          <strong>M</strong> for the map
+        </span>
+        <span class="tour-touch">
+          Move with the joystick. Tap a hologram to open it. Use <strong>Map</strong>
+        </span>
+        to find <strong>Achievements</strong>.
+      </p>
+    </div>
+    <div data-tour-slide hidden>
+      <h2>Play inside my PC.</h2>
+      <p>
+        In the studio, choose <strong>Enter computer</strong>, then <strong>Play</strong>. Collect
+        cubes and dodge gates in Packet Rush.
+      </p>
+    </div>
+  </div>
+  <div class="tour-actions">
+    <button type="button" data-tour-back hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M21 12H3m8-8-8 8 8 8"></path>
+      </svg>
+      Back
+    </button>
+    <button type="button" data-tour-next autofocus>
+      <span>Next</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 4l8 8-8 8m9-16 8 8-8 8"></path>
+      </svg>
+    </button>
+  </div>
+</dialog>
