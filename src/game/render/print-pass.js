@@ -41,20 +41,23 @@ const fragmentShader = `
       p+=stepVector;
     }
     sum*=span/float(SAMPLES);
-    return accent*sum.x*.061 + fillLight*sum.y*.068;
+    float doorway=1.-smoothstep(5.45,7.,max(abs(eye.x),abs(eye.z)));
+    return (accent*sum.x*.054 + fillLight*sum.y*.06)*doorway*(1.-smoothstep(4.6,5.5,eye.y));
   }
 
   void main() {
     vec2 uv=vUv;
     vec2 fromCenter=uv-.5;
     float seed=hash(gl_FragCoord.xy);
-    float band=hash(vec2(floor(uv.y*27.),floor(tick*18.)));
-    float shift=step(.73,band)*(band-.82)*beat*.27;
-    uv.x+=shift;
-    vec2 offset=(1.1*fromCenter+vec2(beat*7.,beat*1.5))*texel;
-    vec3 c=texture2D(colorMap,uv).rgb;
-    c.r=texture2D(colorMap,uv+offset).r;
-    c.b=texture2D(colorMap,uv-offset).b;
+    vec3 c;
+    if(beat>.001){
+      float band=hash(vec2(floor(uv.y*27.),floor(tick*18.)));
+      uv.x+=step(.73,band)*(band-.82)*beat*.19;
+      vec2 offset=(1.1*fromCenter+vec2(6.,1.5))*beat*texel;
+      c=vec3(texture2D(colorMap,uv+offset).r,texture2D(colorMap,uv).g,texture2D(colorMap,uv-offset).b);
+    } else {
+      c=texture2D(colorMap,uv).rgb;
+    }
     if(shafts)c+=scatter(uv,seed);
     float vignette=1.-.7*dot(fromCenter,fromCenter);
     c*=vignette;
@@ -63,7 +66,7 @@ const fragmentShader = `
     // Halftone is locked to print space. It never flashes at rest.
     vec2 dots=mat2(.866,-.5,.5,.866)*gl_FragCoord.xy/4.;
     float ink=1.-smoothstep(.15,.34,length(fract(dots)-.5));
-    c*=1.-ink*(.095+beat*.21);
+    c*=1.-ink*(.085+beat*.15);
     gl_FragColor=vec4(max(c,vec3(0.)),1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -79,7 +82,9 @@ export function createPrintPass(renderer, { compact, hdr }) {
   // Compact screens keep the ink grade in Full mode but never allocate an
   // additional bloom pyramid. Direct modes bypass this pass altogether.
   const bloom =
-    hdr && !compact ? new UnrealBloomPass(new T.Vector2(64, 64), 0.155, 0.32, 1.22) : null;
+    hdr && !compact ? new UnrealBloomPass(new T.Vector2(64, 64), 0.135, 0.24, 1.18) : null;
+  // A softer highlight knee keeps small lamps from blinking across the threshold.
+  if (bloom) bloom.highPassUniforms.smoothWidth.value = 0.28;
   let full = false;
   let cold = !compact && hdr;
   const screen = new T.Scene();
@@ -100,7 +105,7 @@ export function createPrintPass(renderer, { compact, hdr }) {
     new T.PlaneGeometry(2, 2),
     new T.ShaderMaterial({
       name: 'Comic ink and light',
-      defines: { SAMPLES: 10 },
+      defines: { SAMPLES: 8 },
       uniforms,
       vertexShader,
       fragmentShader,
@@ -117,8 +122,8 @@ export function createPrintPass(renderer, { compact, hdr }) {
       target.setSize(direct ? 1 : w, direct ? 1 : h);
       uniforms.texel.value.set(1 / w, 1 / h);
       bloom?.setSize(
-        full ? Math.max(64, Math.floor(w * 0.4)) : 64,
-        full ? Math.max(64, Math.floor(h * 0.4)) : 64
+        full ? Math.max(64, Math.floor(w * 0.32)) : 64,
+        full ? Math.max(64, Math.floor(h * 0.32)) : 64
       );
     },
     setRole(role) {
@@ -136,7 +141,7 @@ export function createPrintPass(renderer, { compact, hdr }) {
       renderer.render(scene, view);
       warm?.();
       if (bloom && full) {
-        bloom.strength = 0.155 + pulse * 0.125;
+        bloom.strength = 0.135 + pulse * 0.055;
         bloom.render(renderer, null, target);
       }
       // Both light shafts are inside the studio. Skip the per-pixel depth

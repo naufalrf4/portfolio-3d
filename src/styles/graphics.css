@@ -1,0 +1,145 @@
+header .logo {
+  position: relative;
+}
+#fps {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 3px 5px;
+  border-left: 2px solid var(--cyan);
+  color: var(--paper);
+  background: #0a071ce0;
+  white-space: nowrap;
+  font: 700 11px/1.2 monospace;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  text-shadow: none;
+  pointer-events: none;
+}
+.reading #fps {
+  display: none;
+}
+#graphics {
+  text-transform: none;
+  letter-spacing: 0;
+  margin: 16px 0 0;
+  border-bottom: 1px solid #fff3;
+}
+#graphics fieldset {
+  min-width: 0;
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+#graphics legend {
+  padding: 0;
+  font: 700 13px/1.4 monospace;
+  margin-bottom: 6px;
+  color: #ffefce;
+}
+.preset {
+  display: flex;
+  gap: 3px;
+}
+.preset label {
+  position: relative;
+  flex: 1 0 auto;
+  cursor: pointer;
+}
+.preset input {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.preset span,
+.meter-toggle {
+  min-height: 44px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 5px;
+  border: 1px solid #605873;
+  font: 700 13px/1.2 system-ui;
+  color: #eeeafa;
+}
+.preset input:checked + span {
+  background: var(--cyan);
+  color: var(--ink);
+  border-color: transparent;
+}
+.preset input:focus-visible + span,
+.meter-toggle:has(:focus-visible) {
+  outline: 2px solid var(--paper);
+  outline-offset: 2px;
+}
+.preset input:hover + span,
+.meter-toggle:hover {
+  border-color: var(--paper);
+}
+.frame-options {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: end;
+  margin: 12px 0;
+}
+.meter-toggle {
+  gap: 7px;
+  cursor: pointer;
+  padding-inline: 10px;
+}
+.meter-toggle input {
+  margin: 0;
+  accent-color: var(--cyan);
+  width: 16px;
+  height: 16px;
+}
+#graphics output {
+  font: 700 13px/1.2 monospace;
+  color: var(--cyan);
+}
+#controls #graphics p {
+  margin: 6px 0 14px;
+  color: #d9d4ee;
+  font-size: 13px;
+}
+.reading #browse-2d {
+  display: none;
+}
+@media (max-width: 500px) {
+  #fps {
+    left: 0;
+    top: 100%;
+    transform: none;
+    padding: 1px 3px;
+    font-size: 10px;
+  }
+}
+@media (max-width: 375px) {
+  .preset span,
+  .meter-toggle {
+    font-size: 12px;
+  }
+  .frame-options {
+    gap: 6px;
+  }
+  .meter-toggle {
+    padding-inline: 7px;
+  }
+}
+#play-guide {
+  margin: 22px 0 0;
+  font:
+    normal 27px/1.1 Cover,
+    Impact,
+    sans-serif;
+  letter-spacing: 0.02em;
+}
+#controls #play-guide + p {
+  margin-top: 7px;
+}
