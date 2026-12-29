@@ -1,6 +1,6 @@
 # Release verification · 29 December 2026 WIB
 
-[Playable portfolio](https://3d.naufalrf.net) · [Runtime source](https://github.com/naufalrf4/portfolio-3d/commit/456888ec7a2c91f40bca9d2b8fc16586ea62f73d) · [Architecture](ARCHITECTURE.md) · [Release procedure](OPERATIONS.md)
+[Playable portfolio](https://3d.naufalrf.net) · [Measured camera build](https://github.com/naufalrf4/portfolio-3d/commit/456888ec7a2c91f40bca9d2b8fc16586ea62f73d) · [Architecture](ARCHITECTURE.md) · [Release procedure](OPERATIONS.md)
 
 This build runs as a standalone Astro site and Cloudflare Pages Worker. The public portfolio retains its own deployment. All captures below use local portfolio snapshots, labelled demo notes, synthetic sign-in fixtures and a synthetic two-page document.
 
@@ -23,6 +23,7 @@ Run the [verification commands](../README.md#verify) from the app repository. Th
 
 - Node 22.23.4 and Bun 1.4.5 each passed 227 unit tests. Prettier passed. Astro reported zero errors and zero warnings. The build emitted 43 HTML routes. Six edge and development checks passed.
 - The isolated Worker journeys covered 16 visits and 22 privacy checkpoints per viewport at 1280 × 800 and 390 × 844. Fixtures exercised the single-use guestbook callback, moderation and retry, verification failures, a conflicting time slot, chat confirmations, anonymous messages and ranked turns.
+- Both arcade journeys held the leaderboard response until the Ranked challenge appeared. The board finished loading during verification. A rejected proof left it intact and the next attempt started a run.
 - Chromium 159 passed 6,230 interaction assertions across 1440 × 900, 1280 × 800, 768 × 1024, 390 × 844, 360 × 800, 844 × 390 and 320 × 640. Additional tests covered 34 direct route cases and seven fallback cases. Direct reading routes kept Three.js unloaded. All five retired paths led to their current archives.
 - The display tests opened the second profile, award, publication, link and guestbook entry, then the third project. The booking test required a new slot ID for the same time and returned to the calendar after that time was withdrawn. Repeating with the first resumed frame delayed 375 ms also passed.
 - The camera completed a computer transition even when a hidden tab withheld every render frame. The keyboard and two-finger crossings from Work to Contact cleared the four-metre span without a power. Running into the next open edge kept the pilot on the roof. The slide retained momentum and ended inside the supported surface.
@@ -44,7 +45,7 @@ Run the [verification commands](../README.md#verify) from the app repository. Th
 | `/` | 1440 × 900 | 1,432 ms | 0.0003 | 296,706 | 612,767 |
 | `/projects/monevhub` | 1440 × 900 | 1,520 ms | 0.0003 | 281,618 | 0 |
 
-The static budget check counted 59,829 bytes of initial compressed JavaScript against 153,600 on Home and 102,400 on readers. The estimated Home transfer was 264,897 of 1,048,576 bytes. The separate scene budget used 534,315 of 2,097,152 bytes. Vite flags the lazy Three.js chunk by its uncompressed size.
+After the leaderboard fix, the static budget check counted 59,827 bytes of initial compressed JavaScript against 153,600 on Home and 102,400 on readers. The estimated Home transfer was 264,895 of 1,048,576 bytes. The separate scene budget used 534,324 of 2,097,152 bytes. Vite flags the lazy Three.js chunk by its uncompressed size.
 
 [Five movement runs per size](review/trips.json) used the AMD Ryzen 5 5600U laptop’s integrated Radeon GPU without CPU throttling. The test counted rendered frames during travel, six seconds of walking and jumping, and a simulated hidden interval. The phone-sized viewport used the same laptop GPU. The reported series contains ten uninterrupted runs. All measurements used the same static output as the final camera tests.
 

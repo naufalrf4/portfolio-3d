@@ -74,6 +74,8 @@ const entries = [
   },
 ];
 const arcadeToken = 'session_' + crypto.randomUUID().replaceAll('-', '') + '123';
+const firstScores = Promise.withResolvers();
+const firstArcadeProof = Promise.withResolvers();
 let arcade, previousMoves;
 const proofs = new Map();
 const count = (name) => (counters[name] = (counters[name] || 0) + 1);
@@ -146,6 +148,7 @@ async function fakeAdmin(input, init) {
       case 'games/echo':
         return ok({ leaders: [] });
       case 'games/circuit':
+        if (n === 1) await firstScores.promise;
         return ok({ leaders: arcade?.done ? [{ alias: 'Test Pilot', score: arcade.score }] : [] });
       case 'about':
         return ok({
@@ -367,8 +370,10 @@ async function intercept(context, page, worker, env, fail) {
       assert.equal(new URL(frame.url()).origin, site);
       assert.equal(key, siteKey);
       assert(['booking', 'ngl-message', 'contact', 'guestbook', 'arcade'].includes(action));
-      if (count('challenge ' + action) === 1 && ['contact', 'guestbook', 'arcade'].includes(action))
-        return null;
+      if (count('challenge ' + action) === 1) {
+        if (action === 'arcade') return firstArcadeProof.promise;
+        if (['contact', 'guestbook'].includes(action)) return null;
+      }
       const token = 'proof-' + crypto.randomUUID();
       proofs.set(token, action);
       return token;
@@ -838,9 +843,14 @@ async function run(context, page) {
   await visit('/playground');
   await click('[data-pick=circuit]');
   await at('#arc-name').fill('Test Pilot');
-  await contains('[data-leaders]', 'No scores');
+  await contains('[data-leaders]', 'Checking scores');
   await click('.arc-buttons [value=ranked]');
+  await at('.challenge[data-widget]').waitFor({ state: 'attached' });
+  firstScores.resolve();
+  await contains('[data-leaders]', 'No scores');
+  firstArcadeProof.resolve(null);
   await contains('#arc-status', 'Verification failed');
+  assert.equal(counters['GET games/circuit'], 1);
   assert(!arcade);
   await click('.arc-buttons [value=ranked]');
   await at('.arc-pads').waitFor();

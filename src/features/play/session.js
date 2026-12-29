@@ -193,12 +193,13 @@ export function startArcade(root, signal, cue, config) {
     }
     nickname.value = alias;
     ranked = rankedReady && e.submitter === rankedButton;
-    const active = next();
     lock(true);
     if (!ranked) {
       present({ game, round: 0, score: 0, lives: 3, streak: 0, board: practiceBoard(game, 0) });
       return;
     }
+    // Verification keeps the lobby visible, so let its score request finish.
+    const active = activity.signal;
     notice.value = 'Verifying your run…';
     try {
       const turnstileToken = await challenge(get('.challenge'), 'arcade', active);
@@ -212,7 +213,6 @@ export function startArcade(root, signal, cue, config) {
           ? 'Too many runs. Try again in a minute.'
           : 'Verification failed. Try again or practice without saving.';
       lock(false);
-      scoreboard();
     }
   };
   if (!rankedReady)
