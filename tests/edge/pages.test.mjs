@@ -153,23 +153,22 @@ test('unpublishing defeats both snapshots and Markdown, outages leave published 
   assert.equal((await request('/projects/wrong-slug')).status, 404);
 });
 
-test('the deployed Worker allows only public guestbook reads even when other writes are enabled', async () => {
+test('without a Turnstile key the Worker allows only public guestbook reads', async () => {
   const before = calls.length;
   const legacy = await request('/api/auth/callback?guestbook_token=synthetic&guestbook_sync=1');
   assert.equal(legacy.status, 302);
   assert.equal(legacy.headers.get('location'), site + '/guestbook');
   assert.equal(legacy.headers.get('set-cookie'), null);
   const html = await (await request('/guestbook')).text();
-  assert.match(html, /Visitor wall · Read only/);
+  assert.match(html, /Visitor wall/);
   assert.match(html, /views\/visitor-wall\.webp/);
   assert.doesNotMatch(html, /id="(?:note|login|logout)"|\/api\/auth\//);
   const denied = await request('/api/guestbook', {
     method: 'POST',
     headers: { origin: site, 'content-type': 'application/json' },
-    body: JSON.stringify({ message: 'Synthetic test' }),
+    body: JSON.stringify({ message: 'Synthetic test', turnstileToken: 'fixture' }),
   });
-  assert.equal(denied.status, 405);
-  assert.equal(denied.headers.get('allow'), 'GET');
+  assert.equal(denied.status, 503);
   assert.equal(calls.length, before);
   reply = () => Response.json({ success: true, data: { entries: [] } });
   const feed = await request('/api/guestbook');

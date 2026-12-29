@@ -96,17 +96,19 @@ test('the text renderer handles emphasis, code, lists and safe links without act
   }
 });
 
-test('the wall and former sign-in pages never offer a guestbook write', () => {
+test('static guestbook pages leave the composer empty until session verification', () => {
   for (const config of [{}, { live: true }, { live: true, signed: true, guestbookReady: true }]) {
     for (const path of ['/auth/sign-in', '/auth/error', '/guestbook']) {
       const html = page(path, config);
-      assert.doesNotMatch(html, /<form|id="(?:login|logout)"|sign in|\/api\/auth|leave a note/i);
-      assert.match(html, /read[- ]only/i);
+      assert.doesNotMatch(html, /<form|id="(?:login|logout)"|\/api\/auth|guestbook_token/i);
+      if (path === '/guestbook') {
+        assert.match(html, /<div id="write-note"><\/div>/);
+        assert.match(html, /id="notes"/);
+      }
       if (path !== '/guestbook') assert.match(html, /#\/guestbook/);
     }
-    for (const path of ['/contact', '/ngl']) {
-      assert.doesNotMatch(page(path, config), /leave a (public guestbook )?note/i);
-    }
+    for (const path of ['/contact', '/ngl'])
+      assert.doesNotMatch(page(path, config), /id="(?:note|write-note|notes)"/);
   }
 });
 

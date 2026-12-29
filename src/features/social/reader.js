@@ -89,7 +89,7 @@ function presentation(entry) {
   return {
     icon: 'profile-symbol profile-' + platform,
     label: network,
-    accessible: name + (url === mailbox ? ' — open email app' : ' — opens in a new tab'),
+    accessible: name + (url === mailbox ? ' · open email app' : ' · opens in a new tab'),
   };
 }
 

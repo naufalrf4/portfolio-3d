@@ -1,4 +1,6 @@
-import { savedAwards, savedPublications } from './editorial.js';
+import { achievementsPage, achievementsPreview } from './achievements.js';
+import { arcadeMarkup } from '../play/arcade.js';
+import { savedPublications } from './editorial.js';
 import { historySection, toolkit } from './profile.js';
 import { snapshot } from './portfolio-snapshot.js';
 import { escape } from './reader-elements.js';
@@ -54,7 +56,6 @@ const expertise = () =>
       .map(([name, text]) => `<p><strong>${name}</strong> · ${text}</p>`)
       .join('')}</noscript>`
   );
-const awards = section('Achievements', `<div id="award-list">${savedAwards}</div>`, 'awards');
 const elsewhere = section(
   'Elsewhere',
   `<div id="article-list">${savedPublications}</div>`,
@@ -90,37 +91,19 @@ function aboutPage() {
       <figure><img src="${asset('avatar.webp')}" width="176" height="176" alt="Naufal’s nauatdev avatar"><figcaption>~/nau</figcaption></figure>
     </div>
     <p class="profile-intro" data-intro>${escape(profile.shortBio)}</p>
-    <div class="profile-actions">${link('/cv', 'View CV')}${link('/contact', 'Get in touch', 'plain')}<span hidden data-availability>Available for work</span></div>
+    <div class="profile-actions">${link('/cv', 'Open CV PDF')}${link('/contact', 'Get in touch', 'plain')}<span hidden data-availability>Available for work</span></div>
     <details class="profile-story"><summary>How I work</summary>
       <p data-story>${escape(profile.bio)}</p>
       <p>I start with the person holding the device. What do they need to see, change or trust?</p>
       <p class="profile-roles">${profile.roles.map(escape).join(' · ')}</p>
     </details>
+    ${achievementsPreview()}
     ${section('My journey', ['Work', 'Education', 'Organizational', 'Certification'].map((type) => historySection(type)).join(''), 'journey')}
     ${expertise()}
     <details class="profile-story"><summary>Tools and languages</summary>${toolkit()}</details>
-    ${awards}
     ${section('Work with me', link('/services', 'Services') + link('/contact/meeting', 'Book a call', 'plain'), 'services')}`;
 }
 
-function resumePage() {
-  return `${title('Curriculum vitae', 'Résumé.')}
-    <div class="profile-actions">
-      <button class="btn" id="download">Download CV (.txt) ↓</button>
-      <button class="plain" data-print-cv>Print / Save PDF</button>
-    </div>
-    <div class="resume">
-      <h2 data-full-name>${owner}</h2>
-      <p class="resume-role">Product Engineer / Creative Engineer</p>
-      <p class="resume-contact"><span data-location>${escape(snapshot.about.location)}</span> · ${email} · <a href="https://naufalrf.net/">naufalrf.net</a></p>
-      <p class="resume-bio" data-intro>${escape(snapshot.about.shortBio)}</p>
-      ${historySection('Work', true)}
-      ${historySection('Education', true)}
-      ${section('Technical skills', toolkit())}
-      ${historySection('Certification', true)}
-    </div>
-    ${link('/about', 'About and community work', 'plain')}`;
-}
 export function page(path, config = {}) {
   if (path === '/links' || path === '/ngl') return socialPage(path, config);
   const live = config?.live;
@@ -168,13 +151,14 @@ export function page(path, config = {}) {
         )
       );
     case '/overview':
-      return `<h1>Field notes.</h1><div><p class="lead">${intro} I build software, wire up hardware and explore AI workflows.</p>${expertise()}${section('Featured projects', list(work.slice(0, 2), 'projects'))}${section('Engineering interests', '<p>How does a noisy sensor become a useful signal? When should an AI draft wait for a human decision? Those are the questions I like prototyping.</p>')}${story}${section('Playground', list(experiments.slice(0, 1), 'playground'))}${contact}</div>`;
+      return `<h1>Field notes.</h1><div><p class="lead">${intro} I build software, wire up hardware and explore AI workflows.</p>${expertise()}${section('Featured projects', list(work.slice(0, 2), 'projects'))}${section('Engineering interests', '<p>How does a noisy sensor become a useful signal? When should an AI draft wait for a human decision? Those are the questions I like prototyping.</p>')}${story}${link('/playground', 'Play at the studio computer', 'plain')}${contact}</div>`;
     case '/projects':
-      return title('Selected projects', 'Work.') + archive() + awards;
+      return title('Selected projects', 'Work.') + achievementsPreview() + archive();
+    case '/achievements':
+      return achievementsPage();
     case '/playground':
       return (
-        title('Experiments & technical explorations', 'Play.') +
-        scene() +
+        arcadeMarkup() +
         section('Experiments', list(experiments, 'playground')) +
         section('Publications', article + link('/publications', 'Archive', 'plain'))
       );
@@ -186,7 +170,8 @@ export function page(path, config = {}) {
         `<div class="columns"><div><p class="lead">What are you working on?</p><p>${email}</p><p class="socials">${social}</p>${link('/contact/meeting', 'Book a meeting', 'plain')}</div>${form('contact', nameEmail + message, live ? 'Send message' : 'Preview message', live)}</div>` +
         section(
           'Guestbook',
-          '<p>See what visitors have shared on my wall.</p>' + link('/guestbook', 'Read guestbook')
+          '<p>Read what visitors shared and leave a note on my wall.</p>' +
+            link('/guestbook', 'Read guestbook')
         )
       );
     case '/contact/meeting':
@@ -213,15 +198,18 @@ export function page(path, config = {}) {
       );
     case '/guestbook':
       return (
-        title('Visitor wall · Read only', 'Guestbook.') +
+        title('Visitor wall', 'Guestbook.') +
+        '<div id="write-note"></div>' +
         '<div id="notes" aria-label="Visitor notes" role="region"><noscript><p>Enable JavaScript to read the guestbook.</p></noscript></div>'
       );
     case '/auth/sign-in':
     case '/auth/error':
       return (
         title('Visitor wall', 'Guestbook.') +
-        '<p>The 3D guestbook is read-only. You can browse the public notes without an account.</p>' +
-        link('/guestbook', 'Read guestbook')
+        (path === '/auth/error'
+          ? '<p>Sign-in didn’t finish. Return to the wall to try again.</p>'
+          : '<p>Sign in from the wall to add a public note. Anyone can read the guestbook.</p>') +
+        link('/guestbook', 'Open guestbook')
       );
     case '/chat':
       return (
@@ -232,7 +220,10 @@ export function page(path, config = {}) {
         '.</p></noscript>'
       );
     case '/cv':
-      return resumePage();
+      return (
+        title('Curriculum vitae', 'CV PDF') +
+        '<p>The PDF needs a live connection. Retry when you’re online.</p><a href="/cv" class="btn">Open PDF ↗</a>'
+      );
   }
   const experiment = experiments.find(([slug]) => path === '/playground/' + slug);
   if (!experiment) return missing;

@@ -169,8 +169,9 @@ test('Markdown uses project, publication and recognition snapshots and excludes 
   assert.match(await read('/projects/monevhub'), /Next\.js · React/);
   const writing = await read('/publications');
   for (const article of snapshot.blogs.blogs) assert.ok(writing.includes(article.title));
-  const about = await read('/about');
-  for (const award of snapshot.achievements.achievements) assert.ok(about.includes(award.name));
+  const awards = await read('/achievements');
+  assert.match(await read('/about'), /\/achievements/);
+  for (const award of snapshot.achievements.achievements) assert.ok(awards.includes(award.name));
   const wall = await read('/guestbook');
   assert.match(wall, /Visitor entries are available only/);
   assert.doesNotMatch(wall, /guestbook-start|\/auth\/|Demo|mailto:|Logged in|<form/);

@@ -165,7 +165,7 @@ function gallery(article, project, entry) {
 function projectView(main, label, heading, article) {
   article.append(localAnchor('/projects', '← All work', 'plain'));
   main.replaceChildren(element('div', label, 'eyebrow'), element('h1', heading), article);
-  document.title = heading + ' — nauatdev';
+  document.title = heading + ' · nauatdev';
 }
 
 export function showProject(main, project, entry) {

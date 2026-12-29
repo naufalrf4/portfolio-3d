@@ -22,7 +22,7 @@ export function GET() {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>nauatdev — Field notes</title>
+    <title>nauatdev · Field notes</title>
     <link>${escape(site + archive.path)}</link>
     <description>${escape(archive.description)}</description>
     <atom:link href="${escape(site)}/rss.xml" rel="self" type="application/rss+xml"/>${items}

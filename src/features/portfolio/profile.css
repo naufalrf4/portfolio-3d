@@ -231,82 +231,6 @@
   background: var(--paper);
   border-left: 6px solid var(--red);
 }
-#panel[data-route='/cv'] .ra-plate {
-  grid-template-columns: minmax(0, 1fr) min(24%, 130px);
-}
-#panel[data-route='/cv'] h1 {
-  font-size: min(15cqw, 86px);
-}
-.resume {
-  color: #171427;
-  background: #fff8eb;
-  border-top: 7px solid var(--red);
-  padding: clamp(18px, 4vw, 44px);
-  overflow-wrap: anywhere;
-  font-size: 16px;
-}
-.resume p {
-  color: inherit;
-}
-.reader .resume h2 {
-  font:
-    800 18px/1.15 Arial,
-    sans-serif;
-  text-transform: none;
-  letter-spacing: -0.025em;
-  margin: 0 0 12px;
-}
-.reader .resume [data-full-name] {
-  margin-bottom: 7px;
-  font-size: clamp(24px, 3vw, 40px);
-}
-.resume .resume-role {
-  font-weight: 700;
-  margin: 0;
-}
-.resume .resume-contact {
-  margin: 7px 0 19px;
-  font-size: 15px;
-}
-.resume .resume-contact a {
-  color: #155d66;
-  text-decoration: underline;
-}
-.resume :focus-visible {
-  outline-color: #155d66;
-}
-.reader .resume section {
-  border-top: 2px solid;
-  padding: 16px 0 0;
-  margin-top: 22px;
-}
-.resume .profile-history li {
-  grid-template-columns: 32px minmax(0, 1fr);
-  gap: 14px;
-  padding: 6px 0 12px;
-}
-.resume .profile-mark {
-  box-shadow: none;
-  border: 1px solid #e4decf;
-  font-size: 12px;
-}
-.resume .profile-date,
-.resume .profile-toolkit dt {
-  color: #155d66;
-}
-.resume .profile-role {
-  font-size: 18px;
-}
-.resume .profile-org {
-  color: #423c50;
-}
-.resume .profile-description {
-  margin-top: 6px;
-}
-.resume .profile-toolkit > div {
-  border-color: #17142730;
-  padding-block: 6px;
-}
 @media (max-width: 640px) {
   .profile-mast {
     grid-template-columns: minmax(0, 1fr) 28%;
@@ -341,88 +265,10 @@
     grid-template-columns: 1fr;
     gap: 5px;
   }
-  .resume .profile-history li {
-    display: block;
-  }
-  .resume .profile-mark {
-    display: none;
-  }
   .profile-actions {
     gap: 6px 16px;
   }
   .profile-actions .plain {
     padding-inline: 0;
-  }
-}
-@media print {
-  html:has(body[data-route='/cv']),
-  body[data-route='/cv'],
-  body[data-route='/cv'] :is(main, #panel, #panel .reader, #panel #content) {
-    display: block;
-    position: static;
-    overflow: visible;
-    width: auto;
-    height: auto;
-    max-height: none;
-    min-height: 0;
-    max-width: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: white;
-    box-shadow: none;
-    color: black;
-  }
-  body[data-route='/cv'] > :not(main),
-  body[data-route='/cv'] main > :not(#panel),
-  body[data-route='/cv'] #panel > :not(.reader),
-  body[data-route='/cv'] .reader > :not(#content),
-  body[data-route='/cv'] #content > :not(.resume),
-  .resume .profile-mark {
-    display: none !important;
-  }
-  #panel .resume {
-    padding: 0;
-    border: none;
-    background: white;
-    color: black;
-  }
-  #panel .resume :is(p, dt, dd) {
-    font-size: 10pt;
-    line-height: 1.3;
-    margin: 0;
-    max-width: none;
-  }
-  #panel .resume h2 {
-    font-size: 12pt;
-    margin-bottom: 4pt;
-    break-after: avoid;
-  }
-  #panel .resume [data-full-name] {
-    font-size: 20pt;
-  }
-  #panel .resume section {
-    margin-top: 8pt;
-    padding-top: 5pt;
-    border-width: 1pt;
-  }
-  #panel .resume .profile-history li {
-    display: block;
-    break-inside: avoid;
-    padding: 2pt 0;
-  }
-  .resume .profile-date {
-    float: right;
-    margin-left: 10pt;
-  }
-  .resume .profile-toolkit {
-    margin: 0;
-  }
-  .resume .profile-toolkit > div {
-    grid-template-columns: 30% 1fr;
-    gap: 6pt;
-    border: none;
-    padding-block: 1pt;
-    break-inside: avoid;
   }
 }

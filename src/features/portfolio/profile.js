@@ -68,16 +68,12 @@ const labels = {
   Certification: 'Certifications',
 };
 
-function savedRow(row, type, resume) {
+function savedRow(row) {
   const mark = row.logo
     ? `<img src="${escape(row.logo)}" alt="" width="48" height="48" loading="lazy" decoding="async">`
     : '';
   const description = `<p class="profile-description">${escape(row.description)}</p>`;
-  const details = resume
-    ? type === 'Work'
-      ? description
-      : ''
-    : `<details class="profile-excerpt"${row.description ? '' : ' hidden'}><summary aria-label="Details for ${escape(row.title)}">Details</summary>${description}</details>`;
+  const details = `<details class="profile-excerpt"${row.description ? '' : ' hidden'}><summary aria-label="Details for ${escape(row.title)}">Details</summary>${description}</details>`;
   return `<li>
     <span class="profile-mark" aria-hidden="true"><b>${escape(row.initials)}</b>${mark}</span>
     <div>
@@ -89,10 +85,9 @@ function savedRow(row, type, resume) {
   </li>`;
 }
 
-export function historySection(type, resume = false) {
+export function historySection(type) {
   const entries = career(snapshot.about, type);
-  const rows = `<ol class="profile-history" data-history="${type}">${entries.map((row) => savedRow(row, type, resume)).join('')}</ol>`;
-  if (resume) return `<section><h2>${labels[type]}</h2>${rows}</section>`;
+  const rows = `<ol class="profile-history" data-history="${type}">${entries.map(savedRow).join('')}</ol>`;
   return `<details class="profile-track"${type === 'Work' ? ' open' : ''}>
     <summary>${labels[type]} <span>${entries.length}</span></summary>${rows}</details>`;
 }

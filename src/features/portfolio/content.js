@@ -1,7 +1,9 @@
+import { setupGuestbook } from '../guestbook/composer.js';
 import { guestMessages, renderWall } from '../guestbook/entries.js';
 import { read, session } from '../../services/api.js';
 import { element } from './reader-elements.js';
-import { showAbout, showAwards, showPublications, publications } from './editorial.js';
+import { updateAchievements, awardSlides } from './achievements.js';
+import { showAbout, showPublications, publications } from './editorial.js';
 import {
   projectEntry,
   projectPath,
@@ -26,8 +28,7 @@ const demoNotes = [
   {
     author: 'Echo · Demo',
     pilot: 4,
-    title:
-      'I can float over the gap from Work to Publications. Run, then jump when the cue lights up.',
+    title: 'I can float over the gap from Work to Contact. Run, then jump when the cue lights up.',
   },
   {
     author: 'Fuse · Demo',
@@ -42,12 +43,12 @@ const demoNotes = [
   {
     author: 'Prism · Demo',
     pilot: 5,
-    title: 'Try the ink knot at Play. Drag it to turn it in the light.',
+    title: 'Enter the studio computer and try Packet Rush. Collect all twelve packets.',
   },
   {
     author: 'Nau · Demo',
     pilot: 0,
-    title: 'Open About for my timeline. The CV is one stop from Publications.',
+    title: 'Open About for my timeline. My CV opens as a PDF.',
   },
 ];
 
@@ -66,6 +67,7 @@ export function portfolio(updateFeed, onProject) {
   const memo = new Map();
   const unpublished = new Set();
   let projects = savedWork;
+  let wallVersion = 0;
 
   // Only shared room feeds are cached. Project detail must check publication
   // on every visit; a 404 or 410 always wins over the bundled snapshot.
@@ -94,12 +96,18 @@ export function portfolio(updateFeed, onProject) {
   }
   async function feed(area) {
     if (area === 5) {
+      const version = wallVersion;
       const config = await session();
       const demo = !config.reads && !config.live && !config.unavailable;
       const data = demo ? null : await get('/guestbook');
       const rows = demo ? demoNotes : Array.isArray(data?.entries) ? guestMessages(data) : null;
-      updateFeed(5, rows ?? []);
+      // An older read can finish after the composer refreshed the display.
+      if (version === wallVersion) updateFeed(5, rows ?? []);
       return rows;
+    }
+    if (area === 2) {
+      const data = (await get('/achievements')) || snapshot.achievements;
+      updateFeed(2, awardSlides(data.achievements));
     }
     if (area === 3) currentProjects(await get('/projects'));
     if (area === 7) {
@@ -158,10 +166,10 @@ export function portfolio(updateFeed, onProject) {
     status.setAttribute('role', 'status');
     host.replaceChildren(status);
     const rows = await feed(5);
-    if (signal.aborted) return;
+    if (signal.aborted || status.parentNode !== host) return;
     if (rows) return renderWall(host, rows);
     const config = await session();
-    if (signal.aborted) return;
+    if (signal.aborted || status.parentNode !== host) return;
     status.textContent = 'Couldn’t load the guestbook.';
     const retry = element('button', 'Try again', 'plain');
     retry.type = 'button';
@@ -170,7 +178,14 @@ export function portfolio(updateFeed, onProject) {
   }
   async function load(main, path, signal) {
     if (signal.aborted) return;
-    if (path === '/guestbook') return loadWall(main, signal);
+    if (path === '/guestbook') {
+      setupGuestbook(main, signal, () => {
+        wallVersion++;
+        memo.delete('/guestbook');
+        loadWall(main, signal);
+      });
+      return loadWall(main, signal);
+    }
     if (projectPath.test(path)) return loadProject(main, path, signal);
     const tasks = [];
     function use(route, apply) {
@@ -184,11 +199,10 @@ export function portfolio(updateFeed, onProject) {
       if (unpublished.size) populateArchive(main, currentProjects());
       use('/projects', (data) => populateArchive(main, currentProjects(data)));
     }
-    if (path === '/projects' || path === '/about')
-      use('/achievements', (data) => showAwards(main, data.achievements));
+    if (['/projects', '/about', '/achievements'].includes(path))
+      use('/achievements', (data) => updateAchievements(main, data.achievements));
     if (path === '/publications') use('/blogs', (data) => showPublications(main, data.blogs));
-    if (['/about', '/contact', '/cv'].includes(path))
-      use('/about', (data) => showAbout(main, path, data));
+    if (['/about', '/contact'].includes(path)) use('/about', (data) => showAbout(main, path, data));
     await Promise.all(tasks);
   }
   return { load, feed };

@@ -18,7 +18,7 @@ export function GET() {
         : path.startsWith('/publications/')
           ? 'Field notes'
           : 'Portfolio';
-    sections.get(section).push(`- [${label}](${site}${path}) — ${description}`);
+    sections.get(section).push(`- [${label}](${site}${path}) · ${description}`);
   }
   const directory = [...sections]
     .filter(([, rows]) => rows.length)

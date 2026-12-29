@@ -71,6 +71,7 @@ function content({ path }) {
           '/projects',
           '/playground',
           '/about',
+          '/achievements',
           '/services',
           '/publications',
           '/cv',
@@ -80,20 +81,20 @@ function content({ path }) {
     case '/projects':
       return [
         '## Project archive',
-        bulletList(work.map(([slug, , , summary]) => link('/projects/' + slug) + ' — ' + summary)),
+        bulletList(work.map(([slug, , , summary]) => link('/projects/' + slug) + ' · ' + summary)),
         '## Achievements',
         awards(),
       ];
+    case '/achievements':
+      return [awards(), related(['/about', '/projects'])];
     case '/about':
-    case '/cv':
       return [
         'Product Engineer / Creative Engineer · Indonesia',
         '## Experience',
         experience('Work'),
         '## Education',
         experience('Education'),
-        ...(path === '/about' ? ['## Achievements', awards()] : []),
-        related(['/projects', '/contact']),
+        related(['/achievements', '/projects', '/cv', '/contact']),
       ];
     case '/services':
       return [
@@ -109,7 +110,7 @@ function content({ path }) {
       return [
         bulletList(
           publishedArticles.map(
-            (article) => `[${article.title}](${article.url}) — ${article.description}`
+            (article) => `[${article.title}](${article.url}) · ${article.description}`
           )
         ),
       ];

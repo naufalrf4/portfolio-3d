@@ -89,12 +89,9 @@
   color: var(--ink);
   border-color: var(--ink);
 }
-.ra-tool :is(.ra-object, .ra-swing, .ra-write, .ra-waves, .ra-knot) {
+.ra-tool :is(.ra-object, .ra-write, .ra-waves, .ra-knot) {
   transform-box: fill-box;
   transform-origin: center;
-}
-.ra-tool .ra-swing {
-  transform-origin: 50% 8%;
 }
 .ra-tool .ra-reply {
   opacity: 0;
@@ -107,9 +104,6 @@
 }
 .ra-tool[aria-pressed='true'] .ra-lift {
   transform: translateY(-26px);
-}
-.ra-tool[aria-pressed='true'] .ra-swing {
-  transform: rotate(17deg);
 }
 .ra-tool[aria-pressed='true'] .ra-write {
   transform: translate(30px, -8px) rotate(13deg);
@@ -264,7 +258,7 @@
   html:not(.still) .ra-sample:is(:hover, :focus-visible) .ra-approval {
     transform: rotate(-12deg) scale(1.16);
   }
-  html:not(.still) .ra-tool :is(.ra-object, .ra-lift, .ra-write, .ra-swing, .ra-waves, .ra-knot),
+  html:not(.still) .ra-tool :is(.ra-object, .ra-lift, .ra-write, .ra-waves, .ra-knot),
   html:not(.still) .ra-thumb {
     transition: transform 0.34s cubic-bezier(0.19, 0.78, 0.31, 1.24);
   }

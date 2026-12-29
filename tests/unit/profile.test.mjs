@@ -84,14 +84,14 @@ test('Profile projections exclude identity data, third-party images and signed r
   );
 });
 
-test('CV is a separate printable résumé with text download and no embedded private file', () => {
+test('About opens a PDF without duplicating the profile as a text résumé', () => {
+  assert.match(page('/about'), /Open CV PDF/);
   const cv = page('/cv');
-  assert.match(cv, /class="resume"/);
-  assert.match(cv, /data-print-cv/);
-  assert.match(cv, /id="download"/);
-  assert.match(cv, /Naufal Rizqullah Firdaus/);
-  assert.match(cv, /PostgreSQL/);
-  assert.doesNotMatch(cv, /X-Amz-|cloudflarestorage|class="skills"|<form/);
+  assert.match(cv, /href="\/cv"/);
+  assert.doesNotMatch(
+    cv,
+    /class="resume"|data-print-cv|id="download"|X-Amz-|cloudflarestorage|class="skills"|<form/
+  );
 });
 
 test('services render original SVG illustrations with their case studies before hydration', () => {

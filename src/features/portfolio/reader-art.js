@@ -31,28 +31,6 @@ const sheet = (
 </svg>`;
 
 // Illustration toggles are independent of the page controls.
-function badge() {
-  return (
-    lines +
-    paths('M107 3 148 58 199 4 215 4 154 84 138 84 84 3Z', red) +
-    paths('M102 4 144 65M195 10 158 54', 'none', paper, 3) +
-    group(
-      'swing',
-      `<g transform="rotate(-9 149 102)">
-    ${paths('M64 58 235 58 247 70 247 171 237 182 66 182 55 171 55 68Z', cyan)}
-    ${paths('M58 48 229 48 241 60 241 161 231 172 60 172 49 161 49 58Z', paper)}
-    ${paths('M160 49H228L239 61V118L195 172H160Z', lilac, 'none')}
-    ${paths('M201 50H228L239 61V118L195 172H173Z', 'url(#ra-print)', 'none')}
-    ${paths('M125 62H165', 'none', ink, 9)}
-    <image href="${asset('avatar.webp')}" x="65" y="77" width="76" height="76"/>
-    <rect x="65" y="77" width="76" height="76" stroke="${ink}" stroke-width="4" fill="none"/>
-    ${type(151, 106, 24, '~/nau')}
-    ${repeat(11, (i) => paths(`M${155 + i * 6} 124v${i % 2 ? 16 : 23}`, 'none', ink, i % 3 ? 2 : 5))}
-    </g>`
-    )
-  );
-}
-
 function fieldNotes() {
   const cover =
     paths('M92 22H218L232 35V183L219 196H74V38Z', red) +
@@ -314,7 +292,6 @@ const plates = {
   '/overview': ['Lift Naufal’s photograph', fieldNotes],
   '/links': ['Expand the radio signal', mast, 'spread'],
   '/ngl': ['Lift the anonymous note', () => mail(true), 'spread'],
-  '/cv': ['Turn the ~/nau studio badge', badge],
   '/auth/error': ['Move the pen', guestbook, 'spread'],
   '/auth/sign-in': ['Move the pen', guestbook, 'spread'],
   '/404': ['Lift the studio pin', atlas, 'spread'],
