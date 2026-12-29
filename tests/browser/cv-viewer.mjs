@@ -55,7 +55,7 @@ async function inspect(width, height, image) {
   try {
     const pageImage = page.locator('#cv-page');
     const view = page.locator('#cv-view');
-    const text = page.locator('#cv-text');
+    const description = page.locator('#cv-description');
     const control = (key) => page.locator('[data-cv="' + key + '"]');
     await page.goto(origin + '/cv');
     await pageImage.waitFor();
@@ -120,14 +120,14 @@ async function inspect(width, height, image) {
     await view.focus();
     await page.keyboard.press('0');
     assert.ok(await view.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
-    await control('text').click();
-    assert.ok(await text.isVisible());
-    assert.equal(await text.locator('b').count(), 0);
-    assert.ok(await text.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
+    assert.equal(await control('text').count(), 0);
+    assert.equal(await pageImage.getAttribute('aria-describedby'), 'cv-description');
+    assert.ok(await description.isHidden());
+    assert.equal(await description.locator('b').count(), 0);
     await control('next').click();
-    await text.filter({ hasText: 'Sample page 2' }).waitFor();
+    await description.filter({ hasText: 'Sample page 2' }).waitFor({ state: 'attached' });
     assert.ok(await control('next').isDisabled());
-    await control('text').click();
+    assert.ok(await pageImage.isVisible());
     await control('prev').click();
     await pageImage.waitFor();
     assert.deepEqual(calls, ['?page=1', '?page=2', '?page=1']);
@@ -136,8 +136,13 @@ async function inspect(width, height, image) {
         canvas.getContext = () => null;
       });
       await control('next').click();
-      await text.filter({ hasText: 'Sample page 2' }).waitFor();
-      assert.ok(!(await control('text').isVisible()));
+      await description.filter({ hasText: 'Sample page 2' }).waitFor({ state: 'attached' });
+      assert.ok(
+        await pageImage.evaluate((el) =>
+          getComputedStyle(el).backgroundImage.startsWith('url("data:image/png;')
+        )
+      );
+      assert.ok(await description.isHidden());
     }
     if (width !== 390) return;
 
@@ -173,7 +178,7 @@ async function inspect(width, height, image) {
     assert.equal(await page.locator('#cv-count').textContent(), '2 / 2');
 
     const prior = await pageImage.elementHandle();
-    const priorText = await text.elementHandle();
+    const priorText = await description.elementHandle();
     const leave = async () => {
       await page.locator('.reader-toolbar a[data-path="/publications"]').click();
       await page.locator('#panel[data-route="/publications"]').waitFor();

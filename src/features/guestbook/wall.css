@@ -125,9 +125,8 @@
     font-size: 14px;
   }
   #panel[data-route='/guestbook'] #login {
-    font-size: 21px;
     min-height: 44px;
-    padding: 7px 14px;
+    padding: 7px 12px;
     margin: 0;
   }
   #notes {
@@ -170,6 +169,30 @@
 }
 #write-note:empty {
   display: none;
+}
+#login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 48px;
+  padding: 10px 18px;
+  border-radius: 5px;
+  color: #1f1f1f;
+  background: white;
+  font:
+    600 15px/1.35 system-ui,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+}
+#login svg {
+  flex: 0 0 20px;
+  stroke: none;
+}
+#login:hover,
+#login:focus-visible {
+  background: #e7f3ff;
 }
 #write-note p {
   flex: 1 1 18em;
@@ -260,7 +283,8 @@
   #write-note {
     padding: 14px 12px;
   }
-  #write-note .btn {
+  #write-note .btn,
+  #login {
     width: 100%;
     justify-content: center;
   }

@@ -18,13 +18,10 @@ export function cvMarkup() {
         <button type="button" data-cv="fit" title="Fit to width">Fit</button>
         ${control('plus', 'Zoom in', 'M5 12h14M12 5v14')}
       </div>
-      <button type="button" data-cv="text" aria-pressed="false" hidden>
-        ${icon('M4 6h16M4 12h11M4 18h14')}Text view
-      </button>
     </div>
     <div id="cv-view" role="region" tabindex="0" aria-label="CV page" hidden>
-      <canvas id="cv-page" width="1" height="1" role="img"></canvas>
-      <div id="cv-text" role="document" hidden></div>
+      <canvas id="cv-page" width="1" height="1" role="img" aria-describedby="cv-description"></canvas>
+      <span id="cv-description" hidden></span>
     </div>
     <div class="cv-message">
       <svg viewBox="0 0 104 104" aria-hidden="true" stroke-width="3">
@@ -50,29 +47,28 @@ export async function mountCv(main, signal) {
   const tools = find('.cv-tools');
   const view = find('#cv-view');
   const canvas = find('#cv-page');
-  const text = find('#cv-text');
+  const description = find('#cv-description');
   const status = find('#cv-status');
   const message = find('.cv-message');
   const retry = button('retry');
-  const toggle = button('text');
   const image = new Image();
   let page = 1,
     total = 0,
     zoom = 100,
-    busy = false,
-    readingText = false;
+    busy = false;
 
   function releasePage() {
     image.removeAttribute('src');
     canvas.width = canvas.height = 0;
-    text.textContent = '';
+    canvas.style.removeProperty('background-image');
+    description.textContent = '';
   }
   signal.addEventListener('abort', releasePage, { once: true });
 
   function resize(level) {
     const top = view.scrollTop / (view.scrollHeight || 1);
     const center = (view.scrollLeft + view.clientWidth / 2) / (view.scrollWidth || 1);
-    const max = readingText ? 175 : 300;
+    const max = 300;
     zoom = Math.min(max, Math.max(75, level));
     view.style.setProperty('--cv-zoom', zoom / 100);
     button('plus').disabled = zoom >= max;
@@ -82,14 +78,6 @@ export async function mountCv(main, signal) {
     fit.setAttribute('aria-label', 'Fit to width. Zoom ' + zoom + '%');
     view.scrollLeft = center * view.scrollWidth - view.clientWidth / 2;
     view.scrollTop = top * view.scrollHeight;
-  }
-
-  function showPage(level) {
-    canvas.hidden = readingText;
-    text.hidden = !readingText;
-    toggle.setAttribute('aria-pressed', String(readingText));
-    resize(level);
-    view.scrollTop = view.scrollLeft = 0;
   }
 
   async function load(number) {
@@ -128,20 +116,19 @@ export async function mountCv(main, signal) {
       canvas.width = image.naturalWidth;
       canvas.height = image.naturalHeight;
       const paper = canvas.getContext('2d');
-      paper?.drawImage(image, 0, 0);
-      text.textContent = typeof data.text === 'string' ? data.text.trim() : '';
-      if (!paper && !text.textContent) throw new Error();
+      if (paper) paper.drawImage(image, 0, 0);
+      else canvas.style.backgroundImage = 'url("' + image.src + '")';
+      description.textContent = typeof data.text === 'string' ? data.text.trim() : '';
       total = data.total;
       canvas.setAttribute('aria-label', 'CV page ' + page + ' of ' + total);
-      toggle.hidden = !paper || !text.textContent;
-      if (toggle.hidden) readingText = !paper;
       message.hidden = true;
       view.hidden = find('.cv-size').hidden = false;
       status.textContent = '';
-      showPage(zoom);
+      resize(zoom);
+      view.scrollTop = view.scrollLeft = 0;
     } catch {
       if (signal.aborted) return;
-      find('.cv-size').hidden = toggle.hidden = true;
+      find('.cv-size').hidden = true;
       status.textContent = 'Couldn’t open page ' + page + '. Check your connection and try again.';
       retry.hidden = false;
     } finally {
@@ -162,10 +149,7 @@ export async function mountCv(main, signal) {
     async (event) => {
       const key = event.target.closest('[data-cv]')?.dataset.cv;
       if (!key || busy) return;
-      if (key === 'text') {
-        readingText = !readingText;
-        showPage(100);
-      } else if (key === 'prev' || key === 'next' || key === 'retry') {
+      if (key === 'prev' || key === 'next' || key === 'retry') {
         const focus = document.activeElement;
         await load(page + (key === 'prev' ? -1 : key === 'next' ? 1 : 0));
         if (

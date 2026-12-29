@@ -7,7 +7,13 @@ import { join, extname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launch, profile } from './browser.mjs';
 import { checkPages } from './checks/pages.mjs';
-import { boardFor, evaluateTurn } from '../../packages/contracts/src/arcade.ts';
+import { checkSprint } from './checks/sprint.mjs';
+import {
+  boardFor,
+  circuitDepth,
+  evaluateTurn,
+  rounds,
+} from '../../packages/contracts/src/arcade.ts';
 import { guestbookAuth } from './checks/guestbook-auth.mjs';
 
 const site = 'https://3d.naufalrf.net';
@@ -146,6 +152,7 @@ async function fakeAdmin(input, init) {
     switch (path) {
       case 'games/rush':
       case 'games/echo':
+      case 'games/sprint':
         return ok({ leaders: [] });
       case 'games/circuit':
         if (n === 1) await firstScores.promise;
@@ -220,7 +227,7 @@ async function fakeAdmin(input, init) {
       assert.equal(req.headers.get('x-portfolio-source-path'), '/playground');
       assert.deepEqual(Object.keys(body).sort(), ['alias', 'game', 'turnstileToken']);
       assert.equal(body.alias, 'Test Pilot');
-      assert.equal(body.game, 'circuit');
+      assert.equal(body.game, n === 1 ? 'circuit' : 'sprint');
       arcade = {
         id: crypto.randomUUID(),
         game: body.game,
@@ -228,7 +235,7 @@ async function fakeAdmin(input, init) {
         lives: 3,
         score: 0,
         streak: 0,
-        board: boardFor('circuit', 0, () => 0),
+        board: boardFor(body.game, 0, () => 0),
         done: false,
       };
       return ok({ turn: arcade, token: arcadeToken });
@@ -249,7 +256,7 @@ async function fakeAdmin(input, init) {
       arcade = {
         ...arcade,
         ...result,
-        board: result.done ? '' : boardFor('circuit', result.round, () => 0),
+        board: result.done ? '' : boardFor(arcade.game, result.round, () => 0),
       };
       if (n === 1) return failure(503);
       return ok({ turn: arcade });
@@ -699,6 +706,8 @@ async function run(context, page) {
   await contains('#notes .wall-entry p', wallText);
   assert.equal(await at('#notes em').count(), 0);
   await at('#login[href="/api/auth/guestbook-start"]').waitFor();
+  assert.equal((await at('#login').innerText()).trim(), 'Sign in with Google');
+  assert.equal(await at('#login svg[aria-hidden="true"] path[fill]').count(), 4);
   if (mobile) {
     const original = page.viewportSize();
     for (const [width, height] of [
@@ -857,22 +866,32 @@ async function run(context, page) {
   const cookie = (await context.cookies(site)).find((c) => c.name === '__Host-nau-arcade');
   assert(cookie?.httpOnly && cookie.secure && cookie.value === arcadeToken);
   assert(!(await page.evaluate(() => document.cookie.includes('nau-arcade'))));
-  for (let round = 0; round < 4; round++) {
+  for (let round = 0; round < rounds; round++) {
     await at('.arc-stage[data-state=playing] .arc-pads').waitFor();
-    for (let pad = 1; pad <= round + 2; pad++)
+    for (let pad = 1; pad <= circuitDepth(round); pad++)
       await click('.arc-pads button:nth-child(' + pad + ')');
     if (round === 0) {
       await contains('.arc-result button', 'Retry');
       await click('.arc-result button');
     }
-    await contains('.arc-result button', round === 3 ? 'Back to arcade' : 'Next round');
+    await contains('.arc-result button', round === rounds - 1 ? 'Back to arcade' : 'Next round');
     await click('.arc-result button');
   }
   await contains('[data-leaders] li', 'Test Pilot');
-  assert.equal(await at('[data-leaders] b').innerText(), '3,300');
+  assert.equal(await at('[data-leaders] b').innerText(), '6,600');
   assert.equal(counters['challenge arcade'], 2);
   assert.equal(counters['POST games/start'], 1);
-  assert.equal(counters['POST games/turn'], 5);
+  assert.equal(counters['POST games/turn'], rounds + 1);
+  const sprint = await checkSprint(page, false, 'ranked');
+  assert.equal(sprint.score, 1400);
+  assert.equal(sprint.gates, 5);
+  assert.equal(arcade.game, 'sprint');
+  assert.equal(arcade.round, 1);
+  assert.equal(arcade.score, sprint.score);
+  assert.equal(counters['challenge arcade'], 3);
+  assert.equal(counters['POST games/start'], 2);
+  assert.equal(counters['POST games/turn'], rounds + 2);
+  assert(!(await page.evaluate(() => document.cookie.includes('nau-arcade'))));
   assert.equal(counters['handled failures'], 6);
   assert.equal(proofs.size, 0, 'Unconsumed Turnstile proof');
   for (const path of [

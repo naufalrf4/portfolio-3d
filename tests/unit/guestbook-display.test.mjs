@@ -205,10 +205,12 @@ test('names, unbroken tokens and failed portraits stay bounded while paging', (t
   assert.ok(snippets.length >= 3);
   assert.ok(snippets.every((v) => v.length <= 32 && !v.includes('\uFFFD') && v.isWellFormed()));
   images[0].onerror();
+  texts.length = 0;
   displays.page(1);
   tick();
   displays.page(-1);
   tick();
+  assert.ok(texts.includes('X'), 'initials remain visible when the photo cannot be painted');
   assert.equal(images.length, 7, 'do not keep requesting a blocked portrait');
 });
 
@@ -258,7 +260,9 @@ test('paging back restores the shuffled note and a reader refresh keeps the curr
 
 test('each reader illustration is a local SVG and only public media can enter photo planes', () => {
   const sources = [4, 6, 7, 8, 10, 11, 12].map((area) => projectionSource(area, 0, {}));
-  sources.push(...[1, 2].map((i) => projectionSource(6, i, {})));
+  sources.push(...[1, 2, 3].map((i) => projectionSource(6, i, {})));
+  for (const title of ['Aquarium', 'Protocol', 'Sensor', 'University', '<script>bad()'])
+    sources.push(projectionSource(7, 1, { title }));
   assert.equal(new Set(sources).size, sources.length);
   for (const url of sources) {
     assert.ok(url.startsWith('data:image/svg+xml;charset=utf-8,'));
