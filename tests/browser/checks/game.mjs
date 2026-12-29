@@ -41,8 +41,8 @@ export default async function game() {
     click('.enter');
     check($('#welcome').open && document.activeElement.id === 'begin', 'welcome and focus');
     check(
-      $('#welcome [data-game-audio]').getAttribute('aria-pressed') === 'false',
-      'sound defaults off'
+      $('#welcome [data-game-audio]').getAttribute('aria-pressed') === 'true',
+      'pilot audio defaults on'
     );
     check($('.earth strong').textContent.startsWith('EARTH-'), 'universe label');
     $$('#welcome button').forEach((b) => inspect(b, true));
@@ -51,6 +51,20 @@ export default async function game() {
     await tick();
     check(canvas.dataset.area === 'About', 'About after Play');
     check($('#world.roaming') && !$('#world.inspecting'), 'third person');
+    const dock = $('.radio').getBoundingClientRect();
+    click('#expand');
+    const open = $('.radio').getBoundingClientRect();
+    const deck = $('#deck').getBoundingClientRect();
+    check(
+      open.x === dock.x && open.width === dock.width && open.y === dock.y,
+      'radio controls remain anchored'
+    );
+    check(
+      deck.left >= 0 && deck.right <= innerWidth && deck.top >= 0 && deck.bottom <= open.top,
+      'radio panel fits'
+    );
+    check(document.activeElement.matches('#deck input'), 'keyboard reaches the volume control');
+    click('#expand');
     $$('.travel button,.online,.radio button,.chat,#stick').forEach((b) => inspect(b));
     check($('.screen-controls small').textContent.startsWith('01'), 'first profile item');
     click('[data-command=later]');
@@ -96,6 +110,25 @@ export default async function game() {
         'landed ' + names[i]
       );
       check($('.place').textContent === names[i] && $('#map').hidden, 'location ' + names[i]);
+      const call = $('#operator');
+      check(
+        visible(call) &&
+          call.dataset.clip === names[i].toLowerCase() &&
+          call.querySelector('strong').textContent === $('#world').dataset.pilot &&
+          call.querySelector('p').textContent.length > 0,
+        'pilot introduction at ' + names[i]
+      );
+      const rect = call.getBoundingClientRect();
+      for (const control of $$('.travel button,.radio button,.chat,#stick').filter(visible)) {
+        const b = control.getBoundingClientRect();
+        check(
+          b.left >= rect.right ||
+            b.right <= rect.left ||
+            b.top >= rect.bottom ||
+            b.bottom <= rect.top,
+          'comms overlaps ' + label(control) + ' at ' + names[i]
+        );
+      }
       check($$('.destinations button[aria-pressed=true]').length === 1, 'active pin ' + names[i]);
       inspect($('[data-command=visit]'));
       inspect($('.travel-actions [data-command=fly]'));

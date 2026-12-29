@@ -27,7 +27,7 @@ test('each Presence pilot resolves one portrait, world, project filter and power
       pilot.name
     );
     assert.ok(
-      existsSync(new URL('../../public/assets/sounds/' + pilot.sound + '.mp3', import.meta.url))
+      existsSync(new URL('../../public/assets/audio/fx/' + pilot.sound + '.mp3', import.meta.url))
     );
   }
 });

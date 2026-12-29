@@ -1,6 +1,68 @@
 import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
-import { origin } from '../browser.mjs';
+import { load, origin } from '../browser.mjs';
+
+async function checkPilotAudio(page) {
+  // Simulate a browser denying only the initial autoplay request. All later
+  // calls use the real player and trusted keyboard input.
+  await page.addInitScript(() => {
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      HTMLMediaElement.prototype.play = play;
+      window.menuTried = true;
+      return Promise.reject(new DOMException('Gesture needed', 'NotAllowedError'));
+    };
+  });
+  await load(page);
+  assert(await page.evaluate(() => window.menuTried && document.querySelector('audio').paused));
+  const track = await page.locator('aside audio').elementHandle();
+  const press = (s) => page.locator(s).press('Enter');
+  const take = async (pilot, clip, action) => {
+    const path = '/assets/audio/voice/' + pilot.toLowerCase() + '/' + clip + '.mp3';
+    const request = page.waitForResponse((r) => new URL(r.url()).pathname === path && r.ok());
+    await action();
+    await request;
+    await page.waitForFunction(
+      ({ pilot, clip }) => {
+        const call = document.querySelector('#operator');
+        return (
+          !call.hidden &&
+          call.dataset.clip === clip &&
+          call.querySelector('strong').textContent === pilot
+        );
+      },
+      { pilot, clip }
+    );
+  };
+  for (const pilot of ['Byte', 'Fuse', 'Relay', 'Echo', 'Prism', 'Nau'])
+    await take(pilot, 'hello', () => press('.next'));
+  await page.waitForFunction(
+    (a) => !a.paused && a.loop && a.currentTime > 0 && a.volume < 0.11,
+    track
+  );
+  const start = await track.evaluate((a) => a.currentTime);
+  await press('.enter');
+  await take('Nau', 'about', () => press('#begin'));
+  for (const location of ['services', 'guestbook'])
+    await take('Nau', location, () => press('.travel-actions [data-command=fly]'));
+  await page.waitForFunction(
+    ({ a, start }) => a.isConnected && a.currentTime > start && a.volume < 0.11,
+    { a: track, start }
+  );
+  const visibility = (hidden) =>
+    page.evaluate((value) => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  await visibility(true);
+  assert(await track.evaluate((a) => a.paused));
+  await visibility(false);
+  await page.waitForFunction((a) => !a.paused && Math.abs(a.volume - 0.35) < 0.001, track);
+  await press('#toggle');
+  await take('Nau', 'work', () => press('.travel-actions [data-command=fly]'));
+  assert(await track.evaluate((a) => a.paused), 'Travel restarted the paused soundtrack');
+  await track.dispose();
+}
 
 async function checkGameAudio(page) {
   assert.deepEqual(
@@ -21,17 +83,20 @@ async function checkGameAudio(page) {
   const toggle = page.locator('#controls [data-game-audio]');
   await page.locator('#help').press('Enter');
   await toggle.press('Enter');
+  assert.equal(await page.locator('[data-game-audio][aria-pressed=true]').count(), 0);
+  await toggle.press('Enter');
   await page.waitForFunction(() => window.voiceStarted);
   assert.equal(await page.locator('[data-game-audio][aria-pressed=true]').count(), 2);
-  await toggle.press('Enter');
-  assert.equal(await page.locator('[data-game-audio][aria-pressed=true]').count(), 0);
   await page.locator('#help-close').press('Enter');
-  const clips = await readdir(new URL('../../../public/assets/sounds/', import.meta.url));
-  assert.equal(clips.length, 12);
+  const clips = (
+    await readdir(new URL('../../../public/assets/audio/', import.meta.url), { recursive: true })
+  ).filter((file) => file.endsWith('.mp3') && file !== 'overpass-fm.mp3');
+  assert.equal(clips.filter((file) => file.startsWith('fx/')).length, 23);
+  assert.equal(clips.filter((file) => file.startsWith('voice/')).length, 90);
   await page.evaluate(async (files) => {
     const context = new OfflineAudioContext(1, 1, 44100);
     for (const file of files) {
-      const response = await fetch('/assets/sounds/' + file);
+      const response = await fetch('/assets/audio/' + file);
       const buffer = await context.decodeAudioData(await response.arrayBuffer());
       if (!buffer.getChannelData(0).some((sample) => Math.abs(sample) > 0.02))
         throw new Error('Silent clip ' + file);
@@ -69,6 +134,7 @@ export default async function media(page) {
   assert(await track.evaluate((a) => a.paused && a.currentTime === 0 && !a.autoplay));
   const press = (s) => page.locator(s).press('Enter');
   await press('#expand');
+  assert(await page.locator('#deck input').evaluate((el) => el === document.activeElement));
   await press('#mute');
   await page.locator('#deck input[type=range]').fill('61');
   await press('#toggle');
@@ -87,11 +153,13 @@ export default async function media(page) {
   await press('#toggle');
   await page.waitForFunction((a) => a.paused, track);
   await track.dispose();
+  await checkPilotAudio(page);
   return {
     knotKeyboard: true,
     knotDrag: true,
     knotFallback: true,
     radioPersisted: true,
+    pilotAudio: true,
     gameClips,
   };
 }

@@ -1,105 +1,140 @@
 import { asset } from '../../shared/assets.js';
+import { voicePath } from './lines.js';
 
-// Two independent buses. The radio keeps its own volume and playback state.
-export function gameAudio(signal) {
-  const buttons = document.querySelectorAll('[data-game-audio]');
-  const samples = new Map();
-  const voices = new Set(['welcome', 'explore', 'circuit', 'rooftop']);
-  const lanes = new Map();
+// Decode on demand. A bounded cache keeps visiting other pilots from pinning
+// the entire voice library in memory. Music streams on its own media element.
+export function gameAudio(hero, signal, radio) {
+  const toggles = document.querySelectorAll('[data-game-audio]');
+  const cache = new Map(),
+    lanes = new Map();
   let context,
-    enabled = false;
+    enabled = true,
+    activated = false;
+  const listen = (target, event, fn) =>
+    target.addEventListener(event, fn, { signal, capture: true });
   function stop(lane) {
-    const request = lanes.get(lane);
+    const current = lanes.get(lane);
+    if (!current) return;
     lanes.delete(lane);
-    if (request?.node) request.node.stop();
+    if (lane === 'voice') radio.duck(false);
+    if (!current.node) return;
+    const now = context.currentTime;
+    current.gain.gain.setTargetAtTime(0, now, 0.009);
+    current.node.stop(now + 0.04);
   }
   function silence() {
-    stop('voice');
-    stop('fx');
+    for (const lane of lanes.keys()) stop(lane);
   }
-  function load(name) {
-    if (!samples.has(name)) {
-      const task = fetch(asset('sounds/' + name + '.mp3'), { signal })
-        .then((response) => {
-          if (!response.ok) throw new Error('Missing sound');
-          return response.arrayBuffer();
-        })
-        .then((bytes) => context.decodeAudioData(bytes))
-        .catch(() => {
-          samples.delete(name);
-          return null;
-        });
-      samples.set(name, task);
+  function load(path) {
+    if (cache.has(path)) {
+      const clip = cache.get(path);
+      cache.delete(path);
+      cache.set(path, clip);
+      return clip;
     }
-    return samples.get(name);
+    const request = fetch(asset(path), { signal })
+      .then((response) => {
+        if (!response.ok) throw new Error('Missing sound');
+        return response.arrayBuffer();
+      })
+      .then((bytes) => context.decodeAudioData(bytes))
+      .catch(() => {
+        if (cache.get(path) === request) cache.delete(path);
+        return null;
+      });
+    cache.set(path, request);
+    if (cache.size > 16) cache.delete(cache.keys().next().value);
+    return request;
   }
-  async function cue(name) {
-    if (!enabled || document.hidden || signal.aborted) return;
-    const voice = voices.has(name),
-      lane = voice ? 'voice' : 'fx';
-    if (voice && name !== 'circuit' && lanes.has('voice')) return;
+  function state(value, failed = false) {
+    enabled = value;
+    for (const button of toggles) {
+      button.setAttribute('aria-pressed', String(value));
+      button.querySelector('strong').textContent = failed ? 'Unavailable' : value ? 'On' : 'Off';
+    }
+  }
+  function resume() {
+    try {
+      context ??= new AudioContext();
+      if (context.state !== 'running') context.resume().catch(() => state(false, true));
+    } catch {
+      state(false, true);
+    }
+  }
+  function activate(event) {
+    if (!event.isTrusted || event.ctrlKey || event.metaKey || event.altKey) return;
+    const start = event.target.closest?.('#begin,#explore-room');
+    if (hero.inert && !start) return;
+    if (event.type === 'keydown') {
+      if (
+        !/^(Arrow|Key[WEASDFMRV]|Space|Enter)/.test(event.code) ||
+        event.target.closest?.('input,textarea,select,a') ||
+        (!start && !hero.contains(event.target) && event.target.closest?.('button'))
+      )
+        return;
+    } else if (!hero.contains(event.target) && !start) return;
+    activated = true;
+    radio.start();
+    if (enabled && context?.state !== 'running') resume();
+  }
+  // Mobile browsers can grant activation only at the end of a tap.
+  for (const type of ['pointerdown', 'touchend', 'keydown', 'click'])
+    listen(document, type, activate);
+  for (const toggle of toggles)
+    listen(toggle, 'click', () => {
+      state(!enabled);
+      if (!enabled) return silence();
+      activated = true;
+      resume();
+      cue('select');
+    });
+  state(true);
+  async function play(path, lane, volume, rate = 1) {
+    if (!enabled || !activated || !context || signal.aborted || document.hidden) return;
     stop(lane);
-    const request = { name };
-    lanes.set(lane, request);
-    const buffer = await load(name);
-    if (lanes.get(lane) !== request) return;
+    const current = {};
+    lanes.set(lane, current);
+    const buffer = await load(path);
+    if (lanes.get(lane) !== current) return;
     if (!buffer || context.state !== 'running') {
       lanes.delete(lane);
       return;
     }
     const node = context.createBufferSource(),
       gain = context.createGain();
-    gain.gain.value = voice ? 0.94 : name === 'select' ? 0.23 : 0.37;
     node.buffer = buffer;
+    node.playbackRate.value = rate;
+    gain.gain.value = volume;
     node.connect(gain).connect(context.destination);
     node.onended = () => {
       node.disconnect();
       gain.disconnect();
-      if (lanes.get(lane) === request) lanes.delete(lane);
+      if (lanes.get(lane) !== current) return;
+      lanes.delete(lane);
+      if (lane === 'voice') radio.duck(false);
     };
-    request.node = node;
+    current.node = node;
+    current.gain = gain;
+    if (lane === 'voice') radio.duck(true);
     node.start();
   }
-  function state(value, failed = false) {
-    enabled = value;
-    for (const button of buttons) {
-      button.setAttribute('aria-pressed', String(value));
-      button.querySelector('strong').textContent = failed ? 'Unavailable' : value ? 'On' : 'Off';
-    }
+  function cue(name, level = 0.33, lane = 'fx', rate = 1) {
+    return play('audio/fx/' + name + '.mp3', lane, level, rate);
   }
-  async function toggle() {
-    if (enabled) {
+  listen(document, 'visibilitychange', () => {
+    if (document.hidden) {
       silence();
-      state(false);
-      return;
-    }
-    try {
-      // Never start or fetch audio until a visitor asks for it.
-      context ??= new AudioContext();
-      await context.resume();
-      if (signal.aborted) return;
-      state(true);
-      cue('welcome');
-    } catch {
-      state(false, true);
-    }
-  }
-  for (const button of buttons) button.addEventListener('click', toggle, { signal });
-  document.addEventListener(
-    'visibilitychange',
-    () => {
-      if (document.hidden) silence();
-    },
-    { signal }
-  );
+      context?.suspend().catch(() => {});
+    } else if (activated && enabled) resume();
+  });
   signal.addEventListener(
     'abort',
     () => {
       silence();
-      samples.clear();
+      cache.clear();
       context?.close().catch(() => {});
     },
     { once: true }
   );
-  return { cue, silence };
+  return { cue, silence, stop, say: (pilot, clip) => play(voicePath(pilot, clip), 'voice', 0.94) };
 }

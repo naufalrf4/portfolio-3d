@@ -88,8 +88,8 @@ const guide = setupGuide(() => {
   game.clearInput();
 });
 const data = portfolio((id, rows) => game.setFeed(id, rows), updateHead);
-const game = setupHero(world, reduced, go, markLocation, data.feed);
-const player = radio($('aside'), game.closeMap);
+const player = radio($('aside'), () => game.closeMap());
+const game = setupHero(world, reduced, go, markLocation, data.feed, player);
 $('#explore-room').onclick = () => {
   settings(false);
   if (!panel.hidden || !transit.hidden) go('/');
@@ -160,6 +160,8 @@ async function render({ resume = false, instant = false } = {}) {
   const heading = home ? 'Naufal Rizqullah Firdaus' : main.querySelector('h1').textContent;
   if (home) {
     transit.hidden = panel.hidden = true;
+    // A blocked menu start is retried by the first game gesture.
+    if (instant && !navigator.connection?.saveData) player.start();
     game.resume(!resume, signal);
   } else if (!same || panel.hidden) {
     panel.hidden = true;

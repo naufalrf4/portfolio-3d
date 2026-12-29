@@ -468,8 +468,14 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     select: ui.select,
     inspect: () => inspect(!inspecting),
     computer: enterComputer,
-    earlier: () => displays.page(-1),
-    later: () => displays.page(1),
+    earlier: () => {
+      displays.page(-1);
+      ui.turnPage();
+    },
+    later: () => {
+      displays.page(1);
+      ui.turnPage();
+    },
     visit,
     power,
     wave,

@@ -1,0 +1,168 @@
+/* Short radio calls replace the idle control hints. The world display remains clear. */
+#operator {
+  --face: 0%;
+  position: absolute;
+  left: 50%;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  width: min(512px, calc(100% - 510px));
+  z-index: 12;
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: center;
+  gap: 13px;
+  padding: 7px 17px 7px 11px;
+  pointer-events: none;
+  background: #0a0919f5;
+  color: var(--paper);
+  box-shadow: 3px 3px 0 #080615;
+  border: 1px solid #817995;
+  border-left: 3px solid var(--cyan);
+  transform: translateX(-50%);
+}
+#operator[hidden],
+.reading #operator,
+#world:not(.roaming) #operator,
+#world:is(.mapping, .falling, .flying, .inspecting, .autowalk) #operator,
+.roaming:has(#operator:not([hidden])) :is(.hints, .touch-tip) {
+  display: none;
+}
+#operator i {
+  background: var(--cyan) url('/assets/pilots.webp') var(--face) center/600% auto no-repeat;
+  aspect-ratio: 1;
+  border: 1px solid var(--paper);
+  transform: rotate(-4deg);
+  box-shadow: 2px 2px 0 var(--red);
+}
+#operator .channel {
+  font: 700 11px/1.15 monospace;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--cyan);
+}
+#operator .channel span {
+  color: #b6b5cf;
+}
+#operator b {
+  flex: 0 0 26px;
+  height: 10px;
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px);
+  clip-path: polygon(
+    0 30%,
+    14% 23%,
+    20% 42%,
+    35% 0,
+    57% 45%,
+    68% 12%,
+    87% 35%,
+    100% 21%,
+    100% 66%,
+    80% 77%,
+    62% 54%,
+    43% 100%,
+    28% 62%,
+    10% 88%,
+    0 57%
+  );
+}
+#operator p {
+  margin: 3px 0 0;
+  font:
+    500 15px/1.25 system-ui,
+    sans-serif;
+  text-transform: none;
+  letter-spacing: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) #operator {
+    animation: tune-in 0.2s ease-out;
+  }
+  html:not(.still) #operator b {
+    animation: voice-meter 0.46s steps(4) alternate 10;
+  }
+}
+@keyframes tune-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@keyframes voice-meter {
+  from {
+    transform: scaleY(0.45);
+  }
+  to {
+    transform: scaleY(1.15);
+  }
+}
+@media (max-width: 1050px) {
+  #operator {
+    width: min(450px, calc(100% - 294px));
+  }
+}
+@media (max-width: 720px), (max-height: 580px) and (orientation: landscape) {
+  #operator {
+    left: 108px;
+    right: 68px;
+    width: auto;
+    bottom: max(5px, env(safe-area-inset-bottom));
+    padding: 5px 7px;
+    gap: 8px;
+    transform: none;
+    grid-template-columns: 32px minmax(0, 1fr);
+  }
+  #operator .channel {
+    font-size: 10px;
+    gap: 5px;
+  }
+  #operator p {
+    font-size: 12px;
+    line-height: 1.24;
+  }
+}
+@media (max-width: 420px) {
+  #operator {
+    left: 104px;
+    right: 64px;
+    display: block;
+    padding: 2px 6px;
+  }
+  #operator i {
+    float: left;
+    width: 24px;
+    margin: 0 6px 4px 0;
+  }
+  #operator p {
+    font-size: 11.5px;
+    line-height: 1.2;
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  #operator {
+    left: max(3vw, env(safe-area-inset-left));
+    right: auto;
+    bottom: max(126px, calc(114px + env(safe-area-inset-bottom)));
+    width: clamp(175px, 32vw, 295px);
+  }
+}
+@media (max-height: 350px) and (orientation: landscape) {
+  #operator {
+    display: block;
+    bottom: 118px;
+    padding: 4px 6px;
+  }
+  #operator i {
+    float: left;
+    width: 24px;
+    margin: 0 6px 4px 0;
+  }
+  #operator p {
+    font-size: 11.5px;
+  }
+}

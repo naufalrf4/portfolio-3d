@@ -1,19 +1,19 @@
 import { gameAudio } from '../features/audio/game.js';
+import { operator } from '../features/audio/operator.js';
 import { welcome } from '../features/onboarding/welcome.js';
 import { session } from '../services/api.js';
 import { metadata } from '../shared/catalog.js';
 import { stops as destinations, nextStop, paths, tour } from '../shared/paths.js';
 import { pilots } from '../shared/pilots.js';
 
-export function setupHero(hero, reduced, go, markLocation, enterArea) {
+export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
   const buttons = hero.querySelectorAll('.roles button');
   let locationPath = '/',
     presence,
     lastRoster,
     noticeTimer,
     lastRespawn = 0,
-    falling = false,
-    firstVisit = true;
+    falling = false;
   const mapDots = new Map();
   const playerNames = {
     local: 'Local play · Open another window to join.',
@@ -73,13 +73,11 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
     }
   }
   const controller = new AbortController();
-  const sounds = gameAudio(controller.signal);
-  const onboarding = welcome(hero, controller.signal, sounds);
+  const sounds = gameAudio(hero, controller.signal, player);
+  const comms = operator(hero, sounds, controller.signal);
+  const onboarding = welcome(hero, controller.signal, sounds, comms);
   onboarding.change(pilots[0], null);
-  let lastTransit = false,
-    lastPower = false,
-    lastImpact = false,
-    firstRoof = true;
+  let lastImpact = false;
   let active = 0,
     stage,
     paused = false,
@@ -156,7 +154,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
   function map(open = mapButton.getAttribute('aria-expanded') !== 'true') {
     if (open && !hero.matches('.roaming:not(.flying,.falling,.inspecting)')) return;
     if (open) {
-      sounds.cue('select');
+      sounds.cue('map');
       if (!document.querySelector('#deck').hidden) document.querySelector('#expand').click();
       stage?.clearInput();
     }
@@ -199,15 +197,11 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
   }
   function update(state, stops, station) {
     updateJump(state, stops);
-    if (!lastTransit && state.flight && !hero.inert) sounds.cue('glide');
-    lastTransit = !!state.flight;
-    if (!lastPower && state.power > 0) sounds.cue(pilots[state.powerPilot].sound);
-    lastPower = state.power > 0;
+    if (!hero.inert) comms.update(state, pilots[active], hero.classList.contains('autowalk'));
     if (!state.travelling && !$('#map').hidden) map(false);
     presence?.publish(state, active);
     const impact = state.falling?.phase === 'impact';
     if (impact && !lastImpact) {
-      sounds.cue('land');
       notification('Impact!', 780);
     }
     lastImpact = impact;
@@ -219,15 +213,6 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
     if (state.respawns !== lastRespawn) {
       lastRespawn = state.respawns;
       notification('Back in the studio · M for the map');
-    }
-    if (firstVisit && state.travelling && !state.cyber && !state.flight && !hero.inert) {
-      firstVisit = false;
-      notification(
-        small.matches
-          ? 'Drag to look · Tap a hologram · Map to travel'
-          : 'Move with WASD · E to open · M to travel',
-        4700
-      );
     }
     const key = state.cyber ? 'Computer' : state.area;
     if (lastStation !== station || lastArea !== key) {
@@ -241,14 +226,6 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
     if (lastArea !== key) {
       $('.transport').hidden = state.cyber;
       lastArea = key;
-      if (state.cyber && !hero.inert) {
-        sounds.cue('circuit');
-        notification('Walk up to a terminal or tap its sign', 4400);
-      }
-      if (firstRoof && state.area === 1 && !state.cyber && !hero.inert) {
-        firstRoof = false;
-        sounds.cue('rooftop');
-      }
       if (state.area && !state.cyber) enterArea?.(state.area);
       locationPath = stops[state.area].path;
       if (!hero.inert) markLocation(locationPath);
@@ -340,6 +317,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
       stage = createWorld(hero, controller.signal, reduced, {
         ready: onboarding.ready,
         update,
+        turnPage: () => sounds.cue('slide', 0.23),
         notify: notification,
         next: () => cycle(1),
         select,
@@ -419,8 +397,9 @@ export function setupHero(hero, reduced, go, markLocation, enterArea) {
       return true;
     },
     async present(path, signal, instant) {
+      comms.leave();
       sounds.silence();
-      if (!instant) sounds.cue('select');
+      if (!instant) sounds.cue('open');
       pendingStop = path;
       if (!stage?.available) {
         const poster = metadata(path).poster;

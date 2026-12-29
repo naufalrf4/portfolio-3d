@@ -31,5 +31,16 @@ const { poster, home } = Astro.props;
     </div>
   </div>
   <PilotPicker />
+  <div id="operator" role="status" aria-live="polite" aria-atomic="true" hidden>
+    <i aria-hidden="true"></i>
+    <div>
+      <div class="channel">
+        <strong></strong>
+        <span>Comms</span>
+        <b aria-hidden="true"></b>
+      </div>
+      <p></p>
+    </div>
+  </div>
   <TravelHUD />
 </div>

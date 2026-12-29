@@ -1,13 +1,17 @@
-export function welcome(hero, signal, sound) {
+import { greetings } from '../audio/lines.js';
+export function welcome(hero, signal, sound, comms) {
   const dialog = document.querySelector('#welcome');
   const enter = hero.querySelector('.enter');
   const begin = dialog.querySelector('#begin');
   const badge = hero.querySelector('.earth');
-  let introduced = false,
+  let selected,
+    introduced = false,
     transition,
     hide;
   const on = (node, event, fn) => node.addEventListener(event, fn, { signal });
-  function change({ id, name, city, earth, ability }, animate) {
+  function change(pilot, animate) {
+    selected = pilot;
+    const { id, name, city, earth, ability } = pilot;
     const code = 'EARTH-' + earth;
     badge.querySelector('strong').textContent = code;
     badge.querySelector('small').textContent = city;
@@ -15,11 +19,13 @@ export function welcome(hero, signal, sound) {
     dialog.querySelector('.sector').textContent = code + ' / ' + city;
     dialog.querySelector('.move-name').textContent = ability;
     dialog.querySelector('.pilot-tag').textContent = name;
+    dialog.querySelector('.greeting').textContent = greetings[id];
     dialog.style.setProperty('--face', id * 20 + '%');
     transition?.cancel();
     clearTimeout(hide);
     if (animate === null) return;
     sound.cue('switch');
+    comms.greet(pilot);
     badge.classList.add('show');
     hide = setTimeout(() => badge.classList.remove('show'), 1850);
     if (!animate) return;
@@ -35,11 +41,12 @@ export function welcome(hero, signal, sound) {
   }
   on(enter, 'click', (event) => {
     if (introduced) {
-      sound.cue('explore');
+      sound.cue('start', 0.29, 'travel');
       return;
     }
     event.stopPropagation();
     dialog.showModal();
+    comms.greet(selected, true);
     dialog.scrollTop = 0;
     if (!begin.disabled) begin.focus({ preventScroll: true });
   });

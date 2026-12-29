@@ -1,23 +1,25 @@
 <aside aria-label="Multiverse Radio">
-  <audio loop preload="none" src="/assets/night-shift.mp3"></audio>
+  <audio loop preload="none" src="/assets/audio/overpass-fm.mp3"></audio>
   <div id="deck" hidden>
     <div class="track">
       <i aria-hidden="true"></i>
       <div>
-        <strong>Night Shift</strong>
-        <small>Original instrumental</small>
+        <strong>Overpass FM</strong>
+        <small>Studio mix · 120 BPM</small>
       </div>
     </div>
     <div class="timeline">
       <time>0:00</time>
-      <progress max="32" value="0" aria-label="Track progress"></progress>
-      <span>0:32</span>
+      <progress max="72" value="0" aria-label="Track progress"></progress>
+      <span>1:12</span>
     </div>
     <div class="volume">
       <label>
-        Volume <input type="range" min="0" max="100" value="45" />
+        Volume <input type="range" min="0" max="100" value="35" />
       </label>
-      <button id="mute">Mute</button>
+      <button id="mute" aria-pressed="false">
+        Mute
+      </button>
     </div>
     <p role="status"></p>
   </div>

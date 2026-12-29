@@ -61,7 +61,7 @@ export default async function routes() {
     if (!still) $('#still').click();
     await document.fonts.ready;
     const original = $('#world canvas');
-    check($('audio').paused && !$('audio').autoplay, 'no autoplay');
+    check($('audio').loop && $('audio').preload === 'none', 'radio streams on playback');
     for (const control of all('.logo, #directory, .chat')) {
       check(
         control.getAttribute('aria-label')?.includes(control.textContent.trim()),
@@ -250,12 +250,13 @@ export default async function routes() {
       check(document.activeElement === $('#menu'), 'menu escape focus');
     }
     await go('/');
+    const wasPaused = $('audio').paused;
     $('#expand').click();
     $('#mute').click();
     check($('audio').muted, 'mute');
     $('#mute').click();
     $('#expand').click();
-    check($('audio').paused, 'playback requires activation');
+    check($('audio').paused === wasPaused, 'mute keeps the current playback state');
     check(
       !performance
         .getEntriesByType('resource')

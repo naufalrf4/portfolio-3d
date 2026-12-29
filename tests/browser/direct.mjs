@@ -29,7 +29,7 @@ const routes = [
 ];
 const interactive = new Set(['/playground', '/playground/knot']);
 const gameMedia =
-  /^\/assets\/(face\.webp|asphalt(?:-normal|-rough)?\.webp|rooftop\.hdr|sounds\/.*|.*\.(?:glb|ktx2))$/;
+  /^\/assets\/(face\.webp|asphalt(?:-normal|-rough)?\.webp|rooftop\.hdr|audio\/.*|.*\.(?:glb|ktx2))$/;
 const fullTextures = ['asphalt.webp', 'asphalt-normal.webp', 'asphalt-rough.webp'];
 const script = /\.(?:m?js|ts)$/;
 
@@ -67,7 +67,7 @@ function requests(page) {
       engine: source.filter((s) => s.world).length,
       three: source.some((s) => s.three),
       models: [...paths].filter((p) => gameMedia.test(p)),
-      radio: [...paths].some((p) => p.endsWith('/night-shift.mp3')),
+      radio: [...paths].some((p) => p.endsWith('/overpass-fm.mp3')),
     };
   };
 }

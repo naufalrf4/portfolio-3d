@@ -25,7 +25,7 @@ export const pilots = [
     secondary: '#ff649e',
     skill: 'Rush',
     ability: 'Speed rush',
-    sound: 'glide',
+    sound: 'rush',
   },
   {
     id: 2,
@@ -38,7 +38,7 @@ export const pilots = [
     secondary: '#bda5ff',
     skill: 'Boost',
     ability: 'Rocket jump',
-    sound: 'spark',
+    sound: 'boost',
   },
   {
     id: 3,
@@ -51,7 +51,7 @@ export const pilots = [
     secondary: '#b1ff43',
     skill: 'Dash',
     ability: 'Quick dash',
-    sound: 'magnetic',
+    sound: 'dash',
   },
   {
     id: 4,
@@ -64,7 +64,7 @@ export const pilots = [
     secondary: '#5cf1ff',
     skill: 'Float',
     ability: 'Low gravity',
-    sound: 'leaves',
+    sound: 'float',
   },
   {
     id: 5,
@@ -77,6 +77,6 @@ export const pilots = [
     secondary: '#ffdc47',
     skill: 'Echo',
     ability: 'Afterimage',
-    sound: 'switch',
+    sound: 'echo',
   },
 ];

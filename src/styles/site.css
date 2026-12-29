@@ -7,6 +7,7 @@
 @import '../features/social/social.css';
 @import './flows.css';
 @import '../features/onboarding/style.css';
+@import '../features/audio/operator.css';
 
 /* Reveal a real menu even if the entry module never arrives. The delay
    changes visibility once, without motion or an extra bootstrap script. */
