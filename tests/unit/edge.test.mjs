@@ -280,7 +280,7 @@ check(
       const sent = mock.calls.at(-1);
       assert.equal(sent.url, base + route);
       assert.deepEqual(sent.body, body);
-      assert.equal(sent.headers.get('x-portfolio-source-app'), 'public-astro');
+      assert.equal(sent.headers.get('x-portfolio-source-app'), '3d-astro');
       assert.equal(sent.headers.get('x-portfolio-source-path'), source);
       assert.equal(sent.headers.get('x-portfolio-timezone'), body.timezone);
       assert.equal(sent.headers.get('x-forwarded-for'), '2001:db8::1');

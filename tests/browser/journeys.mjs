@@ -132,6 +132,7 @@ async function localAssets(root) {
 async function fakeAdmin(input, init) {
   const req = new Request(input, init);
   assert(req.url.startsWith(apiRoot), 'Unmocked Worker destination');
+  assert.equal(req.headers.get('x-portfolio-source-app'), '3d-astro');
   for (const name of ['cookie', 'referer', 'authorization', 'x-service-token'])
     assert(!req.headers.has(name), 'Forwarded ' + name);
   const path = req.url.slice(apiRoot.length);

@@ -70,7 +70,7 @@ export async function upstream(request, admin, path, source, body, zone) {
   const { signal, cleanup } = createAbortSignal(timeout);
   try {
     const safe = pickHeaders(request, ['user-agent', 'accept-language']);
-    const headers = buildProxyHeaders('public-astro', source, safe, zone, clientAddress(request));
+    const headers = buildProxyHeaders('3d-astro', source, safe, zone, clientAddress(request));
     const response = await fetch(admin + '/api/v1/public/' + path, {
       method: body ? 'POST' : 'GET',
       body: body ? JSON.stringify(body) : undefined,
