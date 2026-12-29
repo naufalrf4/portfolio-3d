@@ -58,7 +58,6 @@ function planeShadow(actor, platforms) {
       shadow.group.visible =
         actor.root.visible &&
         !state.flight &&
-        !state.falling &&
         !state.leap?.overGap &&
         !state.cyber &&
         state.y < 2.8;

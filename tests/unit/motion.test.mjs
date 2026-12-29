@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Raycaster, Vector3 } from 'three';
-import { createMovement, flightPoint, stops, streetY } from '../../src/game/controls/movement.js';
+import { createMovement, flightPoint, stops } from '../../src/game/controls/movement.js';
 import { createDistrict, platforms } from '../../src/game/environment/district.js';
 import { pilots } from '../../src/shared/pilots.js';
 import { createAnimator } from '../../src/game/character/poses.js';
@@ -277,73 +277,51 @@ test('all studio and circuit walls contain sprinting and jumping in sixteen dire
         supported(sim, 'closed wall ' + ray);
         assert.equal(state.area, computer ? 2 : 0);
         assert.equal(state.flight, null);
-        assert.equal(state.falling, null);
-        assert.equal(state.respawns, 0);
         assert.ok(Math.hypot(state.x - x, state.z - z) <= 6.45 * Math.min(dt, 0.1) + 1e-8);
       }
     }
 });
 
-test('walking off any outdoor deck starts a fall and returns exactly once to a playable Studio', () => {
+test('every deck stops outward sprints, including bevels and slow frames, without stopping turns', () => {
   for (let index = 1; index < stops.length; index++)
     for (let ray = 0; ray < 16; ray++) {
       const sim = movement(),
         { state } = sim;
       sim.fly(index, true);
       const where = stops[index].path + ' ray ' + ray;
-      for (let i = 0; i < 90 && !state.falling; i++) {
+      for (let i = 0; i < 120; i++) {
         const dt = [0.016, 0.1, 0.033, 0.35][i % 4];
+        const { x, z } = state;
         sim.tick(dt, sprint, (ray * Math.PI) / 8);
-        if (!state.falling) supported(sim, where);
+        supported(sim, where);
+        assert.equal(state.area, index, where);
+        assert.ok(Math.hypot(state.x - x, state.z - z) <= 6.45 * Math.min(dt, 0.1) + 1e-8, where);
       }
-      const fall = state.falling;
-      assert.ok(fall, where);
-      assert.equal(state.area, index);
-      assert.equal(state.grounded, false);
-      assert.equal(state.respawns, 0);
-      assert.ok(!sim.canStand(state.x, state.z), where);
-      sim.jump();
-      sim.fly(3);
-      assert.equal(state.flight, null);
-      assert.equal(sim.usePower(2), false);
-      sim.tick(fall.airTime * 0.72, still, 0);
-      assert.ok(state.y < 0 && state.vy < 0, where);
-      assert.ok(Math.hypot(state.x - fall.x, state.z - fall.z) < 0.75);
-      assert.equal(fall.phase, 'freefall');
-      sim.tick(fall.airTime - fall.elapsed + 0.001, still, 0);
-      assert.equal(fall.phase, 'impact');
-      near(state.y, streetY);
-      near(state.vy, 0);
-      assert.equal(state.grounded, true);
-      assert.equal(state.respawns, 0);
-      sim.tick(fall.duration, sprint, 0);
-      atStop(state, 0);
-      assert.equal(state.falling, null);
-      assert.equal(state.travelling, true);
-      assert.equal(state.respawns, 1);
-      assert.equal(state.speed, 0);
-      advance(sim, 12, sprint);
-      assert.ok(state.x > 0.2 && state.vx > 0);
-      assert.equal(state.respawns, 1);
+      near(state.speed, 0);
+      near(state.y, 0);
+      const { x, z } = state;
+      advance(sim, 13, sprint, 0.01, (ray * Math.PI) / 8 + Math.PI);
+      assert.ok(Math.hypot(state.x - x, state.z - z) > 0.35, where);
     }
 });
 
-test('a near-edge reversal stays supported, and explicit Home cancels a fall without respawning', () => {
+test('diagonal running follows the roof edge and Home clears all momentum', () => {
   const sim = movement(),
     { state } = sim;
   sim.fly(1, true);
-  advance(sim, 42, sprint);
-  assert.ok(state.x > 5 && state.x < 6);
-  advance(sim, 27, { x: -1, z: 0 });
-  assert.ok(state.vx < 0 && state.x < 5);
-  supported(sim, 'reversed before the edge');
-  advance(sim, 40, sprint);
-  assert.ok(state.falling);
+  advance(sim, 80, sprint);
+  const x = state.x;
+  assert.ok(x > 5.5 && x < 6);
+  near(state.speed, 0);
+  advance(sim, 27, { x: 1, z: -1, sprint: true });
+  near(state.x, x);
+  near(state.vx, 0);
+  assert.ok(state.z < -12.8 && state.vz < -4);
+  supported(sim, 'moving along the outside');
   sim.home();
   advance(sim, 200);
   atStop(state, 0);
   assert.equal(state.travelling, false);
-  assert.equal(state.respawns, 0);
 });
 
 test('remote placement accepts outdoor lips and excludes clipped corners, gaps, props and bad input', () => {
@@ -510,7 +488,7 @@ for (const compact of [false, true]) {
     edge.fly(1, true);
     advance(edge, 98, { x: 0.57, z: -0.814 });
     const state = advance(edge, 100);
-    assert.ok(state.x > 5 && state.z < -14.85 && !state.falling);
+    assert.ok(state.x > 5 && state.z < -14.85);
     try {
       for (let role = 0; role < 6; role++) {
         for (let yaw = 0; yaw < 16; yaw++) {
@@ -566,7 +544,7 @@ test('seed 0x4e4155 keeps controls, portals and all 15 animated joints finite ac
       else if (action < 0.11) sim.state.wave = 1;
       else if (action < 0.16) sim.jump();
       const input = { x: random() * 2 - 1, z: random() * 2 - 1, sprint: random() < 0.5 };
-      const { area, flight, respawns, leap, jumpsLanded } = sim.state;
+      const { area, flight, leap, jumpsLanded } = sim.state;
       const state = sim.tick(dt, input, random() * Math.PI * 2);
       const where = `frame ${frame}, PRNG state ${seed}`;
       const crossed = flight && flight.t >= 0.5;
@@ -574,11 +552,7 @@ test('seed 0x4e4155 keeps controls, portals and all 15 animated joints finite ac
         assert.ok(leap && !state.leap && state.area !== area, where);
         assert.equal(state.jumpsLanded, jumpsLanded + 1, where);
       } else {
-        assert.equal(
-          state.area,
-          state.respawns > respawns ? 0 : crossed ? flight.index : area,
-          where
-        );
+        assert.equal(state.area, crossed ? flight.index : area, where);
       }
       if (flight) {
         const point = flightPoint(flight, flight.t, {});
@@ -592,21 +566,16 @@ test('seed 0x4e4155 keeps controls, portals and all 15 animated joints finite ac
       );
       assert.ok(state.speed >= 0 && state.speed <= 10.001, where + ' speed ' + state.speed);
       assert.ok(
-        Math.abs(state.x) < 25 && Math.abs(state.z) < 53 && state.y >= streetY && state.y <= 12.01,
+        Math.abs(state.x) < 25 && Math.abs(state.z) < 53 && state.y >= 0 && state.y <= 12.01,
         where
       );
-      if (!state.falling && !state.flight && !state.leap) supported(sim, where);
+      if (!state.flight && !state.leap) supported(sim, where);
       if (state.leap) {
         assert.equal(state.grounded, false, where);
         assert.equal(state.flight, null, where);
-        assert.equal(state.falling, null, where);
         assert.ok(state.leap.t >= 0 && state.leap.t < 1, where);
       }
-      if (state.falling) {
-        assert.equal(state.flight, null, where);
-        assert.equal(state.grounded, state.falling.phase === 'impact', where);
-      }
-      if (state.grounded) near(state.y, state.falling ? streetY : 0);
+      if (state.grounded) near(state.y, 0);
       time += dt;
       animate(state, frame % 6, dt, time, Math.sin(time) ** 2, false, 0);
       actor.root.updateMatrixWorld(true);
@@ -647,7 +616,6 @@ test('every airborne route lifts above signage, follows its analytic arc and lan
           assert.ok(state.y >= 0 && state.y <= 12, label);
           assert.equal(state.area, phase < 0.5 ? from : to, label);
           assert.equal(state.grounded, i === 24, label);
-          assert.equal(state.falling, null);
           if (phase > 0.19 && phase < 0.81) assert.ok(state.y > 4.5, label + ' clearance');
           if (i === 12 && from === 0 && to === 1) heights.add(state.y);
         }
@@ -745,7 +713,6 @@ test('six powers have independent motion, no stacking, no airborne double jump a
             assert.equal(sim.usePower(2), false);
           }
         }
-        assert.equal(state.falling, null);
       }
       assert.equal(state.area, 1);
       assert.equal(state.grounded, true);
@@ -800,50 +767,6 @@ test('a greeting animates the free wrist independently and resets after one seco
     near(state.wave, 0);
     assert.ok(samples[0].distanceTo(samples[1]) > 0.08);
     assert.ok(samples[0].y > samples[2].y + 0.32);
-  } finally {
-    actor.dispose();
-  }
-});
-
-test('a fall keeps the pelvis upright in air, folds on ground impact and clears every residual rotation', () => {
-  const sim = movement(),
-    { state } = sim;
-  const { actor, animate } = makeRig(true);
-  const hips = actor.bones.hips;
-  const a = new Vector3(),
-    b = new Vector3();
-  try {
-    sim.fly(8, true);
-    for (let i = 0; i < 100 && !state.falling; i++) sim.tick(0.01, sprint, 0);
-    assert.ok(state.falling);
-    const duration = state.falling.duration;
-    for (let i = 0; i < 24; i++) {
-      sim.tick(duration / 30, still, 0);
-      animate(state, 2, duration / 30, i * 0.03, 0, false, 0);
-      actor.root.updateMatrixWorld(true);
-      if (state.falling.phase === 'freefall') {
-        near(hips.quaternion.w, 1);
-        assert.ok(state.y > streetY);
-        assert.equal(state.falling.impactTime, 0);
-      } else {
-        near(state.y, streetY);
-        near(state.vy, 0);
-      }
-      for (const bone of Object.values(actor.bones)) {
-        near(bone.quaternion.lengthSq(), 1);
-        if (bone === hips) continue;
-        near(
-          bone.getWorldPosition(a).distanceTo(bone.parent.getWorldPosition(b)),
-          bone.position.length()
-        );
-      }
-    }
-    assert.ok(Math.abs(hips.quaternion.w) < 0.91);
-    sim.tick(2, still, 0);
-    animate(state, 2, 0.1, 1, 0, false, 0);
-    near(hips.quaternion.w, 1);
-    atStop(state, 0);
-    assert.equal(state.travelling, true);
   } finally {
     actor.dispose();
   }

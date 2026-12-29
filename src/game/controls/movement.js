@@ -25,18 +25,20 @@ for (const path of paths) {
   exits[from].push(path);
   exits[to].push({ from: to, to: from, x1: x2, z1: z2, x2: x1, z2: z1, width });
 }
-function onSpan({ x1, z1, x2, z2, width }, x, z) {
+function onSpan({ x1, z1, x2, z2, width }, x, z, inset = 0) {
+  const half = width / 2 - inset;
   return x1 === x2
-    ? x >= x1 - width / 2 && x <= x1 + width / 2 && z >= Math.min(z1, z2) && z <= Math.max(z1, z2)
-    : z >= z1 - width / 2 && z <= z1 + width / 2 && x >= Math.min(x1, x2) && x <= Math.max(x1, x2);
+    ? x >= x1 - half && x <= x1 + half && z >= Math.min(z1, z2) && z <= Math.max(z1, z2)
+    : z >= z1 - half && z <= z1 + half && x >= Math.min(x1, x2) && x <= Math.max(x1, x2);
 }
 const gravity = 19;
-export const slideDuration = 0.72;
-// Also the street surface in district.js. Contact is solved analytically so a
-// slow frame cannot skip through the roadway or start the joint response early.
-export const streetY = -13;
-const recoveryTime = 0.82;
+// Stay just inside the lip. All skyways overlap their landings by 26 cm.
+const edge = 0.15;
+export const slideDuration = 1.05;
 const smooth = (t) => t * t * (3 - 2 * t);
+export function slideAmount(remaining) {
+  return smooth(clamp(Math.min((slideDuration - remaining) / 0.16, remaining / 0.22), 0, 1));
+}
 const modes = [
   ['gate', 0, 0],
   ['aircar', 7.4, 21],
@@ -79,16 +81,25 @@ export function createMovement(platforms, obstacles) {
   const roofs = {
     decks,
     bevels,
-    bridged: (from, to, x1, z1, x2, z2) =>
-      exits[from]?.some((path) => path.to === to && onSpan(path, x1, z1) && onSpan(path, x2, z2)),
+    ray: { near: 0, far: 0 },
+    canLand: (index, x, z) => supported(index, x, z, edge),
+    bridged(from, to, x1, z1, x2, z2) {
+      for (const path of exits[from])
+        if (path.to === to && onSpan(path, x1, z1) && onSpan(path, x2, z2)) return true;
+      return false;
+    },
   };
-  function supported(index, x, z) {
+  function spanAt(area, x, z, inset = 0) {
+    for (const path of exits[area]) if (decks[path.to] && onSpan(path, x, z, inset)) return path;
+    return null;
+  }
+  function supported(index, x, z, inset = 0) {
     const bounds = decks[index];
-    if (index === 0 && state.paths && inside(doorway, x, z)) return true;
-    if (!bounds || !inside(bounds, x, z)) return false;
-    if (!bevels[index]) return true;
+    if (index === 0) return inside(studio, x, z) || (state.paths && inside(doorway, x, z));
     const [l, r, b, f] = bounds;
-    return Math.min(x - l, r - x) + Math.min(z - b, f - z) >= bevels[index];
+    const dx = Math.min(x - l, r - x);
+    const dz = Math.min(z - b, f - z);
+    return Math.min(dx, dz) >= inset - 1e-9 && dx + dz >= bevels[index] + inset - 1e-9;
   }
   const walls = obstacles.map(([l, r, back, front]) => [
     l - 0.21,
@@ -124,8 +135,6 @@ export function createMovement(platforms, obstacles) {
     jumpHint: null,
     leap: null,
     jumpsLanded: 0,
-    falling: null,
-    respawns: 0,
     power: 0,
     powerPilot: 0,
     wave: 0,
@@ -137,11 +146,13 @@ export function createMovement(platforms, obstacles) {
   const state = { ...initial };
   let buffer = 0,
     pilot = 0,
+    slideJump = false,
     launchGravity = gravity,
     dashYaw = 0;
   function home() {
-    Object.assign(state, initial, { respawns: state.respawns, jumpsLanded: state.jumpsLanded });
+    Object.assign(state, initial, { jumpsLanded: state.jumpsLanded });
     buffer = 0;
+    slideJump = false;
     launchGravity = gravity;
   }
   function openPaths() {
@@ -167,20 +178,23 @@ export function createMovement(platforms, obstacles) {
     Object.assign(state, { x: p.x, y: 0, z: p.z, area: index, grounded: true, cyber: false });
   }
   function jump() {
-    if (!state.flight && !state.falling && !state.leap) buffer = 0.15;
+    if (!state.flight && !state.leap) buffer = 0.15;
   }
   function slide() {
+    const speed = Math.hypot(state.vx, state.vz);
     if (
       !state.grounded ||
       state.flight ||
-      state.falling ||
       state.leap ||
       state.power ||
       state.slide ||
       buffer > 0 ||
-      Math.hypot(state.vx, state.vz) < 2.5
+      speed < 2.5
     )
       return false;
+    const boost = Math.min(9.25, speed * 1.26 + 0.45) / speed;
+    state.vx *= boost;
+    state.vz *= boost;
     state.slide = slideDuration;
     state.wave = state.landing = 0;
     return true;
@@ -192,7 +206,6 @@ export function createMovement(platforms, obstacles) {
     if (
       !Number.isInteger(pilot) ||
       !modes[pilot] ||
-      state.falling ||
       state.leap ||
       state.flight ||
       state.slide ||
@@ -216,23 +229,16 @@ export function createMovement(platforms, obstacles) {
     return true;
   }
   function fly(index, instant = false, activePilot = 0) {
-    if (
-      state.flight ||
-      (state.falling && !instant) ||
-      !Number.isInteger(index) ||
-      !stops[index] ||
-      !decks[index]
-    )
-      return;
+    if (state.flight || !Number.isInteger(index) || !stops[index] || !decks[index]) return;
     const { x, z } = stops[index];
     const dx = x - state.x,
       dz = z - state.z;
     state.travelling = true;
     if (dx || dz) state.heading = Math.atan2(dx, dz);
     state.vx = state.vz = state.vy = state.speed = buffer = 0;
-    state.falling = null;
     state.bridge = null;
     state.leap = state.jumpHint = null;
+    slideJump = false;
     launchGravity = gravity;
     state.power = state.wave = state.slide = 0;
     if (instant || (!state.cyber && state.area === index && !dx && !dz)) {
@@ -285,94 +291,39 @@ export function createMovement(platforms, obstacles) {
       state.landing = 1;
     }
   }
-  function loseFooting() {
-    const { x, y, z, vx, vz, vy, cycle } = state;
-    const speed = Math.hypot(vx, vz);
-    const push = clamp(speed, 3.5, 6.45) / Math.max(0.00001, speed);
-    const impactSpeed = Math.sqrt(vy * vy + 2 * gravity * (y - streetY));
-    const airTime = (vy + impactSpeed) / gravity;
-    const yaw = speed > 0.01 ? Math.atan2(vx, vz) : state.heading;
-    state.falling = {
-      phase: 'freefall',
-      floorY: streetY,
-      airTime,
-      impactTime: 0,
-      impactSpeed,
-      yaw,
-      steer: 0,
-      x,
-      y,
-      z,
-      vx: vx * push,
-      vz: vz * push,
-      vy,
-      elapsed: 0,
-      t: 0,
-      duration: airTime + recoveryTime,
-      spin: Math.cos(cycle) >= 0 ? 1 : -1,
-      force: Math.min(1, 0.57 + speed * 0.067),
-    };
-    state.travelling = true;
-    state.grounded = false;
-    state.bridge = null;
-    state.leap = state.jumpHint = null;
-    state.landing = state.power = state.wave = state.slide = state.speed = buffer = 0;
-  }
-  function advanceFall(dt, input, azimuth) {
-    const f = state.falling;
-    const inAir = Math.max(0, Math.min(dt, f.airTime - f.elapsed));
-    f.elapsed = Math.min(f.duration, f.elapsed + dt);
-    f.t = f.elapsed / f.duration;
-    if (f.t >= 1) {
-      const pathsOpen = state.paths;
-      home();
-      state.paths = pathsOpen;
-      state.respawns++;
-      state.travelling = true;
-      state.heading = Math.PI;
-      return;
-    }
-    // Air control is lateral to the departure vector. It cannot reverse the
-    // fall into a wall or change the time at which the feet touch the street.
-    const yaw = azimuth - f.yaw;
-    const lateral = clamp(input.x * Math.cos(yaw) + input.z * Math.sin(yaw), -1, 1);
-    f.steer = damp(f.steer, 0.37 * lateral, 4.4, inAir);
-    const age = Math.min(f.elapsed, f.airTime);
-    const drag = Math.exp(-8.8 * age);
-    const sideX = Math.cos(f.yaw),
-      sideZ = -Math.sin(f.yaw);
-    state.x = f.x + (f.vx * (1 - drag)) / 8.8 + sideX * f.steer;
-    state.z = f.z + (f.vz * (1 - drag)) / 8.8 + sideZ * f.steer;
-    if (f.elapsed >= f.airTime) {
-      f.phase = 'impact';
-      f.impactTime = f.elapsed - f.airTime;
-      state.y = f.floorY;
-      state.vx = state.vz = state.vy = 0;
-      state.grounded = true;
-      return;
-    }
-    const reach = 4.4 * (0.37 * lateral - f.steer);
-    state.y = Math.max(f.floorY, f.y + f.vy * age - gravity * age * age * 0.5);
-    state.vx = f.vx * drag + sideX * reach;
-    state.vz = f.vz * drag + sideZ * reach;
-    state.vy = f.vy - gravity * age;
-  }
-  // Sweep each axis against the indoor boundaries and room furniture. An
-  // outdoor step is free to leave its deck and is checked for support below.
+  // A blocked axis never cancels the velocity parallel to an edge. Apertures
+  // are derived from the same spans the map and autopilot use.
   function sweep(axis, from, across, target) {
     if (from === target) return from;
-    if (!state.cyber && (state.area !== 0 || state.bridge)) return target;
-    const deck = state.cyber ? circuit : studio;
-    let end = clamp(target, deck[axis], deck[axis + 1]);
-    if (state.cyber) return end;
-    // The wall remains solid on either side of the opened doorway. On the
-    // far side of the threshold the bridge itself has unguarded edges.
-    if (state.paths) {
-      if (axis === 0 && across < studio[2]) end = clamp(target, doorway[0], doorway[1]);
-      if (axis === 2 && across >= doorway[0] && across <= doorway[1])
-        end = Math.min(target, studio[3]);
+    if (state.cyber) return clamp(target, circuit[axis], circuit[axis + 1]);
+    const path = state.bridge;
+    if (path) {
+      if ((path.x1 === path.x2) !== (axis === 0)) return target;
+      const center = axis === 0 ? path.x1 : path.z1;
+      const half = path.width / 2 - edge;
+      return clamp(target, Math.min(from, center - half), Math.max(from, center + half));
     }
     const cross = 2 - axis;
+    const deck = decks[state.area];
+    if (state.area) {
+      const towardCorner = Math.min(across - deck[cross], deck[cross + 1] - across);
+      const inset = edge + Math.max(0, bevels[state.area] - towardCorner);
+      const end = clamp(target, deck[axis] + inset, deck[axis + 1] - inset);
+      if (target === end || !state.paths) return end;
+      const x = axis === 0 ? target : across;
+      const z = axis === 0 ? across : target;
+      const span = spanAt(state.area, x, z, edge);
+      if (!span) return end;
+      state.bridge = span;
+      return target;
+    }
+    let end = clamp(target, studio[axis], studio[axis + 1]);
+    if (state.paths) {
+      if (axis === 0 && across < studio[2])
+        end = clamp(target, doorway[0] + edge, doorway[1] - edge);
+      if (axis === 2 && across >= doorway[0] + edge && across <= doorway[1] - edge)
+        end = Math.min(target, studio[3]);
+    }
     for (const wall of walls) {
       if (across <= wall[cross] || across >= wall[cross + 1]) continue;
       if (from <= wall[axis]) end = Math.min(end, wall[axis]);
@@ -384,19 +335,13 @@ export function createMovement(platforms, obstacles) {
   // Both ends overlap the deck. Reversing partway never changes the area.
   function checkSurface() {
     const { x, z, area, bridge } = state;
-    if (supported(area, x, z)) {
-      state.bridge = null;
-      return true;
-    }
-    if (!state.paths) return false;
-    if (bridge && supported(bridge.to, x, z)) {
+    if (supported(area, x, z, edge)) state.bridge = null;
+    else if (bridge && supported(bridge.to, x, z, edge)) {
       state.area = bridge.to;
       state.bridge = null;
-      return true;
+    } else if (!bridge) {
+      state.bridge = spanAt(area, x, z);
     }
-    if (bridge) return onSpan(bridge, x, z);
-    state.bridge = exits[area]?.find((path) => decks[path.to] && onSpan(path, x, z)) ?? null;
-    return !!state.bridge;
   }
   // Keep horizontal momentum after releasing a key or thumbstick. Steering
   // changes velocity, never the landing coordinates or time of contact.
@@ -416,16 +361,17 @@ export function createMovement(platforms, obstacles) {
       const vz = damp(state.vz, tz, gain, h);
       // Integrate the damped velocity exactly even when a mobile frame spans
       // several steps and the player changes heading halfway through the jump.
-      dx = tx * h + (state.vx - vx) / gain;
-      dz = tz * h + (state.vz - vz) / gain;
-      state.vx = vx;
-      state.vz = vz;
-    }
-    // A late turn must not let a jumper approach the indoor scene through
-    // the outside walls. Only the existing doorway admits a pedestrian.
-    if (inside(loft, state.x + dx, state.z + dz)) {
-      if (state.x < loft[0] || state.x > loft[1]) dx = state.vx = 0;
-      if (state.z < loft[2] || state.z > loft[3]) dz = state.vz = 0;
+      const moveX = tx * h + (state.vx - vx) / gain;
+      const moveZ = tz * h + (state.vz - vz) / gain;
+      const left = leap.duration - leap.elapsed - h;
+      // Only accept turns that leave a supported touchdown if the controls
+      // are released now. No corrective snap at the end of the arc.
+      if (roofs.canLand(leap.to, state.x + moveX + vx * left, state.z + moveZ + vz * left)) {
+        dx = moveX;
+        dz = moveZ;
+        state.vx = vx;
+        state.vz = vz;
+      }
     }
     state.x += dx;
     state.z += dz;
@@ -438,24 +384,19 @@ export function createMovement(platforms, obstacles) {
     state.y = Math.max(0, leap.elapsed * (leap.lift - 0.5 * leap.gravity * leap.elapsed));
     state.vy = leap.lift - leap.gravity * leap.elapsed;
     const { x, z } = state;
-    const landing = decks.findIndex((_, index) => index > 0 && supported(index, x, z));
-    const bridge =
-      landing < 0 &&
-      state.paths &&
-      exits[leap.from].find((path) => decks[path.to] && onSpan(path, x, z));
-    leap.above = landing > 0 ? landing : null;
-    leap.overGap = landing < 0 && !bridge;
+    leap.above = null;
+    for (let i = 1; i < decks.length; i++) {
+      if (!supported(i, x, z)) continue;
+      leap.above = i;
+      break;
+    }
+    leap.overGap = !leap.above && !(state.paths && spanAt(leap.from, x, z));
     if (leap.t < 1 - 1e-10) return;
     state.y = 0;
     state.leap = null;
     launchGravity = gravity;
-    if (landing > 0) {
-      if (landing !== leap.from) state.jumpsLanded++;
-      state.area = landing;
-    } else {
-      if (!bridge) return loseFooting();
-      state.bridge = bridge;
-    }
+    state.jumpsLanded++;
+    state.area = leap.to;
     state.vy = 0;
     state.grounded = true;
     state.landing = 1;
@@ -463,24 +404,38 @@ export function createMovement(platforms, obstacles) {
   function step(dt, input, azimuth) {
     if (state.leap) return advanceLeap(dt, input, azimuth);
     const sprint = state.power > 0 && state.powerPilot === 1 ? 9 : input.sprint ? 6.45 : 3.7;
-    const length = Math.max(1, Math.hypot(input.x, input.z));
+    const stick = Math.hypot(input.x, input.z);
+    const length = Math.max(1, stick);
     const right = (input.x / length) * sprint;
     const forward = (input.z / length) * sprint;
     const s = Math.sin(azimuth),
       c = Math.cos(azimuth);
-    const gain = state.grounded ? 18 : 5;
-    if (state.slide > 0) {
-      // Carry only the launch momentum through the existing collision sweep.
-      // A jump keeps that velocity, even on the frame the stick is released.
-      const drag = Math.exp(-2.15 * dt);
-      state.vx *= drag;
-      state.vz *= drag;
-      state.slide = Math.max(0, state.slide - dt);
+    const sliding = state.slide > 0;
+    const vx = state.vx,
+      vz = state.vz;
+    if (sliding) {
+      // Lean into a slide without steering at full running speed. Holding
+      // back brakes early. Friction builds as the pilot rises out of the skid.
+      const t = 1 - (state.slide - dt * 0.5) / slideDuration;
+      let heading = Math.atan2(vx, vz);
+      const turn = angleDelta(heading, Math.atan2(input.x, input.z) + azimuth);
+      const brake = stick > 0.35 && Math.abs(turn) > 2.2;
+      if (stick > 0.12 && !brake) {
+        const limit = 1.35 * dt * Math.min(1, stick);
+        heading += clamp(turn, -limit, limit);
+      }
+      const drag = brake ? 12 : 0.8 + 1.95 * t * t;
+      const speed = Math.hypot(vx, vz) * Math.exp(-drag * dt);
+      state.vx = Math.sin(heading) * speed;
+      state.vz = Math.cos(heading) * speed;
+      state.slide = (brake && speed < 1.6) || state.slide <= dt + 1e-9 ? 0 : state.slide - dt;
     } else if (state.powerPilot === 3 && state.power > 0.72) {
       const impulse = 10 * (0.66 + 0.34 * smooth((state.power - 0.72) / 0.28));
       state.vx = Math.sin(dashYaw) * impulse;
       state.vz = Math.cos(dashYaw) * impulse;
     } else {
+      // Keep launch speed when the thumb leaves the stick to tap jump.
+      const gain = state.grounded ? 18 : slideJump ? 0.85 + 1.45 * Math.min(1, stick) : 5;
       state.vx = damp(state.vx, right * c + forward * s, gain, dt);
       state.vz = damp(state.vz, -right * s + forward * c, gain, dt);
     }
@@ -494,7 +449,7 @@ export function createMovement(platforms, obstacles) {
       state.heading += angleDelta(state.heading, target) * (1 - Math.exp(-dt * 17));
     }
     if (buffer > 0 && state.grounded) {
-      state.slide = 0;
+      slideJump = state.slide > 0;
       state.grounded = false;
       state.travelling = true;
       state.vy = 7.15;
@@ -503,7 +458,9 @@ export function createMovement(platforms, obstacles) {
     }
     if (!state.grounded && state.y === 0 && state.vy > 0) {
       const plan = planJump(roofs, state, pilot, input, azimuth);
-      if (plan && plan.range > plan.distance) {
+      state.slide = 0;
+      if (plan?.ready) {
+        slideJump = false;
         state.leap = { ...plan, elapsed: 0, t: 0, overGap: false };
         state.jumpHint = null;
         state.landing = 0;
@@ -516,8 +473,10 @@ export function createMovement(platforms, obstacles) {
     state.landing = Math.max(0, state.landing - dt * 4.5);
     const prevX = state.x,
       prevZ = state.z;
-    const targetX = prevX + state.vx * dt,
-      targetZ = prevZ + state.vz * dt;
+    // Integrate the slide over the whole step to keep its range stable at
+    // different refresh rates. The same edge checks apply to every step.
+    const targetX = prevX + (sliding ? (vx + state.vx) * 0.5 : state.vx) * dt,
+      targetZ = prevZ + (sliding ? (vz + state.vz) * 0.5 : state.vz) * dt;
     state.x = sweep(0, prevX, prevZ, targetX);
     state.z = sweep(2, prevZ, state.x, targetZ);
     if (state.x !== targetX) state.vx = 0;
@@ -525,44 +484,33 @@ export function createMovement(platforms, obstacles) {
     if (!state.vx && !state.vz) state.slide = 0;
     state.speed = Math.hypot(state.x - prevX, state.z - prevZ) / dt;
     if (state.grounded && !state.slide) state.cycle += state.speed * dt * 2.28;
-    if (!state.cyber && !checkSurface()) {
-      loseFooting();
-      return;
-    }
+    if (state.paths && !state.cyber) checkSurface();
     state.vy -= launchGravity * dt;
     state.y += state.vy * dt;
     if (state.y <= 0 && state.vy <= 0) {
       if (!state.grounded && state.vy < -2) state.landing = 1;
       state.grounded = true;
       state.vy = state.y = 0;
+      slideJump = false;
       launchGravity = gravity;
     } else state.grounded = false;
   }
   function tick(dt, input, azimuth) {
     if (!Number.isFinite(dt) || dt < 0) return state;
     state.wave = clamp(state.wave - dt, 0, 1);
-    // Travel and recovery consume the transition frame, including overshoot.
+    // Travel consumes the transition frame, including overshoot.
     if (state.flight) {
       state.power = 0;
       advanceFlight(dt);
       return state;
     }
-    if (state.falling) {
-      state.power = 0;
-      advanceFall(dt, input, azimuth);
-      return state;
-    }
     // Split long frames to avoid tunnelling through thin walls on mobile GPUs.
     let left = Math.min(0.1, dt);
     while (left > 1e-9) {
-      const t = Math.min(left, 1 / 100);
+      const t = Math.min(left, 1 / 100, state.slide || Infinity);
       step(t, input, azimuth);
       state.power = Math.max(0, state.power - t);
       left -= t;
-      if (state.falling) {
-        advanceFall(Math.max(0, left), input, azimuth);
-        break;
-      }
     }
     state.power = Math.max(0, state.power - Math.max(0, dt - 0.1));
     if (state.power < 1e-9) state.power = 0;

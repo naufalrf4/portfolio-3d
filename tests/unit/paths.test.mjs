@@ -297,7 +297,6 @@ test('walking, sprinting and jumping traverse each bridge in both directions wit
         let crossed = false;
         for (let frame = 0; frame < 180 && state.area !== to; frame++) {
           nextFrame(sim, input);
-          assert.equal(state.falling, null);
           assert.equal(state.flight, null);
           assert.ok(sim.canStand(state.x, state.z));
           if (state.bridge) {
@@ -311,38 +310,48 @@ test('walking, sprinting and jumping traverse each bridge in both directions wit
         assert.equal(crossed, true);
         assert.equal(state.area, to);
         assert.equal(state.bridge, null);
-        assert.equal(state.respawns, 0);
       }
 });
 
-test('stepping sideways into a gap falls once, respawns with paths open, and flight can still take over', () => {
-  for (const path of paths) {
-    const sim = movement(),
-      { state } = sim;
-    sim.openPaths();
-    sim.fly(path.from, true);
-    Object.assign(state, { x: (path.x1 + path.x2) / 2, z: (path.z1 + path.z2) / 2 });
-    nextFrame(sim);
-    assert.equal(state.bridge.from, path.from);
-    const input = path.x1 === path.x2 ? { x: 1, z: 0 } : forward;
-    for (let i = 0; i < 50 && !state.falling; i++) nextFrame(sim, input);
-    assert.ok(state.falling);
-    assert.equal(state.bridge, null);
-    assert.ok(!sim.canStand(state.x, state.z));
-    sim.tick(3, still, 0);
-    assert.equal(state.respawns, 1);
-    assert.equal(state.area, 0);
-    assert.equal(state.paths, true);
-    assert.equal(state.travelling, true);
-    for (let i = 0; i < 60; i++) nextFrame(sim, forward);
-    assert.equal(state.bridge.to, 1);
-    sim.fly(4, false, 1);
-    assert.equal(state.bridge, null);
-    assert.equal(state.flight.via, 'aircar');
-    sim.tick(4, still, 0);
-    assert.equal(state.area, 4);
-    assert.equal(state.paths, true);
-  }
+test('both sides of every span hold sprinting players, allow parallel travel and release for a ride', () => {
+  for (const path of paths)
+    for (const side of [-1, 1]) {
+      const sim = movement(),
+        { state } = sim;
+      sim.openPaths();
+      sim.fly(path.from, true);
+      const x = (path.x1 + path.x2) / 2,
+        z = (path.z1 + path.z2) / 2;
+      Object.assign(state, { x, z });
+      nextFrame(sim);
+      assert.equal(state.bridge.from, path.from);
+      const vertical = path.x1 === path.x2;
+      const input = { x: vertical ? side : 0, z: vertical ? 0 : side, sprint: true };
+      for (let i = 0; i < 50; i++) {
+        nextFrame(sim, input);
+        assert.ok(sim.canStand(state.x, state.z));
+        assert.equal(state.area, path.from);
+        assert.equal(state.bridge.to, path.to);
+      }
+      assert.equal(state.speed, 0);
+      const travelled = side * (vertical ? state.x - x : state.z - z);
+      assert.ok(travelled > 0.5 && travelled < path.width / 2);
+      const { x: edgeX, z: edgeZ } = state;
+      for (let i = 0; i < 5; i++)
+        nextFrame(sim, {
+          x: input.x + Math.sign(path.x2 - path.x1),
+          z: input.z + Math.sign(path.z2 - path.z1),
+          sprint: true,
+        });
+      assert.ok(Math.hypot(state.x - edgeX, state.z - edgeZ) > 0.1);
+      assert.ok(sim.canStand(state.x, state.z));
+      sim.fly(4, false, 1);
+      assert.equal(state.bridge, null);
+      assert.equal(state.flight.via, 'aircar');
+      sim.tick(4, still, 0);
+      assert.equal(state.area, 4);
+      assert.equal(state.paths, true);
+    }
 });
 
 test('autowalk reaches all 169 ordered pairs using continuous input, including irregular frame times', () => {
@@ -364,8 +373,6 @@ test('autowalk reaches all 169 ordered pairs using continuous input, including i
         arrived = walk.advance(dt);
         assert.ok(Math.hypot(state.x - x, state.z - z) <= 6.451 * dt);
         assert.equal(state.flight, null);
-        assert.equal(state.falling, null);
-        assert.equal(state.respawns, 0);
         assert.ok(sim.canStand(state.x, state.z));
         if (state.area !== visited.at(-1)) visited.push(state.area);
       }
@@ -408,7 +415,6 @@ test('manual takeover and a new destination can reverse mid-span without a jump 
         let arrived;
         for (let i = 0; i < 300 && walk.active; i++) {
           arrived = walk.advance(0.03 + random() * 0.04);
-          assert.equal(state.falling, null);
           assert.equal(state.flight, null);
           if (state.bridge) assert.equal(state.area, from);
         }
@@ -416,4 +422,38 @@ test('manual takeover and a new destination can reverse mid-span without a jump 
         assert.equal(state.area, target);
         assert.equal(state.bridge, null);
       }
+});
+
+test('seeded steering, slides and powers stay supported through gaps and bridge corners', () => {
+  let seed = 0x71bfb01;
+  const random = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+  let spans = 0,
+    leaps = 0;
+  for (const pilot of pilots.keys()) {
+    const sim = movement();
+    sim.openPaths();
+    sim.setPilot(pilot);
+    for (const area of stops.keys()) {
+      sim.fly(area, true);
+      let input, yaw;
+      for (let i = 0; i < 260; i++) {
+        if (i % 17 === 0) {
+          input = { x: 2 * random() - 1, z: 2 * random() - 1, sprint: random() < 0.8 };
+          yaw = random() * Math.PI * 2;
+        }
+        const dt = random() * 0.105;
+        const { x, z } = sim.state;
+        if (random() < 0.07) sim.jump();
+        if (random() < 0.035) sim.slide();
+        if (random() < 0.023) sim.usePower(pilot);
+        const s = sim.tick(dt, input, yaw);
+        if (s.leap) leaps++;
+        if (s.bridge) spans++;
+        const where = 'pilot ' + pilot + ' area ' + area + ' frame ' + i;
+        assert.ok(s.y >= 0 && (s.leap || sim.canStand(s.x, s.z)), where);
+        assert.ok(Math.hypot(s.x - x, s.z - z) <= Math.min(0.1, dt) * 10 + 1e-6, where);
+      }
+    }
+  }
+  assert.ok(spans > 0 && leaps > 0);
 });

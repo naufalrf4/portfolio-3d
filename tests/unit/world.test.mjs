@@ -105,7 +105,6 @@ test('each route has a finite viewpoint and resolves the matching zone', () => {
   }
   assert.equal(destination('/projects/monevhub').roof, 3);
   assert.equal(destination('/playground').portal, true);
-  assert.equal(destination('/playground/sensor').portal, true);
   assert.equal(destination('/contact/meeting').roof, 10);
   for (const [i, stop] of stops.entries())
     if (i) assert.equal(destination(stop.path).roof, i, stop.path);

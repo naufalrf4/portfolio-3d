@@ -91,7 +91,7 @@ test('skip intermediate walkways, narrate the final rooftop and distinguish a co
   );
 });
 
-test('actions use their own cues once, with the impact reserved for street contact', () => {
+test('jump and landing play one cue each', () => {
   const { movement, state, update, sfx } = setup();
   movement.fly(1, true);
   update();
@@ -104,17 +104,8 @@ test('actions use their own cues once, with the impact reserved for street conta
   state.grounded = false;
   update();
   update();
-  state.falling = { phase: 'freefall' };
+  state.grounded = true;
   update();
   update();
-  assert.deepEqual(sfx, ['arrival', 'echo', 'wave', 'jump', 'fall']);
-  state.falling.phase = 'impact';
-  update();
-  update();
-  movement.home();
-  state.travelling = true;
-  state.respawns++;
-  update();
-  update();
-  assert.deepEqual(sfx.slice(5), ['impact', 'respawn', 'arrival']);
+  assert.deepEqual(sfx, ['arrival', 'echo', 'wave', 'jump', 'land']);
 });

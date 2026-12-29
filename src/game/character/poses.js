@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { clamp, damp, slideDuration } from '../controls/movement.js';
+import { clamp, damp, slideAmount } from '../controls/movement.js';
 import { toolGrips } from './outfits.js';
 
 // Art-directed resting stances. Feet are planted targets in the character's own
@@ -270,152 +270,6 @@ function gesture(strength) {
   return impactCurve(strength, 0, 0.23) * (1 - impactCurve(strength, 0.8, 1));
 }
 
-// The pilot keeps balance in the air. Joint impulses are applied once, on
-// contact with the street, from the same braced pose even after a slow frame.
-function createDescent(actor, limbs) {
-  const { bones } = actor;
-  const hinges = [];
-  const target = new T.Quaternion(),
-    rotation = new T.Euler();
-  const attach = (bone, base, axis, low, high, kick, drag, phase) => {
-    hinges.push({
-      bone,
-      base,
-      axis,
-      low,
-      high,
-      kick,
-      drag,
-      phase,
-      origin: new T.Quaternion(),
-      angle: 0,
-      velocity: 0,
-    });
-  };
-  attach(bones.torso, [0.12, 0, 0], 'x', -0.28, 0.37, 1.9, 4.8, 0);
-  attach(bones.head, [-0.028, 0, 0], 'x', -0.4, 0.51, -3.2, 3.8, 0.46);
-  for (const { arm, forearm, hand, thigh, shin, foot, side } of limbs) {
-    attach(arm, [-0.18, 0, side * 0.79], 'x', -1.48, 1.62, side * 5.7, 1.93, side * 0.95);
-    attach(forearm, [-0.74, 0, side * 0.12], 'x', -1.03, 0.66, -side * 4.81, 2.74, side * 0.53);
-    attach(hand, [-0.12, 0, 0], 'z', -0.5, 0.5, side * 2.9, 3.14, side * 0.13);
-    attach(thigh, [-0.44, 0, side * 0.204], 'x', -0.96, 0.81, -side * 3.7, 2.28, -side * 0.79);
-    attach(shin, [0.83, 0, 0], 'x', -0.73, 1.13, side * 4.3, 2.67, side * 1.3);
-    attach(foot, [0.22, side * 0.11, 0], 'x', -0.48, 0.41, side * 2.77, 3.67, side * 0.4);
-  }
-  const initialHip = new T.Vector3();
-  let current = null,
-    last = 0,
-    struck = false;
-  function freefall(fall, reduced) {
-    const t = Math.min(fall.airTime, fall.elapsed);
-    const drop = impactCurve(t, 0, 0.215);
-    const brace = impactCurve(t, fall.airTime - 0.202, fall.airTime - 0.015);
-    const wind = reduced ? 0 : Math.sin(t * 6.1) * 0.08;
-    const reach = reduced ? 0.3 : 1 - 0.31 * brace;
-    const height = 0.913 - 0.082 * brace;
-    bones.hips.rotation.set(0, 0, 0);
-    bones.hips.position.set(0, height, 0);
-    bones.torso.rotation.set(
-      0.09 + 0.14 * brace,
-      0,
-      reduced ? 0 : fall.steer * -0.24 + wind * 0.62
-    );
-    bones.head.rotation.set(0.16 + 0.09 * brace, reduced ? 0 : fall.steer * 0.48, -wind * 0.4);
-    for (const side of limbs) {
-      const s = side.side;
-      arm(
-        side.arm,
-        side.forearm,
-        side.hand,
-        s,
-        s * (0.09 + 0.42 * reach),
-        -0.34 + 0.51 * reach + s * wind,
-        0.095 + 0.18 * brace,
-        0
-      );
-      const tuck = (1 - brace) * (reduced ? 0.03 : 0.094 + s * 0.051 + wind * 0.31);
-      leg(
-        side.thigh,
-        side.shin,
-        side.foot,
-        s,
-        height,
-        s * (0.173 + 0.044 * (1 - brace)),
-        0.12 + tuck,
-        s * (0.089 + 0.086 * (1 - brace)),
-        tuck * 0.94
-      );
-    }
-    if (drop < 1) {
-      bones.hips.position.lerp(initialHip, 1 - drop);
-      for (const joint of hinges) joint.bone.quaternion.slerp(joint.origin, 1 - drop);
-    }
-  }
-  return function descend(fall, reduced) {
-    if (current !== fall) {
-      current = fall;
-      last = 0;
-      struck = false;
-      initialHip.copy(bones.hips.position);
-      for (const joint of hinges) joint.origin.copy(joint.bone.quaternion);
-    }
-    if (fall.phase === 'freefall' || reduced) {
-      freefall(fall, reduced);
-      if (fall.phase === 'impact') actor.settle?.(fall.floorY);
-      return;
-    }
-    if (!struck) {
-      freefall(fall, false);
-      struck = true;
-      for (const joint of hinges) {
-        joint.origin.copy(joint.bone.quaternion);
-        joint.angle = 0;
-        joint.velocity = joint.kick * fall.spin * fall.force;
-      }
-    }
-    const t = fall.impactTime;
-    while (last < t - 1e-8) {
-      const dt = Math.min(1 / 120, t - last);
-      for (const joint of hinges) {
-        const recoil = 9 * fall.force * Math.sin(last * 10 + joint.phase) * Math.exp(-last * 5);
-        joint.velocity += (recoil - 58 * joint.angle - 3 * joint.drag * joint.velocity) * dt;
-        const angle = joint.angle + joint.velocity * dt;
-        joint.angle = clamp(angle, joint.low, joint.high);
-        if (joint.angle !== angle) joint.velocity *= -0.17;
-      }
-      last += dt;
-    }
-    // Knees yield before the pelvis rolls backwards. The forearms and head
-    // trail the torso and rebound against joint limits, then settle by gravity.
-    const collapse = impactCurve(t, 0.025, 0.38);
-    const fold = impactCurve(t, 0, 0.091) * (1 - impactCurve(t, 0.12, 0.353));
-    const rebound = Math.max(0, t - 0.34);
-    const bounce = Math.sin(rebound * 21) * Math.exp(-rebound * 10) * fall.force;
-    bones.hips.rotation.set(
-      -1.61 * collapse - 0.124 * bounce,
-      fall.spin * 0.219 * collapse,
-      fall.spin * (0.121 * collapse + 0.17 * bounce),
-      'YXZ'
-    );
-    bones.hips.position.set(0, 0.831, 0);
-    for (const joint of hinges) {
-      const name = joint.bone.name;
-      const delay = name === 'head' ? 0.07 : name.endsWith('Hand') ? 0.046 : 0;
-      const blend = impactCurve(t, delay, 0.119 + delay);
-      rotation.set(...joint.base);
-      rotation[joint.axis] += joint.angle;
-      if (name.endsWith('Thigh')) rotation.x -= 0.68 * fold;
-      if (name.endsWith('Shin')) rotation.x += 0.96 * fold;
-      if (name === 'torso') rotation.x += 0.44 * fold;
-      const release = impactCurve(t, 0.22, 0.71);
-      if (name.endsWith('Arm')) rotation.x += 0.295 * release;
-      if (name.endsWith('Forearm')) rotation.x += 0.424 * release;
-      joint.bone.quaternion.copy(joint.origin).slerp(target.setFromEuler(rotation), blend);
-    }
-    actor.settle?.(fall.floorY, 0.06 * Math.max(0, bounce));
-  };
-}
-
 export function createAnimator(actor) {
   const b = actor.bones;
   const pose = snapshot(poses[0]),
@@ -439,7 +293,6 @@ export function createAnimator(actor) {
       shin: b[name + 'Shin'],
     };
   });
-  const descend = createDescent(actor, limbs);
   let selected = 0,
     age = 1,
     running = 0,
@@ -455,33 +308,15 @@ export function createAnimator(actor) {
     impactWeight = 1,
     recovery = 1;
   return function animate(state, role, dt, time, pulse, reduced, entrance) {
-    const { flight, falling, landing, grounded, travelling = false, vy = 0 } = state;
+    const { flight, landing, grounded, travelling = false, vy = 0 } = state;
     actor.root.position.set(state.x, state.y + entrance, state.z);
     actor.root.rotation.y = state.heading;
-    if (falling) {
-      actor.root.position.y = state.y;
-      descend(falling, reduced);
-      const contact = falling.phase === 'impact';
-      actor.expression?.set(contact ? 0.82 : 0.08, 0, contact ? 0 : 2.8, contact ? -0.83 : -0.31);
-      if (contact || reduced) actor.wind?.set(0, 0, 0, 0);
-      else
-        actor.wind?.set(
-          -0.041 * falling.spin,
-          0.164,
-          -0.094,
-          0.09 * Math.sin(falling.elapsed * 11)
-        );
-      running = airborne = kneel = pace = 0;
-      lastImpact = verticalSpeed = 0;
-      recovery = 1;
-      return;
-    }
     b.hips.rotation.set(0, 0, 0);
     const ride = flight && flight.via !== 'gate' ? rides[flight.pilot] : null;
     const riding = ride ? gesture(flight.t) : 0;
     const action = actions[state.powerPilot ?? role];
-    const cast = flight || falling ? 0 : gesture(state.power ?? 0);
-    const greet = flight || falling ? 0 : gesture(state.wave ?? 0);
+    const cast = flight ? 0 : gesture(state.power ?? 0);
+    const greet = flight ? 0 : gesture(state.wave ?? 0);
     const salute = toolGrips[role]?.side === 1 ? -1 : 1;
     const wave = reduced ? 0 : Math.sin((1 - (state.wave ?? 0)) * Math.PI * 5.5);
     if (role !== selected) {
@@ -503,7 +338,7 @@ export function createAnimator(actor) {
     const sprint = impactCurve(pace, 0.57, 1);
     running = reduced ? motion : damp(running, motion, motion > running ? 14 : 16, dt);
     roaming = reduced ? +travelling : damp(roaming, +travelling, 10, dt);
-    const jumping = !grounded && !flight && !falling;
+    const jumping = !grounded && !flight;
     airborne = reduced ? +jumping : damp(airborne, +jumping, 22, dt);
 
     // The movement controller reports 2.28 radians per metre. Integrate actual
@@ -519,11 +354,11 @@ export function createAnimator(actor) {
     const weight = Math.sin(step * Math.PI);
     if (state.slide > 0) {
       if (!kneel) lead = stride < 0 ? -1 : 1;
-      kneel = Math.min(1, (slideDuration - state.slide) / 0.16, state.slide / 0.2);
+      kneel = slideAmount(state.slide);
     } else {
       kneel = !travelling || flight ? 0 : Math.max(0, kneel - dt / 0.13);
     }
-    const skid = impactCurve(kneel, 0, 1);
+    const skid = kneel;
     const still = (1 - running) * (1 - airborne);
     const breath = Math.sin(idleClock * 2.39) * still;
     const sway = Math.sin(idleClock * 1.41) * still;

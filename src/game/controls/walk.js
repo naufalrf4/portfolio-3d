@@ -17,8 +17,7 @@ export function createWalk(movement) {
     stuck = 0;
   }
   function start(index) {
-    if (state.falling || state.flight || state.cyber || !Number.isInteger(index) || !stops[index])
-      return false;
+    if (state.flight || state.cyber || !Number.isInteger(index) || !stops[index]) return false;
     movement.openPaths();
     state.travelling = true;
     const from = state.area;
@@ -65,7 +64,7 @@ export function createWalk(movement) {
       left -= step;
       if (state.speed < 0.18) stuck += step;
       else stuck = 0;
-      if (stuck > 0.42 || state.falling) {
+      if (stuck > 0.42) {
         cancel();
         break;
       }

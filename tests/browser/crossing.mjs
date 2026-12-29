@@ -79,7 +79,6 @@ async function record(cdp) {
 function traceFrames() {
   const canvas = document.querySelector('#world canvas');
   const guide = document.querySelector('#jump-guide');
-  const notice = document.querySelector('.notice');
   const start = { ...canvas.dataset };
   const luminance = (color) => {
     const [r, g, b] = color
@@ -114,9 +113,6 @@ function traceFrames() {
       area: d.area,
       leap: d.leap,
       landed: d.jumpsLanded - start.jumpsLanded,
-      fall: d.fallPhase,
-      street: d.streetVisible === 'true',
-      respawns: d.respawns - start.respawns,
       power: d.power,
       transfer: d.transfer,
       sliding: d.sliding === 'true',
@@ -125,7 +121,6 @@ function traceFrames() {
       ready: d.jumpReady === 'true',
       target: d.jumpTarget,
       contrast: !guide.hidden && guide.classList.contains('ready') ? contrast() : 0,
-      notice: notice.hidden ? '' : notice.textContent,
       guide:
         !guide.hidden &&
         guide.classList.contains('ready') &&
@@ -207,7 +202,7 @@ async function slideFromStudio(page, cdp, mobile) {
   const frames = await page.evaluate(() => window.finishTrace());
   const slide = frames.filter((d) => d.sliding);
   assert(slide.length >= 3 && slide.at(-1).z < slide[0].z - 1, 'No sustained forward slide');
-  assert(frames.every((d) => d.y === 0 && !d.power && !d.transfer && !d.walk && !d.respawns));
+  assert(frames.every((d) => d.y === 0 && !d.power && !d.transfer && !d.walk));
   const end = frames.at(-1);
   assert.equal(end.area, 'Studio');
   assert.equal(end.sliding, false);
@@ -240,44 +235,24 @@ function verify(frames, mobile) {
     landed.z >= -16 && landed.z < -12 && Math.abs(landed.x - 14) < 0.35,
     'Unexpected landing coordinates'
   );
-  const air = frames.filter((d) => d.fall === 'freefall');
-  const impacts = frames.filter((d) => d.fall === 'impact');
+  const contact = frames.slice(frames.indexOf(landed));
   assert(
-    air.length > 2 && air.some((d) => d.y < -9 && d.street),
-    'Street was not rendered on descent'
+    contact.every((d) => d.y === 0 && d.area === 'Contact' && d.z < -9 && d.landed === 1),
+    'Sprinting into an open edge must stay on Contact without travel or a reset'
   );
-  assert(
-    air.every(
-      (d, i) =>
-        d.area === 'Contact' &&
-        d.y >= -13 &&
-        (!i || d.y <= air[i - 1].y) &&
-        !d.notice.includes('Impact')
-    )
-  );
-  assert(
-    impacts.length && impacts.every((d) => d.street && d.y === -13 && !d.respawns),
-    'Early impact or incorrect street height'
-  );
-  assert(
-    impacts.some((d) => d.notice.includes('Impact')),
-    'Missing impact cue on the street'
-  );
-  const back = frames.at(-1);
-  assert.equal(back.area, 'Studio');
-  assert.deepEqual([back.x, back.y, back.z, back.respawns, back.landed], [0, 0, 0, 1, 1]);
-  assert.equal(back.fall, 'none');
-  assert(!back.street && !back.guide);
+  const limit = Math.max(...contact.map((d) => d.z));
+  const edge = contact.filter((d) => d.z === limit);
+  assert(limit >= -9.2 && edge.length >= 3, 'Held movement did not stop at the edge');
+  const end = contact.at(-1);
+  assert(end.z < limit - 0.5, 'Could not walk back after stopping at the edge');
   return {
     input: mobile ? 'two-finger' : 'Shift+S and Space',
     guide: ready.guide.split('\n').slice(1).join(' '),
     contrast: +ready.contrast.toFixed(2),
     apex: Math.max(...leap.map((d) => d.y)),
     landing: [landed.x, landed.y, landed.z],
-    impactY: impacts[0].y,
-    impactFrames: impacts.length,
-    respawns: back.respawns,
-    returnedTo: back.area,
+    edgeZ: limit,
+    reversedTo: end.z,
   };
 }
 
@@ -349,8 +324,18 @@ async function test(browser, width, height) {
   const arrive = (name) =>
     page.waitForFunction((name) => {
       const d = document.querySelector('#world canvas').dataset;
-      return d.area === name && !d.transfer && !d.walk && !d.leap && d.fallPhase === 'none';
+      return d.area === name && !d.transfer && !d.walk && !d.leap;
     }, name);
+  const ride = async (name, click = false) => {
+    if (mobile) await press('.map-toggle');
+    else await page.keyboard.press('m');
+    await press('[data-mode=ride]');
+    const button = '.destinations button:has-text("' + name + '")';
+    // Exercise keyboard and actual mouse activation around pointer lock.
+    if (click) await page.locator(button).click();
+    else await press(button);
+    await arrive(name);
+  };
   try {
     await load(page);
     await orbit(page, cdp, mobile);
@@ -359,15 +344,7 @@ async function test(browser, width, height) {
     await arrive('About');
     const rounds = [];
     for (let round = 0; round < 2; round++) {
-      if (mobile) await press('.map-toggle');
-      else await page.keyboard.press('m');
-      await press('[data-mode=ride]');
-      const work = '.destinations button:has-text("Work")';
-      // The mouse can warp when the map hands pointer lock to the canvas.
-      // Check both keyboard activation and the actual click on the repeat.
-      if (!mobile && round === 1) await page.locator(work).click();
-      else await press(work);
-      await arrive('Work');
+      await ride('Work', !mobile && round === 1);
       await page.locator('.notice').waitFor({ state: 'hidden' });
       const initial = await page.evaluate(() => ({
         ...document.querySelector('#world canvas').dataset,
@@ -375,7 +352,6 @@ async function test(browser, width, height) {
       assert.deepEqual(initial.position.split(',').map(Number), [14, 0, -26]);
       assert.equal(+initial.yaw, 0);
       assert.equal(+initial.jumpsLanded, round);
-      assert.equal(+initial.respawns, round);
       const input = await controls(page, cdp, mobile);
       const stop = capture && !mobile && round === 1 ? await record(cdp) : null;
       await page.evaluate(traceFrames);
@@ -386,13 +362,7 @@ async function test(browser, width, height) {
         return d.ready && d.target === 'Contact' && d.z >= -22.25;
       });
       await input.jump();
-      await page.waitForFunction(() =>
-        window.crossingTrace.some((d) => d.leap || d.fall !== 'none')
-      );
-      assert(
-        await page.evaluate(() => window.crossingTrace.some((d) => d.leap)),
-        'Failed to launch with ' + (mobile ? 'the second finger' : 'Space')
-      );
+      await page.waitForFunction(() => window.crossingTrace.some((d) => d.leap));
       await input.release();
       if (capture && mobile && round === 0) {
         await page.waitForFunction(() => window.crossingTrace.some((d) => d.leap && d.z >= -19.1));
@@ -409,9 +379,13 @@ async function test(browser, width, height) {
       await page.waitForTimeout(625);
       // Follow the same line south. At x=14 there is no bridge to the Meeting roof.
       await input.run();
-      await page.waitForFunction(() => window.crossingTrace.some((d) => d.fall === 'freefall'));
+      await page.waitForFunction(() => window.crossingTrace.at(-1).z >= -9.2);
+      await page.waitForTimeout(480);
       await input.release();
-      await arrive('Studio');
+      const reverse = await controls(page, cdp, mobile, true);
+      await reverse.run();
+      await page.waitForFunction(() => window.crossingTrace.at(-1).z < -10);
+      await reverse.release();
       const frames = await page.evaluate(() => window.finishTrace());
       const result = verify(frames, mobile);
       if (stop) {
@@ -421,6 +395,7 @@ async function test(browser, width, height) {
       }
       rounds.push(result);
     }
+    await ride('Studio');
     // A fresh primary tap (or Space) still works when stationary after the
     // two-finger releases and does not repeat on landing.
     await page.evaluate(traceFrames);
@@ -430,11 +405,7 @@ async function test(browser, width, height) {
     await page.waitForFunction(() => window.crossingTrace.at(-1).y === 0);
     await page.waitForTimeout(260);
     const stationary = await page.evaluate(() => window.finishTrace());
-    assert(
-      stationary.every(
-        (d) => d.area === 'Studio' && d.x === 0 && d.z === 0 && !d.power && !d.respawns
-      )
-    );
+    assert(stationary.every((d) => d.area === 'Studio' && d.x === 0 && d.z === 0 && !d.power));
     assert.equal(stationary.filter((d, i) => d.y > 0 && stationary[i - 1]?.y === 0).length, 1);
     const slide = await slideFromStudio(page, cdp, mobile);
     assert.deepEqual(issues, []);

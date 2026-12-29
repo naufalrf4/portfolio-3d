@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { platforms } from '../../src/game/environment/district.js';
-import { createMovement, streetY } from '../../src/game/controls/movement.js';
+import { createMovement } from '../../src/game/controls/movement.js';
 import { createRunner } from '../../src/game/character/runner.js';
 import { createAnimator } from '../../src/game/character/poses.js';
 import { createPowers } from '../../src/game/render/powers.js';
@@ -68,7 +68,6 @@ test('Shift+S and Jump from Work clear the open gap to Contact on every pilot wi
       const { gap, height } = finish(m, still, dt);
       if (dt === 1 / 120) peaks.add(height.toFixed(2));
       assert.ok(gap);
-      assert.equal(s.falling, null);
       assert.equal(s.area, 4);
       assert.equal(s.jumpsLanded, 1);
       assert.equal(s.grounded, true);
@@ -82,6 +81,23 @@ test('Shift+S and Jump from Work clear the open gap to Contact on every pilot wi
     }
   }
   assert.equal(peaks.size, 6);
+});
+
+test('a running slide still clears the gap when the thumb eases off sprint to jump', () => {
+  for (const input of [still, { x: 0, z: 0.4 }]) {
+    const m = start(3, 14, -23.5);
+    const s = m.state;
+    for (let i = 0; i < 20; i++) m.tick(0.01, south, 0);
+    assert.ok(m.slide());
+    m.tick(0.08, input, 0);
+    assert.ok(s.jumpHint?.ready);
+    m.jump();
+    m.tick(0.02, input, 0);
+    assert.equal(s.slide, 0);
+    assert.ok(finish(m, input).gap);
+    assert.equal(s.area, 4);
+    assert.ok(m.canStand(s.x, s.z));
+  }
 });
 
 test('every outdoor roof has a return jump away from its bridges, including a six metre span', () => {
@@ -127,7 +143,6 @@ test('every outdoor roof has a return jump away from its bridges, including a si
         assert.ok(finish(m, touch, 1 / 30, yaw).gap, label);
         assert.equal(s.area, to, label);
         assert.equal(s.jumpsLanded, 1, label);
-        assert.equal(s.falling, null, label);
         assert.equal(s.bridge, null, label);
         assert.ok(m.canStand(s.x, s.z));
         visited.add(to);
@@ -135,15 +150,16 @@ test('every outdoor roof has a return jump away from its bridges, including a si
   assert.equal(visited.size, 12);
 });
 
-test('a short or steered miss falls through the gap and hits the street before one respawn', () => {
-  for (const reason of ['walk', 'early', 'turn', 'miss', 'off']) {
+test('short launches and sprinting into an unsupported edge leave the player in control on their roof', () => {
+  for (const reason of ['walk', 'early', 'miss', 'off']) {
     const m =
       reason === 'early'
         ? start(5, -2.65, -22.7)
         : reason === 'miss'
           ? start(3, 17, -26)
           : start(3, 14, -21.5);
-    const s = m.state;
+    const s = m.state,
+      from = s.area;
     const input =
       reason === 'walk'
         ? { ...south, sprint: false }
@@ -152,26 +168,38 @@ test('a short or steered miss falls through the gap and hits the street before o
           : south;
     m.tick(1 / 60, input, 0);
     if (reason === 'miss') assert.equal(s.jumpHint, null);
-    else assert.equal(s.jumpHint.ready, reason === 'turn' || reason === 'off');
+    else assert.equal(s.jumpHint.ready, reason === 'off');
     if (reason !== 'off') m.jump();
-    m.tick(1 / 60, input, 0);
-    if (s.leap) {
-      finish(m, reason === 'turn' ? east : still);
-      assert.ok(s.falling.vy < 0);
-    } else for (let i = 0; i < 60 && !s.falling; i++) m.tick(1 / 60, input, 0);
-    assert.equal(s.falling?.phase, 'freefall', reason);
-    assert.equal(s.jumpHint, null);
+    const dt = [1 / 60, 1 / 120, 1 / 24, 0.1];
+    for (let i = 0; i < 64; i++) {
+      m.tick(dt[i % dt.length], input, 0);
+      assert.equal(s.leap, null, reason);
+      assert.equal(s.area, from, reason);
+      assert.ok(m.canStand(s.x, s.z) && s.y >= 0, reason);
+    }
     assert.equal(s.jumpsLanded, 0);
-    assert.equal(s.grounded, false);
-    m.tick(s.falling.airTime - s.falling.elapsed + 0.01, still, 0);
-    assert.equal(s.falling.phase, 'impact');
-    assert.equal(s.y, streetY);
-    assert.equal(s.respawns, 0);
-    m.tick(1, still, 0);
-    assert.equal(s.area, 0);
     assert.equal(s.grounded, true);
-    assert.equal(s.respawns, 1);
-    assert.equal(s.paths, true);
+    assert.equal(s.speed, 0);
+    const { x, z } = s;
+    m.tick(0.1, { x: -input.x, z: -input.z }, 0);
+    assert.ok(Math.hypot(s.x - x, s.z - z) > 0.1);
+  }
+});
+
+test('hard reversals and side steering still land on the previewed roof without a correction snap', () => {
+  for (const pilot of pilots.keys()) {
+    for (const steer of [east, { x: -1, z: 0 }, { x: 0, z: -1 }]) {
+      const m = start(3, 14, -21.5, pilot);
+      m.jump();
+      m.tick(1 / 60, south, 0);
+      assert.equal(m.state.leap.to, 4);
+      const { gap } = finish(m, steer, 1 / 120);
+      assert.ok(gap);
+      assert.equal(m.state.area, 4);
+      assert.ok(m.canStand(m.state.x, m.state.z));
+      assert.equal(m.state.jumpsLanded, 1);
+      assert.equal(m.state.y, 0);
+    }
   }
 });
 
@@ -218,7 +246,6 @@ test('no roof assist in the Studio, circuit or occupied skyway; switching pilot 
       m.tick(0.07, east, 0);
       assert.equal(s.jumpHint, null);
       assert.equal(s.leap, null);
-      assert.equal(s.falling, null);
     }
   }
   const bridge = start(5, -0.57, -25);

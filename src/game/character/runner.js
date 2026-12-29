@@ -791,38 +791,6 @@ function leg({ joint, loft, box, rod }, bones, side, s, compact) {
       box(fold, [0, -0.119, -0.061 + i * 0.057], [0.119, 0.002, 0.018], [0, s * 0.23, 0], 0, 0);
 }
 
-// Each vertex in this rig belongs to one joint. Evaluate just the vertical
-// row of its skin transform on contact, so a thick jacket or a backpack can
-// support the body without a physics engine or an extra skinned mesh.
-function groundContact(root, bones) {
-  const meshes = [root.getObjectByName('Runner'), root.getObjectByName('Outfit')];
-  const { bones: joints, boneInverses } = meshes[0].skeleton;
-  const rows = new Float64Array(joints.length * 4);
-  const transform = new T.Matrix4();
-  return function settle(floorY, rebound = 0) {
-    root.updateMatrixWorld(true);
-    for (let j = 0; j < joints.length; j++) {
-      const m = transform.multiplyMatrices(joints[j].matrixWorld, boneInverses[j]).elements;
-      rows[j * 4] = m[1];
-      rows[j * 4 + 1] = m[5];
-      rows[j * 4 + 2] = m[9];
-      rows[j * 4 + 3] = m[13];
-    }
-    let lowest = Infinity;
-    for (const mesh of meshes) {
-      const { position, skinIndex } = mesh.geometry.attributes;
-      const p = position.array,
-        ids = skinIndex.array;
-      for (let i = 0, j = 0; i < p.length; i += 3, j += 4) {
-        const k = ids[j] * 4;
-        const y = p[i] * rows[k] + p[i + 1] * rows[k + 1] + p[i + 2] * rows[k + 2] + rows[k + 3];
-        if (y < lowest) lowest = y;
-      }
-    }
-    bones.hips.position.y += floorY + 0.006 + rebound - lowest;
-  };
-}
-
 // The caller owns posing, frame scheduling, lighting and scene attachment.
 export function createRunner({ compact = false, invalidate } = {}) {
   const root = new T.Group();
@@ -858,6 +826,5 @@ export function createRunner({ compact = false, invalidate } = {}) {
     for (const s of sides) sleeve(kit, bones, s > 0 ? 'left' : 'right', s);
   });
   runner.setRole(pilots[0]);
-  runner.settle = groundContact(root, bones);
   return runner;
 }

@@ -16,15 +16,16 @@ const aperture = `
     float r = length(p)*facet;
     float edge = .29+.43*dial;
     float d = r-edge;
-    float ring = 1.-smoothstep(.012,.024,abs(d));
+    float aa = max(.006, .5*fwidth(r));
+    float ring = 1.-smoothstep(.018-aa,.018+aa,abs(d));
     float fire = exp(-abs(d)*18.);
     float t = fract(angle*2.55-clock*1.3);
-    float segments = (1.-smoothstep(.012,.018,abs(d-.082)))*step(.18,t);
+    float segments = (1.-smoothstep(.015-aa,.015+aa,abs(d-.082)))*step(.18,t);
     float ticks = step(.65,fract(angle*12.+clock))*step(.11,d)*step(d,.15);
     float inside=1.-smoothstep(-.04,.02,d);
     float vortex = fract(-r*6. + .32*sin(angle*3.-clock*6.) + clock*2.);
     vec3 field = mix(a,b,vortex)*(.15+pow(vortex,6.)*.9);
-    vec3 rgb= mix(a,b,.5+.5*cos(angle*3.-clock*4.)) * (ring*2.8+fire+segments*2.1+ticks*1.2) + field*inside*dial;
+    vec3 rgb= mix(a,b,.5+.5*cos(angle*3.-clock*4.)) * (ring*1.9+fire*.82+segments*1.65+ticks) + field*inside*dial;
     float alpha = max(max(fire,ring),max(segments,ticks)) + inside * smoothstep(.45,.94,dial);
     gl_FragColor=vec4(rgb,clamp(alpha,0.,1.)*smoothstep(.0,.28,dial));
     #include <tonemapping_fragment>
@@ -81,56 +82,26 @@ export function createEffects() {
       rim.color.set(role.secondary).multiplyScalar(1.8);
     },
     update(view, state, time, reduced) {
-      const { x, y, z, flight, landing, falling } = state;
-      const floor = falling?.floorY ?? 0;
-      const contact = falling?.phase === 'impact';
-      const impact = contact && !reduced && falling.impactTime < 0.39;
+      const { x, y, z, flight, landing } = state;
       const power = flight?.via === 'gate' && !reduced ? Math.sin(Math.PI * flight.t) : 0;
       // Nau's scanner can preview a valid landing without altering the arc.
       const scan = state.powerPilot === 0 && state.power > 0 && state.jumpHint?.ready;
-      touchdown.visible =
-        !reduced &&
-        (!!scan || power > 0.08 || landing > 0.02 || (impact && falling.impactTime < 0.235));
+      touchdown.visible = !reduced && (!!scan || power > 0.08 || landing > 0.02);
       if (touchdown.visible && scan) {
         const { dx, dz, range } = state.jumpHint;
         touchdown.position.set(x + dx * range, 0.028, z + dz * range);
         touchdown.scale.setScalar(0.53 + 0.08 * Math.sin(state.power * Math.PI));
       } else if (touchdown.visible) {
-        touchdown.position.set(x, floor + 0.028, z);
-        touchdown.scale.setScalar(
-          impact
-            ? 0.27 + falling.impactTime * 6.37
-            : flight
-              ? 0.42 + power
-              : 0.42 + 1.31 * (1 - landing)
-        );
+        touchdown.position.set(x, 0.028, z);
+        touchdown.scale.setScalar(0.42 + (flight ? power : 1.31 * (1 - landing)));
       }
-      shadow.position.set(x, floor + 0.023, z);
-      shadow.visible = !state.leap?.overGap && y - floor < 2;
+      shadow.position.set(x, 0.023, z);
+      shadow.visible = !state.leap?.overGap && y < 2;
       shadow.rotation.y = state.heading;
-      const settling =
-        contact && !reduced ? T.MathUtils.smoothstep(falling.impactTime, 0.025, 0.39) : 0;
-      const shade = 1 / (1 + Math.max(0, y - floor) * 0.5);
-      shadow.scale.set(shade + 0.36 * settling, shade + 1.32 * settling, 1);
+      const shade = 1 / (1 + Math.max(0, y) * 0.5);
+      shadow.scale.set(shade, shade, 1);
       gate.visible = power > 0.005;
-      chips.visible = gate.visible || impact;
-      if (impact) {
-        const t = falling.impactTime;
-        chips.position.set(x, floor, z);
-        chips.quaternion.identity();
-        for (let i = 0; i < chips.count; i++) {
-          const a = i * 2.4;
-          const radius = 0.17 + t * (1.91 + (i % 7) * 0.62);
-          const height = 0.044 + Math.max(0, t * (1.65 + (i % 5) * 0.57) - 11 * t * t);
-          pen.position.set(radius * Math.cos(a), height, radius * Math.sin(a));
-          pen.rotation.set(0.43 + t * 7, -a, 1.1 + i * 0.8);
-          pen.scale.setScalar((1 - t / 0.39) * (0.64 + (i % 4) * 0.18));
-          pen.updateMatrix();
-          chips.setMatrixAt(i, pen.matrix);
-        }
-        chips.instanceMatrix.needsUpdate = true;
-        return;
-      }
+      chips.visible = gate.visible;
       if (!gate.visible) return;
       uniforms.dial.value = power;
       uniforms.clock.value = time;

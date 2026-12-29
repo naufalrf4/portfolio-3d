@@ -9,39 +9,37 @@ const profiles = [
   { speed: 8.46, lift: 7.95, gravity: 16.85, control: 3.35 }, // Prism, glide
 ];
 
-// Entry and exit distances along the player's heading. Bevelled platforms are
-// clipped against their four corner planes as well as the axis-aligned bounds.
-function interval([l, r, b, f], bevel, x, z, dx, dz) {
-  let near = -Infinity,
-    far = Infinity;
-  function clip(lo, hi, position, velocity) {
-    if (Math.abs(velocity) < 1e-8) return position >= lo && position <= hi;
-    const a = (lo - position) / velocity,
-      d = (hi - position) / velocity;
-    near = Math.max(near, Math.min(a, d));
-    far = Math.min(far, Math.max(a, d));
-    return far >= Math.max(0, near);
-  }
-  if (!clip(l, r, x, dx) || !clip(b, f, z, dz)) return null;
-  if (
-    bevel &&
-    (!clip(l + b + bevel, r + f - bevel, x + z, dx + dz) ||
-      !clip(l - f + bevel, r - b - bevel, x - z, dx - dz))
-  )
-    return null;
-  return { near, far };
+function clip(ray, lo, hi, position, velocity) {
+  if (Math.abs(velocity) < 1e-8) return position >= lo && position <= hi;
+  const a = (lo - position) / velocity,
+    d = (hi - position) / velocity;
+  ray.near = Math.max(ray.near, Math.min(a, d));
+  ray.far = Math.min(ray.far, Math.max(a, d));
+  return ray.far >= Math.max(0, ray.near);
+}
+
+// Reuse one interval per controller for the entire roof scan. Bevelled
+// platforms also clip the ray against their four corner planes.
+function interval(ray, [l, r, b, f], bevel, x, z, dx, dz) {
+  ray.near = -Infinity;
+  ray.far = Infinity;
+  if (!clip(ray, l, r, x, dx) || !clip(ray, b, f, z, dz)) return false;
+  return (
+    !bevel ||
+    (clip(ray, l + b + bevel, r + f - bevel, x + z, dx + dz) &&
+      clip(ray, l - f + bevel, r - b - bevel, x - z, dx - dz))
+  );
 }
 
 // The ray is only a takeoff preview. Neither the launch direction nor the
 // eventual landing point is pulled toward a roof.
-export function planJump({ decks, bevels, bridged }, state, pilot, input, azimuth) {
+export function planJump({ decks, bevels, bridged, canLand, ray }, state, pilot, input, azimuth) {
   const { x, z, area: from, power, powerPilot } = state;
-  if (!from || state.cyber || state.bridge || state.flight || state.falling || state.leap)
-    return null;
+  if (!from || state.cyber || state.bridge || state.flight || state.leap) return null;
   const dashing = power > 0.72 && powerPilot === 3;
   const magnitude = Math.hypot(input.x, input.z);
   const momentum = Math.hypot(state.vx, state.vz);
-  const coasting = magnitude < 0.15 || dashing;
+  const coasting = magnitude < 0.15 || dashing || state.slide > 0;
   // One physics step of braking can precede a same-frame thumb release.
   // Stay above walking speed so releasing an ordinary walk cannot sprint.
   if (coasting && momentum < 4.1) return null;
@@ -49,8 +47,8 @@ export function planJump({ decks, bevels, bridged }, state, pilot, input, azimut
     c = Math.cos(azimuth);
   const dx = coasting ? state.vx / momentum : (input.x * c + input.z * s) / magnitude;
   const dz = coasting ? state.vz / momentum : (-input.x * s + input.z * c) / magnitude;
-  const distance = interval(decks[from], bevels[from], x, z, dx, dz)?.far;
-  if (!(distance >= 0 && distance <= 3.25)) return null;
+  if (!interval(ray, decks[from], bevels[from], x, z, dx, dz) || ray.far > 3.25) return null;
+  const distance = ray.far;
   const powered = power > 0 && (powerPilot === 2 || powerPilot === 4) && state.vy > 0;
   if (powered) pilot = powerPilot;
   const profile = profiles[pilot];
@@ -66,16 +64,24 @@ export function planJump({ decks, bevels, bridged }, state, pilot, input, azimut
     to = 0;
   for (let i = 1; i < decks.length; i++) {
     if (i === from) continue;
-    const hit = interval(decks[i], bevels[i], x, z, dx, dz);
-    if (!hit || hit.near < distance || hit.near >= entry) continue;
-    entry = hit.near;
-    exit = hit.far;
+    if (
+      !interval(ray, decks[i], bevels[i], x, z, dx, dz) ||
+      ray.near < distance ||
+      ray.near >= entry
+    )
+      continue;
+    entry = ray.near;
+    exit = ray.far;
     to = i;
   }
   // Preview short launches too, so the HUD can tell a walker to sprint or
   // approach the lip. A jump through a Studio wall can never be suggested.
   const gap = entry - distance;
-  if (!to || gap > Math.max(7.7, range) || interval(decks[0], 0, x, z, dx, dz)?.near < entry)
+  if (
+    !to ||
+    gap > Math.max(7.7, range) ||
+    (interval(ray, decks[0], 0, x, z, dx, dz) && ray.near < entry)
+  )
     return null;
   // Preserve ordinary walking and jumping along a bridge. An oblique launch
   // that clears its side must still be able to reach the next roof.
@@ -91,7 +97,7 @@ export function planJump({ decks, bevels, bridged }, state, pilot, input, azimut
     )
   )
     return null;
-  const ready = range >= entry + 0.035 && range <= exit - 0.035;
+  const ready = range >= entry && range <= exit && canLand(to, x + dx * range, z + dz * range);
   return {
     from,
     to,

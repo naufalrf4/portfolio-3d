@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { platforms, stops } from '../../src/shared/paths.js';
-import { createMovement, slideDuration } from '../../src/game/controls/movement.js';
+import { createMovement, slideAmount, slideDuration } from '../../src/game/controls/movement.js';
 import { createRunner } from '../../src/game/character/runner.js';
 import { createAnimator } from '../../src/game/character/poses.js';
 
@@ -17,6 +17,7 @@ function advance(m, frames, input = idle, dt = 0.01) {
 test('a slide uses existing speed, stops stepping and loses momentum until the stick takes over', () => {
   for (const sprint of [false, true]) {
     const m = simulate();
+    m.fly(5, true);
     assert.equal(m.slide(), false);
     const s = advance(m, 16, { ...run, sprint });
     assert.ok(m.slide());
@@ -24,18 +25,46 @@ test('a slide uses existing speed, stops stepping and loses momentum until the s
     assert.equal(m.slide(), false);
     assert.equal(m.usePower(3), false);
     const cycle = s.cycle;
+    const before = s.speed;
+    m.tick(0.01, idle, 0);
     let speed = s.speed;
-    for (let i = 0; i < 70; i++) {
+    assert.ok(speed > before * 1.2 && speed <= 9.25);
+    for (let i = 1; i < Math.round(slideDuration / 0.01) - 1; i++) {
       m.tick(0.01, { x: 0, z: -1 }, 0);
       assert.ok(s.speed > 0 && s.speed < speed);
-      assert.equal(s.z, 0);
+      assert.ok(s.z < 0 && s.vx > 0);
       assert.equal(s.cycle, cycle);
       speed = s.speed;
     }
     advance(m, 3);
     assert.equal(s.slide, 0);
     assert.equal(m.slide(), false);
-    assert.ok(advance(m, 18, run).speed > 5);
+    assert.ok(advance(m, 18, { ...run, x: -1 }).speed > 5);
+  }
+});
+
+test('a released slide covers the same distance across display rates, including slow frames', () => {
+  for (const sprint of [false, true]) {
+    const distances = [];
+    for (const fps of [12, 24, 30, 60, 90, 120, 144, 240]) {
+      const m = simulate();
+      m.fly(5, true);
+      m.state.x = platforms[4][0] + 1;
+      const s = advance(m, 4, { ...run, sprint }, 0.1);
+      const start = s.x;
+      assert.ok(m.slide());
+      advance(m, fps * 2, idle, 1 / fps);
+      const distance = s.x - start;
+      assert.ok(
+        Math.abs(distance - (sprint ? 5.5 : 3.3)) < 0.1,
+        sprint + ' at ' + fps + ' fps: ' + distance
+      );
+      assert.equal(s.speed, 0);
+      assert.equal(s.slide, 0);
+      assert.ok(m.canStand(s.x, s.z));
+      distances.push(distance);
+    }
+    assert.ok(Math.max(...distances) - Math.min(...distances) < 0.01);
   }
 });
 
@@ -68,6 +97,8 @@ test('jump releases the slide while keeping horizontal speed, travel clears it',
   assert.ok(s.vy > 0 && s.speed > speed * 0.95);
   assert.equal(s.slide, 0);
   assert.equal(m.slide(), false);
+  advance(m, 24);
+  assert.ok(s.speed > speed * 0.75 && !s.grounded, 'A released thumb should carry the slide jump');
   for (const clear of [() => m.fly(1), m.enterComputer, m.home]) {
     m.home();
     advance(m, 12, run);
@@ -78,7 +109,7 @@ test('jump releases the slide while keeping horizontal speed, travel clears it',
   }
 });
 
-test('a skid over an open roof falls before impact and cannot queue another slide on respawn', () => {
+test('a skid into a roof edge stops immediately and restores steering without a forced reset', () => {
   const m = simulate();
   m.fly(1, true);
   const s = m.state;
@@ -87,19 +118,27 @@ test('a skid over an open roof falls before impact and cannot queue another slid
   advance(m, 12, run);
   assert.ok(m.slide());
   advance(m, 20);
-  assert.equal(s.falling.phase, 'freefall');
+  assert.equal(s.area, 1);
   assert.equal(s.slide, 0);
   assert.equal(m.slide(), false);
-  m.tick(s.falling.airTime, idle, 0);
-  assert.equal(s.falling.phase, 'impact');
-  assert.equal(m.slide(), false);
-  m.tick(1, idle, 0);
-  assert.equal(s.respawns, 1);
-  assert.equal(s.slide, 0);
   assert.equal(s.speed, 0);
-  assert.equal(s.x, 0);
-  advance(m, 15, run);
+  assert.ok(s.x > 5.5 && s.x < 6 && s.y === 0 && m.canStand(s.x, s.z));
+  advance(m, 15, { ...run, x: -1 });
   assert.ok(m.slide());
+});
+
+test('a reverse input brakes a slide early, while its camera amount ramps smoothly on both ends', () => {
+  const m = simulate();
+  const s = advance(m, 14, run);
+  m.slide();
+  const x = s.x;
+  advance(m, 25, { ...run, x: -1 });
+  assert.equal(s.slide, 0);
+  assert.ok(s.vx < 0 && s.x < x + 0.6);
+  assert.equal(slideAmount(slideDuration), 0);
+  assert.equal(slideAmount(0), 0);
+  assert.equal(slideAmount(slideDuration * 0.5), 1);
+  for (const t of [0.05, slideDuration - 0.05]) assert.ok(slideAmount(t) > 0 && slideAmount(t) < 1);
 });
 
 test('both rigs brace on one knee, keep soles above the deck and recover when interrupted', () => {
