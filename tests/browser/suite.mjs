@@ -6,6 +6,7 @@ import firstVisit from './checks/tour.mjs';
 import hero from './checks/hero.mjs';
 import routes from './checks/routes.mjs';
 import game from './checks/game.mjs';
+import mouseLook from './checks/mouse-look.mjs';
 import motion from './checks/motion.mjs';
 import multiplayer from './checks/multiplayer.mjs';
 import media from './checks/media.mjs';
@@ -57,6 +58,11 @@ try {
   }
   const ctx = await localContext(browser, 1280, 800, report.issues);
   try {
+    for (const blocked of [false, true]) {
+      const gamePage = await ctx.newPage();
+      await mouseLook(gamePage, blocked);
+      await gamePage.close();
+    }
     const page = await ctx.newPage();
     for (const mode of ['lifecycle', 'loss']) {
       await load(page);

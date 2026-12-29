@@ -693,8 +693,8 @@
 #world.offline .how-to {
   display: none;
 }
-.roaming:not(.inspecting, .mapping) .print canvas:is(.held, :not(:hover)),
-.roaming:not(.inspecting, .mapping, .free-cursor) .print canvas {
+.roaming:not(.inspecting, .mapping) .print canvas.held,
+.roaming.aiming .print canvas {
   cursor: none;
 }
 

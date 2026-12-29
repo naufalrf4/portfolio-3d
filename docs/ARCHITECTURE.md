@@ -43,6 +43,10 @@ An API path below is relative to `/api/` on this host and `/api/v1/public/` on A
 
 ## Interaction rules
 
+`src/game/controls/mouse-look.js` manages desktop camera input. Starting play enables mouse look. A map, dialog, reader or tab switch borrows the pointer and clears held keys. Escape, Tab and L let the player release it deliberately. If a browser denies pointer lock, sends empty events in a loop or jumps back to the screen origin, movement over the canvas still turns the camera. A manual camera turn ends automatic framing for the current walk. Touch keeps its own drag, pinch and joystick controls.
+
+`src/game/controls/controls.js` records the coordinates of a tap or a reticle selection. Only the matching canvas click opens a reader. Opening on pointer release would let the browser send the same click to a link under the finger in the new reader.
+
 `src/client/display.js` keeps three FullscreenButton instances in sync with the document. A user click requests fullscreen on the root element so the HUD, native dialogs and reader share one display. A browser exit resets each label. Failed requests leave the previous view usable. The tour and welcome share RotationHint on portrait phones and tablets. They never lock the device orientation. The manifest uses standalone display and allows either orientation. No service worker caches personal requests.
 
 Rotating the viewport clears movement input and allows the existing canvas resize observer to reframe the scene. The arcade pauses on an orientation or fullscreen change, keeps the current round and scrolls its board into view. Ordinary address-bar resizes do not interrupt a game.

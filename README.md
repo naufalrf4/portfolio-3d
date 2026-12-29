@@ -20,12 +20,14 @@ Open http://127.0.0.1:3007. Development uses local public snapshots, demo forms 
 | Choose a pilot | Left or right before Explore, Q or 1–6 while exploring | Portraits, arrows or pilot name |
 | Walk and sprint | WASD, hold Shift | Move the stick past the outer ring |
 | Slide | C or left Ctrl while moving | Keep the stick moving and tap Slide |
-| Look and zoom | Drag or use arrows, L toggles mouse look, wheel or +/− | Drag or pinch |
+| Look and zoom | Move the mouse or use arrows, wheel or +/− to zoom | Drag or pinch |
 | Clear a gap | Sprint and press Space on the jump cue | Hold the stick and tap ↑ with another finger |
 | Open a display | E opens the section. [ and ] change item, Enter opens it | Tap the hologram or its arrows |
 | Travel | M to choose Walk or Ride, F for the next stop | Map, destination or ride button |
 | Power and wave | R and V | Lightning and hand buttons |
 | Browse directly | G opens the guide, Escape releases the cursor | Guide icon, navigation and reader links |
+
+Mouse look starts when you enter the city. Look around during a guided walk without interrupting the route. The map, guide and reader release the cursor until you return. Press **Esc** or **Tab** to use the HUD, then **L** to resume mouse look. You can also drag with the cursor free. If the browser blocks pointer lock, moving the mouse over the scene still turns the camera.
 
 **Fullscreen** is in the tour, pilot welcome and top bar. Turn your phone sideways for more room around the pilot, or stay in portrait. You can rotate during a trip. Use the same button to exit. If Safari has no fullscreen control, use Share and Add to Home Screen, then launch the saved web app.
 

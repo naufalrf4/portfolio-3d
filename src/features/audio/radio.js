@@ -1,7 +1,7 @@
 // The same media element survives all in-app navigation. A manual pause always wins.
 const stamp = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
-export function radio(root, closeMap) {
+export function radio(root, onOpen) {
   const find = (selector) => root.querySelector(selector);
   const audio = find('audio');
   const deck = find('#deck');
@@ -17,7 +17,7 @@ export function radio(root, closeMap) {
     pending = false;
   let fade;
   function show(value) {
-    if (value) closeMap();
+    if (value) onOpen();
     deck.hidden = !value;
     expand.setAttribute('aria-expanded', String(value));
     expand.setAttribute('aria-label', value ? 'Close Multiverse Radio' : 'Multiverse Radio');

@@ -193,7 +193,10 @@ async function testViewport(browser, width, height) {
     await checkPreferences(page, 'lite', '30', true);
     await press('.enter');
     await press('#begin');
-    await page.locator('#world.roaming.autowalk.free-cursor').waitFor();
+    await page.locator('#world.roaming.autowalk.' + (touch ? 'free-cursor' : 'aiming')).waitFor();
+    if (!touch) await page.keyboard.press('l');
+    await page.locator('#world.roaming.free-cursor').waitFor();
+    await page.waitForFunction(() => !document.pointerLockElement);
     await press('#help');
     // The renderer is paused during automatic travel. Changing a control
     // must still announce its new target before the next frame is drawn.

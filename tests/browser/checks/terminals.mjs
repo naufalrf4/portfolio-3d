@@ -18,8 +18,23 @@ export default async function terminals(page) {
     [194, 280, '/playground'],
     [320, 320, '/chat'],
   ]) {
+    await page.evaluate(() => {
+      window.terminalClick = null;
+      document.addEventListener(
+        'click',
+        (e) => {
+          window.terminalClick = e.target === document.querySelector('#world canvas');
+        },
+        { capture: true, once: true }
+      );
+    });
     await page.touchscreen.tap(x, y);
     await page.locator('#panel:visible').waitFor();
+    assert.equal(
+      await page.evaluate(() => window.terminalClick),
+      true,
+      'Tap reached the new reader'
+    );
     assert.equal(new URL(page.url()).pathname, path);
     if (path === '/playground') {
       const result = await arcade(page);

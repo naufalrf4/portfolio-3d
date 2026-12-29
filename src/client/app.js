@@ -67,7 +67,7 @@ menu.onclick = () => {
 $('#nav').onclick = closeMenu;
 document.onkeydown = (e) => {
   if (e.key !== 'Escape' || guide.open || $('#tour').open || $('#welcome').open) return;
-  if (document.pointerLockElement) return game.clearInput();
+  if (world.classList.contains('aiming')) return;
   if (document.fullscreenElement || document.webkitFullscreenElement) return;
   if ($('#nav').classList.contains('open')) {
     closeMenu();
@@ -96,7 +96,10 @@ const guide = setupGuide(() => {
   game.clearInput();
 });
 const data = portfolio((id, rows) => game.setFeed(id, rows), updateHead);
-const player = radio($('aside'), () => game.closeMap());
+const player = radio($('aside'), () => {
+  game.closeMap();
+  game.clearInput();
+});
 const game = setupHero(world, reduced, go, markLocation, data.feed, player);
 setupDisplay(() => {
   game.clearInput();
@@ -222,7 +225,7 @@ async function render({ resume = false, instant = false, selected } = {}) {
     panel.hidden = false;
   }
   if (!same) record(path, 'view');
-  const focus = home ? $('#main') : $('.reader');
+  const focus = home ? $('#world.aiming canvas') || $('#main') : $('.reader');
   focus.scrollTop = 0;
   if (focusWork) $('.filters').scrollIntoView({ block: 'start' });
   focus.focus({ preventScroll: true });

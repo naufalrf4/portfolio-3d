@@ -1,4 +1,5 @@
 import { clamp } from './movement.js';
+import { bindMouseLook } from './mouse-look.js';
 
 // A single input state feeds the fixed-step controller. Native controls keep
 // their own Enter, Space and arrow behaviour while focused.
@@ -8,60 +9,18 @@ export function bindControls(hero, canvas, signal, actions) {
   const pointers = new Map();
   let axisX = 0,
     axisZ = 0,
-    lockedAt = null,
     thumb = null,
     drag = null,
+    tap = null,
     pinch = 0;
   const input = { x: 0, z: 0, sprint: false };
   const on = (el, type, fn, options) => el.addEventListener(type, fn, { signal, ...options });
-  const locked = () => document.pointerLockElement === canvas;
-  // Drag-to-look remains usable if a browser declines the optional lock.
-  hero.classList.toggle('free-cursor', !locked());
+  const look = bindMouseLook(hero, canvas, signal, actions);
   function unlock() {
-    lockedAt = null;
-    hero.classList.remove('aiming');
-    if (locked()) document.exitPointerLock();
+    look.suspend();
     clear();
   }
-  function capture() {
-    if (
-      locked() ||
-      !hero.classList.contains('roaming') ||
-      hero.classList.contains('inspecting') ||
-      !matchMedia('(pointer:fine)').matches ||
-      !actions.enabled() ||
-      !navigator.userActivation?.isActive ||
-      !canvas.requestPointerLock
-    )
-      return;
-    // Sandboxed browsers and some embedded previews only support drag-to-look.
-    try {
-      canvas.requestPointerLock()?.catch(() => {});
-    } catch {}
-  }
-  on(document, 'pointerlockchange', () => {
-    if (locked() && !actions.enabled()) return unlock();
-    lockedAt = locked() ? performance.now() : null;
-    hero.classList.toggle('aiming', locked());
-    hero.classList.toggle('free-cursor', !locked());
-    clear();
-    if (locked()) canvas.focus({ preventScroll: true });
-  });
-  on(document, 'mousemove', (e) => {
-    if (!locked() || !hero.classList.contains('aiming') || !actions.enabled()) return;
-    const { movementX: dx, movementY: dy } = e;
-    if (!dx && !dy) return;
-    // A browser may warp the pointer to its origin *after* granting lock.
-    // Drop that recenter delta, but keep a real first fine adjustment.
-    if (lockedAt !== null) {
-      const justLocked = performance.now() - lockedAt < 30;
-      lockedAt = null;
-      if ((dx === -e.clientX && dy === -e.clientY) || (justLocked && Math.hypot(dx, dy) > 64))
-        return;
-    }
-    actions.orbit(-dx * 0.135, dy * 0.115);
-  });
-  signal.addEventListener('abort', unlock, { once: true });
+  signal.addEventListener('abort', clear, { once: true });
   function sync() {
     input.x = axisX + Number(keys.has('KeyD')) - Number(keys.has('KeyA'));
     input.z = axisZ + Number(keys.has('KeyS')) - Number(keys.has('KeyW'));
@@ -80,6 +39,7 @@ export function bindControls(hero, canvas, signal, actions) {
     keys.clear();
     pointers.clear();
     drag = null;
+    tap = null;
     pinch = 0;
     canvas.classList.remove('held');
     center();
@@ -126,9 +86,7 @@ export function bindControls(hero, canvas, signal, actions) {
     KeyV: actions.wave,
     KeyF: actions.fly,
     KeyQ: actions.next,
-    // Pointer lock can cause a stream of recenter events on some compositors.
-    // Keep natural drag/tap available until the player requests mouse look.
-    KeyL: () => (locked() ? unlock() : capture()),
+    KeyL: look.toggle,
     KeyM: actions.map,
     BracketLeft: actions.earlier,
     BracketRight: actions.later,
@@ -140,6 +98,10 @@ export function bindControls(hero, canvas, signal, actions) {
     // retain their browser behaviour, including copy and zoom.
     const slideKey = key === 'ControlLeft' || (key === 'Space' && keys.has('ControlLeft'));
     if (e.defaultPrevented || (e.ctrlKey && !slideKey) || e.metaKey || e.altKey) return;
+    if ((key === 'Escape' || key === 'Tab') && look.aiming()) {
+      look.toggle();
+      return;
+    }
     if (e.target.closest?.('input,textarea,select,[contenteditable]')) return;
     if (!actions.enabled()) {
       if (key === 'KeyM' && !e.repeat && hero.classList.contains('mapping')) {
@@ -152,6 +114,7 @@ export function bindControls(hero, canvas, signal, actions) {
     if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'ShiftRight'].includes(key)) {
       if (!keys.has(key)) {
         keys.add(key);
+        look.resume();
         sync();
       }
       return;
@@ -174,18 +137,20 @@ export function bindControls(hero, canvas, signal, actions) {
   });
   on(window, 'keyup', (e) => {
     if (keys.delete(e.code)) sync();
+    look.resume();
   });
   on(window, 'blur', unlock);
-  on(document, 'visibilitychange', unlock);
+  on(document, 'visibilitychange', () => (document.hidden ? unlock() : look.resume()));
   function separation() {
     const [a, b] = pointers.values();
     return Math.hypot(a.x - b.x, a.y - b.y);
   }
   on(canvas, 'pointerdown', (e) => {
     if (e.button !== 0 || pointers.size >= 2 || !actions.enabled()) return;
-    if (locked()) {
+    tap = null;
+    if (look.aiming() && e.pointerType === 'mouse') {
       const box = canvas.getBoundingClientRect();
-      actions.pick({ clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 });
+      tap = { id: e.pointerId, clientX: box.x + box.width / 2, clientY: box.y + box.height / 2 };
       return;
     }
     canvas.setPointerCapture(e.pointerId);
@@ -218,15 +183,24 @@ export function bindControls(hero, canvas, signal, actions) {
       actions.orbit((-dx * 240) / canvas.clientWidth, (dy * 115) / canvas.clientHeight);
   });
   function release(e) {
+    if (e.type === 'pointercancel' && tap?.id === e.pointerId) tap = null;
     if (!pointers.delete(e.pointerId)) return;
     if (drag?.id === e.pointerId && e.type === 'pointerup' && !drag.moved) {
-      actions.pick(e);
+      tap = { id: e.pointerId, clientX: e.clientX, clientY: e.clientY };
     }
     drag = null;
     canvas.classList.remove('held');
   }
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'])
     on(canvas, type, release);
+  // Opening a reader on pointerup can retarget the browser's subsequent
+  // click to a link in the newly opened panel.
+  on(canvas, 'click', (e) => {
+    const hit = tap;
+    tap = null;
+    if (!hit || e.button !== 0 || !actions.enabled()) return;
+    if (e.pointerId === undefined || e.pointerId === hit.id) actions.pick(hit);
+  });
   on(
     canvas,
     'wheel',
@@ -268,5 +242,14 @@ export function bindControls(hero, canvas, signal, actions) {
     if (command === 'left' || command === 'right') actions.orbit(command === 'left' ? -24 : 24, 0);
     else if (Object.hasOwn(actions, command)) actions[command]();
   });
-  return { input, clear, unlock };
+  return {
+    input,
+    clear,
+    unlock,
+    resume: look.resume,
+    reset() {
+      clear();
+      look.reset();
+    },
+  };
 }

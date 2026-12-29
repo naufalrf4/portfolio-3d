@@ -9,7 +9,7 @@ function emit(target, name, fields) {
 }
 
 test('C, left Ctrl and a second touch trigger one slide, without stealing browser shortcuts', () => {
-  const previous = ['document', 'window'].map((k) => [
+  const previous = ['document', 'window', 'matchMedia'].map((k) => [
     k,
     Object.getOwnPropertyDescriptor(globalThis, k),
   ]);
@@ -30,6 +30,7 @@ test('C, left Ctrl and a second touch trigger one slide, without stealing browse
   let active = true;
   try {
     globalThis.window = new EventTarget();
+    globalThis.matchMedia = () => Object.assign(new EventTarget(), { matches: false });
     globalThis.document = new EventTarget();
     const controls = bindControls(hero, canvas, controller.signal, {
       enabled: () => active,

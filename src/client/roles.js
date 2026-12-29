@@ -302,6 +302,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
     document.querySelector('#tour').open ||
     document.querySelector('#welcome').open ||
     document.querySelector('#guide').open ||
+    !document.querySelector('#deck').hidden ||
     !document.querySelector('#controls').hidden ||
     document.querySelector('#nav').classList.contains('open');
   const quality = document.querySelector('#graphics');

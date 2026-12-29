@@ -93,6 +93,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
   let journey = null,
     cyber;
   let inspecting = false,
+    followWalk = false,
     resizePending = true,
     w = 0,
     h = 0;
@@ -244,12 +245,13 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     if (home) reset();
     else {
       if (!inspecting) target.inspect = 0;
+      controls.resume();
       invalidate(1);
     }
   }
   function reset() {
     walker.cancel();
-    controls.unlock();
+    controls.reset();
     movement.home();
     target.distance = 0;
     inspect(false);
@@ -288,6 +290,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     controls.clear();
     inspect(false);
     if (!walker.start(index)) return;
+    followWalk = true;
     target.distance = 0;
     orient(0, 13);
     stopButton.textContent = 'Stop walk · ' + stops[index].name + ' ×';
@@ -376,6 +379,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
   }
   const controls = bindControls(hero, canvas, runtime.signal, {
     invalidate,
+    playing: () => state.travelling && !inspecting,
     enabled: () =>
       !paused &&
       !disposed &&
@@ -396,6 +400,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     },
     orbit: (dx, dy) => {
       if (inspecting) inspect(false);
+      followWalk = false;
       setOrbit(target.yaw + dx, target.pitch + dy);
       invalidate(0.8);
     },
@@ -713,7 +718,10 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     elapsed += dt;
     const transit = advanceJourney(now);
     const input = controls.input;
-    if ((input.x || input.z) && inspecting) inspect(false);
+    if ((input.x || input.z) && inspecting) {
+      inspect(false);
+      controls.resume();
+    }
     const walking = state.travelling;
     const transfer = state.flight;
     if (transfer && !journey)
@@ -722,15 +730,16 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     if (walker.active) {
       const arrived = walker.advance(dt);
       if (arrived !== undefined) {
-        orient(0, arrived ? 5 : 12);
+        if (followWalk) orient(0, arrived ? 5 : 12);
         invalidate(1.35);
-      } else if (state.speed > 0.3) {
+      } else if (followWalk && state.speed > 0.3) {
         const yaw = walker.yaw(degToRad(current.yaw));
         setOrbit(T.MathUtils.radToDeg(yaw), state.bridge ? 16 : 11);
       }
     } else if (!journey?.shot.stay) movement.tick(dt, input, degToRad(current.yaw));
     if (transfer && !state.flight) invalidate(1.62);
     if (!walking && state.travelling) {
+      controls.resume();
       target.pitch = 15;
       invalidate(1.15);
     }
