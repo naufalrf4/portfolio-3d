@@ -10,7 +10,7 @@ import { session } from '../services/api.js';
 import { setupLiveForms } from '../features/forms/interactions.js';
 import { filterProjects, slide } from '../features/portfolio/projects.js';
 import { setupHero } from './roles.js';
-import { page, skills } from '../features/portfolio/pages.js';
+import { page } from '../features/portfolio/pages.js';
 import { mountCv } from '../features/cv/viewer.js';
 import { decorate } from '../features/portfolio/reader-art.js';
 import { mountArcade } from '../features/play/arcade.js';
@@ -30,7 +30,7 @@ const reduced = motionPreference($('#still'));
 function closeMenu() {
   $('#nav').classList.remove('open');
   menu.setAttribute('aria-expanded', 'false');
-  menu.textContent = 'Menu ☰';
+  menu.textContent = 'Menu';
 }
 let settingsTrigger;
 function settings(open) {
@@ -62,7 +62,7 @@ menu.onclick = () => {
   game.clearInput();
   $('#nav').classList.add('open');
   menu.setAttribute('aria-expanded', 'true');
-  menu.textContent = 'Close ×';
+  menu.textContent = 'Close';
 };
 $('#nav').onclick = closeMenu;
 document.onkeydown = (e) => {
@@ -282,12 +282,6 @@ main.onclick = (e) => {
     history.replaceState(history.state, '', currentPath);
   }
   if (b.dataset.slide) slide(main, Number(b.dataset.slide));
-  if (b.dataset.skill) {
-    document
-      .querySelectorAll('[data-skill]')
-      .forEach((x) => x.setAttribute('aria-pressed', x === b));
-    $('.skills p').textContent = skills[b.dataset.skill][1];
-  }
 };
 main.onsubmit = (e) => {
   if (e.target.id !== 'contact') return;

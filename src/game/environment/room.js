@@ -141,7 +141,7 @@ function noteSheets(ctx) {
     ['#ff8f84', 'ESP32', '+ MQTT'],
     [blue, 'WHAT', 'IF?'],
     [cream, 'DAILY', 'DRAFT'],
-    ['#bea4ff', 'PLAY', '↗'],
+    ['#bea4ff', 'PLAY', '→'],
     ['#b9fb75', 'TEST', '↻'],
   ];
   for (const [i, [color, heading, detail]] of sheets.entries()) {

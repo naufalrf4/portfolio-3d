@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { existsSync } from 'node:fs';
 import { page } from '../../src/features/portfolio/pages.js';
-import { career, skillGroups } from '../../src/features/portfolio/profile.js';
+import { career, profileIcon, skillGroups } from '../../src/features/portfolio/profile.js';
+import { projectionArt } from '../../src/features/portfolio/reader-art.js';
 import { snapshot } from '../../src/features/portfolio/portfolio-snapshot.js';
 
 test('About keeps all public timeline categories and local logo fallbacks', () => {
@@ -96,23 +97,44 @@ test('About opens the embedded CV viewer without direct PDF links', () => {
   );
 });
 
-test('services render original SVG illustrations with their case studies before hydration', () => {
-  const services = page('/services');
-  assert.match(services, /System integration/);
-  assert.match(services, /Mentoring/);
-  assert.match(services, /Speaking/);
-  assert.equal((services.match(/class="ra-sample"/g) || []).length, 3);
-  assert.doesNotMatch(services, /<img|<image|\.webp|\.png|\.jpe?g/i);
-  const samples = [...services.matchAll(/<a class="ra-sample" href="#([^"]+)">([\s\S]*?)<\/a>/g)];
+test('expertise examples and the full tool list are readable before hydration', () => {
+  const about = page('/about');
+  const skills = [...about.matchAll(/<summary data-skill="(\d+)">[\s\S]*?<\/details>/g)];
   assert.deepEqual(
-    samples.map(([, path]) => path),
-    ['/projects/digistar-club', '/projects/photobon-id-hardware-device', '/projects/monevhub']
+    skills.map(([, index]) => index),
+    ['0', '1', '2', '3', '4']
   );
-  const plates = samples.map(([, , plate]) => plate);
-  assert.equal(new Set(plates.map((plate) => plate.match(/pattern id="([^"]+)"/)[1])).size, 3);
+  for (const [detail] of skills) {
+    assert.match(detail, /<ol aria-label="Example workflow">/);
+    assert.equal((detail.match(/<li><svg/g) || []).length, 3);
+  }
+  assert.match(skills[1][0], /ESP32/);
+  const tools = about.match(/<dl class="profile-toolkit">([\s\S]*?)<\/dl>/)[1];
+  assert.equal((tools.match(/<dt><svg/g) || []).length, skillGroups(snapshot.about).length);
+  const names = [...tools.matchAll(/<li>(.*?)<\/li>/g)].map(([, name]) => name);
+  assert.deepEqual(names.sort(), snapshot.about.skills.map((item) => item.name).sort());
+  assert.equal(profileIcon('<script>bad()</script>'), profileIcon('Services'));
+  assert.match(about, /id="services">[\s\S]*?href="#\/services"[\s\S]*?href="#\/contact\/meeting"/);
+});
+
+test('services use the same ink illustrations on the board and reader and only link to contact', () => {
+  const services = page('/services');
+  assert.match(services, /Talks and workshops/);
+  assert.match(services, /Mentoring/);
+  assert.match(services, /Send a brief/);
+  assert.match(services, /Book a call/);
+  assert.doesNotMatch(services, /<img|<image|\.webp|\.png|\.jpe?g|\/projects/i);
+  assert.deepEqual(
+    [...services.matchAll(/href="([^"]+)"/g)].map(([, href]) => href),
+    ['#/contact', '#/contact/meeting']
+  );
+  const plates = [...services.matchAll(/<div class="ra-sample">([\s\S]*?)<\/div>/g)].map(
+    ([, plate]) => plate
+  );
+  assert.equal(plates.length, 4);
+  assert.equal(new Set(plates.map((plate) => plate.match(/pattern id="([^"]+)"/)[1])).size, 4);
   for (const [i, plate] of plates.entries()) {
     assert.match(plate, /^<svg .*aria-hidden="true" focusable="false"/);
-    assert.ok(plate.includes('ra-' + ['cursor', 'receipt', 'approval'][i]));
-    assert.match(plate, /<span>.+ ↗<\/span>/);
+    assert.equal(plate, projectionArt('/services', i));
   }
 });

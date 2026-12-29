@@ -32,7 +32,7 @@ function active(live) {
   return sessions.get(live);
 }
 function link(path, label) {
-  const a = element('a', label + ' ↗', 'ai-link');
+  const a = element('a', label + ' →', 'ai-link');
   a.dataset.path = path;
   a.href = (location.protocol === 'file:' ? '#' : '') + path;
   return a;

@@ -289,7 +289,7 @@
   max-width: 100%;
 }
 .ai-flow #thread .ai-prompts button::after {
-  content: ' ↗';
+  content: ' →';
   color: var(--cyan);
 }
 .ai-flow #thread .ai-prompts button:hover::after {

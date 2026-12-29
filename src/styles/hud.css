@@ -868,26 +868,6 @@ aside,
     gap: 12px;
   }
 }
-@media (max-width: 720px) {
-  .row {
-    grid-template-columns: minmax(0, 1fr) 34px;
-  }
-  .row small:not(:first-child) {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .row div {
-    grid-column: 1;
-    grid-row: 2;
-  }
-  .row span {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .row p {
-    font-size: 15px;
-  }
-}
 /* Short landscape displays need room for thumbs at both lateral edges. */
 @media (max-height: 580px) and (orientation: landscape) {
   header {

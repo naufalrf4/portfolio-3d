@@ -81,17 +81,14 @@ export default async function routes() {
       if (route === '/services') {
         const samples = all('.ra-sample');
         check(
-          samples.length === 3 &&
-            samples.every(
-              (a) =>
-                a.dataset.path === a.pathname &&
-                a.pathname.startsWith('/projects/') &&
-                a.querySelector('svg')
-            ),
-          'illustrated case study links'
+          samples.length === 4 &&
+            samples.every((sample) => sample.querySelector('svg')) &&
+            !$('#content a[data-path^="/projects"]'),
+          'four illustrated service descriptions without project links'
         );
       }
-      if (route === '/about' || route === '/projects') {
+      if (route === '/projects') check(!$('#content .award-preview'), 'Work shows projects only');
+      if (route === '/about') {
         check(
           $('#content .award-preview a[data-path="/achievements"] .award-photo img'),
           'achievement preview links to full results'
@@ -124,14 +121,14 @@ export default async function routes() {
         check(
           all('[data-pick] span')
             .map((el) => el.textContent)
-            .join('|') === 'Packet Rush|Echo Grid|Circuit Flip' &&
+            .join('|') === 'Packet Rush|Echo Grid|Circuit Flip|Skyline Sprint' &&
             !$('#content canvas') &&
             $('#arc-name')?.required &&
             $('[value=ranked]').hidden &&
             /offline practice/i.test($('[data-leaders]').textContent),
           'Play opens the offline arcade lobby'
         );
-        for (const id of ['echo', 'circuit', 'rush']) {
+        for (const id of ['echo', 'circuit', 'sprint', 'rush']) {
           const pick = $('[data-pick="' + id + '"]');
           const previous = $('.arc-instructions').textContent;
           pick.click();
@@ -234,7 +231,7 @@ export default async function routes() {
       'illustrated work timeline'
     );
     $('[data-skill="1"]').click();
-    check($('.skills p').innerText.includes('ESP32'), 'skill detail');
+    check($('.profile-expertise details[open] p').innerText.includes('ESP32'), 'skill detail');
     await go('/links');
     check(
       !!$('.social-lists a[data-path="/ngl"]') && !!$('.social-lists a[data-path="/"]'),

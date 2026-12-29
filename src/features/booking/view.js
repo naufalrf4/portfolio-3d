@@ -35,7 +35,7 @@ export function bookingPage(config) {
       <output aria-live="polite"></output>
     </form>
     <button type="button" class="call-sample" hidden>Try sample dates</button>
-    <a href="#/contact" class="call-contact" hidden>Send a message instead ↗</a>
+    <a href="#/contact" class="call-contact" hidden>Send a message instead →</a>
   </div>`;
 }
 export function setupBooking(root, signal, config) {

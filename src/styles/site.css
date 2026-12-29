@@ -5,6 +5,7 @@
 @import './reader-art.css';
 @import './route-gate.css';
 @import '../features/portfolio/profile.css';
+@import '../features/portfolio/editorial.css';
 @import '../features/portfolio/achievements.css';
 @import '../features/play/arcade.css';
 @import '../features/cv/viewer.css';

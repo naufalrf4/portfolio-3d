@@ -21,7 +21,7 @@ export function socialPage(path, config = {}) {
   if (path !== '/ngl') return '';
   const live = config?.live === true;
   return `
-    <div class="eyebrow">Anonymous message</div><h1>NGL.</h1>
+    <div class="eyebrow">Private inbox</div><h1>Anonymous Message.</h1>
     <p class="social-intro">Write me a note without signing your name. It won’t appear in the guestbook.</p>
     <div class="ngl-hub">
       <noscript><p>Enable JavaScript to verify and send your note.</p></noscript>
@@ -109,7 +109,7 @@ const savedLists = groupLabels
               '" data-track="profile-link"' +
               (entry.url === mailbox ? '' : ' target="_blank" rel="noopener noreferrer"');
           return `<li><a ${destination}${accessible ? ` aria-label="${escape(accessible)}"` : ''}>
-      <span class="${icon}">${glyph(entry)}</span><span>${escape(label)}</span>${accessible ? '' : `<span aria-hidden="true">${entry.path ? '→' : '↗'}</span>`}
+      <span class="${icon}">${glyph(entry)}</span><span>${escape(label)}</span>${accessible ? '' : '<span aria-hidden="true">→</span>'}
     </a></li>`;
         })
         .join('')}</ul></section>`
@@ -132,7 +132,7 @@ function anchor(entry) {
   link.replaceChildren(mark, element('span', label));
   if (accessible) link.setAttribute('aria-label', accessible);
   else {
-    const arrow = element('span', path ? '→' : '↗');
+    const arrow = element('span', '→');
     arrow.setAttribute('aria-hidden', 'true');
     link.append(arrow);
   }

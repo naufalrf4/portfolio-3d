@@ -1,4 +1,5 @@
 import { projectionArt } from '../../features/portfolio/reader-art.js';
+import { articleArt } from '../../features/portfolio/article-art.js';
 import { publicImage } from '../../features/portfolio/reader-elements.js';
 import { asset } from '../../shared/assets.js';
 import { stopNumber, stops } from '../../shared/paths.js';
@@ -58,7 +59,7 @@ export function projectionSource(area, index, entry) {
     if (/^(awards|work)\/[\w-]+\.webp$/.test(entry.image)) return asset(entry.image);
     return publicImage(entry.remote || entry.image, folder);
   }
-  const drawing = projectionArt(path, index);
+  const drawing = area === 7 && entry.title ? articleArt(entry.title) : projectionArt(path, index);
   if (drawing) return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(drawing);
 }
 
@@ -182,7 +183,7 @@ export function drawPreview(canvas, area, index, entry, image, primary, secondar
   c.fillText(two(index + 1), 20, 37);
   c.fillStyle = secondary;
   c.font = 'bold 51px sans-serif';
-  c.fillText('↗', 383, 52);
+  c.fillText('→', 383, 52);
   let x = 23;
   if (image) {
     const mark = area === 1 || area === 9;
@@ -190,6 +191,10 @@ export function drawPreview(canvas, area, index, entry, image, primary, secondar
       c.fillStyle = paper;
       c.fillRect(19, 63, 143, 143);
       photo(c, image, 24, 68, 133, 133);
+    } else if (area === 7) {
+      c.fillStyle = secondary;
+      c.fillRect(18, 72, 150, 105);
+      photo(c, image, 18, 72, 150, 105);
     } else {
       photo(c, image, 16, 52, 156, 166);
     }
@@ -213,7 +218,7 @@ export function drawPreview(canvas, area, index, entry, image, primary, secondar
 export function drawPlate(canvas, area, image, primary, secondary) {
   const c = canvas.getContext('2d');
   c.clearRect(0, 0, 512, 360);
-  if (![1, 2, 3, 9].includes(area) && image) return photo(c, image, 0, 0, 512, 360);
+  if (![1, 2, 3, 7, 9].includes(area) && image) return photo(c, image, 0, 0, 512, 360);
   c.save();
   c.fillStyle = primary;
   c.fillRect(66, 45, 420, 302);
@@ -240,6 +245,10 @@ export function drawPlate(canvas, area, image, primary, secondary) {
     c.font = 'bold 27px monospace';
     c.fillText('~/nau', 211, 338);
   } else if (image) {
+    if (area === 7) {
+      c.fillStyle = secondary;
+      c.fillRect(49, 35, 407, 283);
+    }
     if (area === 3) {
       c.fillStyle = secondary;
       for (let x = 65; x <= 120; x += 27) c.fillRect(x, 42, 13, 13);

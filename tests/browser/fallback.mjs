@@ -67,7 +67,7 @@ async function staticReader(width, height) {
       if (path === '/playground') {
         assert.match(
           await page.locator('#content').innerText(),
-          /Enable JavaScript to play Packet Rush, Echo Grid or Circuit Flip/i
+          /Enable JavaScript to play Packet Rush, Echo Grid, Circuit Flip, Skyline Sprint/i
         );
         assert.equal(
           await page.locator('#content canvas, #content a[href^="/playground/"]').count(),
@@ -75,6 +75,13 @@ async function staticReader(width, height) {
         );
       }
       if (path === '/about') {
+        await page.locator('.award-preview a[href="/achievements"]').click();
+        await page.locator('#award-list .award-result summary').first().waitFor();
+        await checkStatic('/achievements');
+        const award = page.locator('.award-result').nth(1);
+        await award.locator('summary').click();
+        assert(await award.locator('.award-report').isVisible());
+        await page.goBack();
         await page.locator('.profile-actions a[href="/cv"]').click();
         await page.locator('#panel[data-route="/cv"] #cv-reader h1').waitFor();
         await checkStatic('/cv');
@@ -85,13 +92,7 @@ async function staticReader(width, height) {
         assert.equal(context.pages().length, 1);
       }
       if (path === '/projects') {
-        await page.locator('.award-preview a[href="/achievements"]').click();
-        await page.locator('#award-list .award-result summary').first().waitFor();
-        await checkStatic('/achievements');
-        const award = page.locator('.award-result').nth(1);
-        await award.locator('summary').click();
-        assert(await award.locator('.award-report').isVisible());
-        await page.goBack();
+        assert.equal(await page.locator('.award-preview').count(), 0);
         const project = page.locator('.archive a').first();
         const href = await project.getAttribute('href');
         assert.match(href, /^\/projects\/[a-z0-9-]+$/);

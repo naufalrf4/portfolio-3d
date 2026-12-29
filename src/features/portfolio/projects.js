@@ -217,7 +217,7 @@ const ai = new Set([
 ]);
 const art = (slug, name) =>
   `<img src="${asset('work/' + slug + '.webp')}" width="960" height="540" alt="${name} project cover">`;
-export function archive() {
+export function featured() {
   return `<section class="featured" aria-label="Featured projects">
     <div class="shelf"><small>Featured</small><span aria-live="polite">01 / 03</span>
     <button aria-label="Previous project" data-slide="-1">←</button><button aria-label="Next project" data-slide="1">→</button></div>
@@ -226,11 +226,15 @@ export function archive() {
       .map(
         ([slug, name, type, description], i) =>
           `<a class="feature" data-slug="${slug}" href="#/projects/${slug}" ${i ? 'hidden' : ''}>
-      <div><small>${type} / 0${i + 1}</small><h2>${name} <span aria-hidden="true">↗</span></h2><p>${description}</p></div>
+      <div><small>${type} / 0${i + 1}</small><h2>${name} <span aria-hidden="true">→</span></h2><p>${description}</p></div>
       ${art(slug, name)}</a>`
       )
       .join('')}
-    </section>
+    </section>`;
+}
+
+export function archive() {
+  return `${featured()}
     <h2>Project archive</h2>
     <div class="filters" role="group" aria-label="Filter projects">
     ${['All', 'Web', 'Hardware', 'Desktop', 'Infra', 'AI', 'Creative'].map((type, i) => `<button data-filter="${type}" aria-pressed="${!i}">${type}</button>`).join('')}</div>
@@ -240,7 +244,7 @@ export function archive() {
         ([slug, name, type, description], i) =>
           `<a class="project-tile" href="#/projects/${slug}" data-type="${type}" data-slug="${slug}">
             <figure><img src="${asset('work/' + slug + '.webp')}" loading="lazy" decoding="async" width="960" height="540" alt=""></figure>
-            <div class="tile-meta"><small>${String(i + 1).padStart(2, '0')}</small><small>${type}</small><span aria-hidden="true">↗</span></div>
+            <div class="tile-meta"><small>${String(i + 1).padStart(2, '0')}</small><small>${type}</small><span aria-hidden="true">→</span></div>
             <h3>${name}</h3><p>${description}</p></a>`
       )
       .join('')}</div>`;
@@ -255,8 +259,8 @@ export function caseStudy(slug) {
     <figure class="cover">${art(slug, name)}</figure>
     ${context ? `<h2>${subtitle}</h2><p>${context}</p>` : ''}
     ${tech ? `<h2>Technology</h2><p>${tech}</p>` : ''}
-    ${demo ? `<a class="btn" href="${demo}">Live site ↗</a>` : ''}
-    <a class="plain" href="https://naufalrf.net/projects/${slug}">Read full project ↗</a>
+    ${demo ? `<a class="btn" href="${demo}">Live site →</a>` : ''}
+    <a class="plain" href="https://naufalrf.net/projects/${slug}">Read full project →</a>
     <a href="#/projects" class="plain">← All work</a>
    </article>`;
 }

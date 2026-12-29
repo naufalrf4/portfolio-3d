@@ -244,7 +244,6 @@ p {
   text-shadow: 4px 4px var(--red);
 }
 .inner h1:hover,
-.row:hover h3,
 .logo:hover {
   text-shadow:
     -3px 0 #e54448,
@@ -293,7 +292,6 @@ section {
   margin: 32px 0 18px;
 }
 .filters button,
-.skills button,
 .controls button,
 #thread button {
   border: 1px solid #fff6;
@@ -303,51 +301,13 @@ section {
   background: var(--cyan);
   color: var(--ink);
 }
-.row {
-  display: grid;
-  grid-template-columns: 6% 1fr auto 5%;
-  gap: 18px;
-  align-items: center;
-  border-top: 1px solid #fff5;
-  padding: 26px 0;
-  transition: 0.25s;
-}
-.row:hover,
-.row:focus-visible {
-  padding-left: 12px;
-  background: #191920;
-}
-.row small,
-.row span,
 footer small {
   color: var(--cyan);
 }
-.row p {
-  margin-bottom: 0;
-  font-size: 16px;
-}
-.row span {
-  font-size: 32px;
-}
-.skills,
 .columns {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 6vw;
-}
-.skills button {
-  display: block;
-  width: 100%;
-  text-align: left;
-  margin-bottom: 5px;
-}
-.skills p {
-  margin-inline: 12px;
-  background: var(--purple);
-  color: var(--ink);
-  padding: 40px;
-  font-size: 24px;
-  transform: perspective(900px) rotateY(-9deg) rotateZ(2deg);
 }
 .portrait {
   width: 33%;
@@ -578,31 +538,6 @@ aside {
   .feature {
     padding: 20px;
   }
-  .row {
-    grid-template-columns: 1fr auto;
-    gap: 6px;
-  }
-  .row > small:first-child {
-    display: none;
-  }
-  .row small {
-    grid-row: 1;
-    font-size: 12px;
-  }
-  .row span {
-    grid-column: 2;
-    grid-row: 2;
-  }
-  .row h3 {
-    font-size: 27px;
-  }
-  .skills {
-    grid-template-columns: 1fr;
-  }
-  .skills p {
-    font-size: 19px;
-    padding: 24px;
-  }
   .portrait {
     width: 38%;
     margin: 0 4px 22px 18px;
@@ -772,7 +707,6 @@ main:has(#contact) .columns {
   display: block;
   margin: 16px 0;
 }
-.row h3,
 .reader h1,
 .reader h2 {
   overflow-wrap: anywhere;
@@ -790,12 +724,5 @@ main:has(#contact) .columns {
   .filters button {
     font-size: 12px;
     padding: 6px 9px;
-  }
-  .skills {
-    grid-template-columns: 1fr;
-  }
-  .skills p {
-    transform: rotate(1.5deg);
-    font-size: 19px;
   }
 }

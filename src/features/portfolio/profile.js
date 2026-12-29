@@ -49,7 +49,7 @@ export function career(about, type) {
     });
 }
 
-export function skillGroups(about) {
+function toolGroups(about) {
   const groups = new Map();
   for (const skill of list(about?.skills)) {
     const name = string(skill.name);
@@ -58,7 +58,11 @@ export function skillGroups(about) {
     if (!groups.has(category)) groups.set(category, new Set());
     groups.get(category).add(name);
   }
-  return Array.from(groups, ([name, skills]) => [name, Array.from(skills).join(', ')]);
+  return Array.from(groups, ([name, skills]) => [name, Array.from(skills)]);
+}
+
+export function skillGroups(about) {
+  return toolGroups(about).map(([name, skills]) => [name, skills.join(', ')]);
 }
 
 const labels = {
@@ -92,9 +96,42 @@ export function historySection(type) {
     <summary>${labels[type]} <span>${entries.length}</span></summary>${rows}</details>`;
 }
 
+const symbols = new Map([
+  ['Frontend', 'M2 4H22V20H2ZM2 9H22M9 9V20M5 6.5H6M13 13H18M13 16H16'],
+  ['Backend', 'M2 4H22V10H2ZM2 14H22V20H2ZM6 7H7M6 17H7M14 7H18M14 17H18'],
+  ['Database', 'M4 6C4 1 20 1 20 6S4 11 4 6V18C4 23 20 23 20 18V6M4 12C4 17 20 17 20 12'],
+  [
+    'DevOps & Cloud',
+    'M8 18H6A5 5 0 0 1 6 8A7 7 0 0 1 19 10A4 4 0 0 1 18 18H16M12 21V10L8 14M12 10L16 14',
+  ],
+  ['Agentic AI', 'M2 9H8V15H2ZM16 2H22V8H16ZM16 16H22V22H16ZM8 12H12V5H16M12 12V19H16'],
+  [
+    'IoT & Hardware',
+    'M5 5H19V19H5ZM9 9H15V15H9ZM9 2V5M15 2V5M9 19V22M15 19V22M2 9H5M2 15H5M19 9H22M19 15H22',
+  ],
+  ['Testing & Automation', 'M4 4H20V21H4ZM8 12L11 15L16 9M9 2H15'],
+  ['Tools & Design', 'M3 17L17 3L21 7L7 21H3ZM14 6L18 10M13 21H22'],
+  ['Systems & Languages', 'M7 6L1 12L7 18M17 6L23 12L17 18M15 3L9 21'],
+  ['Radio', 'M4 8Q12 1 20 8M7 12Q12 7 17 12M10 16Q12 14 14 16M12 20V19'],
+  ['Camera', 'M2 7H7L9 4H15L17 7H22V20H2ZM16 13A4 4 0 1 1 8 13A4 4 0 1 1 16 13'],
+  ['Controls', 'M4 7H20L22 18H19L16 15H8L5 18H2ZM6 11H10M8 9V13M15 12H15.1M18 10H18.1'],
+  ['Calendar', 'M3 5H21V21H3ZM7 3V7M17 3V7M3 10H21M8 15L11 18L16 13'],
+  ['Mail', 'M2 5H22V19H2ZM2 6L12 13L22 6'],
+  ['Services', 'M2 7H22V21H2ZM8 7V3H16V7M2 12H22M12 11V14'],
+]);
+
+// Only local drawing paths enter the SVG. New CMS categories use a toolbox.
+export function profileIcon(name) {
+  const path = symbols.get(name) || symbols.get('Services');
+  return `<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+}
+
 export function toolkit() {
-  return `<dl class="profile-toolkit">${skillGroups(snapshot.about)
-    .map(([name, skills]) => `<div><dt>${escape(name)}</dt><dd>${escape(skills)}</dd></div>`)
+  return `<dl class="profile-toolkit">${toolGroups(snapshot.about)
+    .map(
+      ([name, skills]) =>
+        `<div><dt>${profileIcon(name)}${escape(name)}</dt><dd><ul>${skills.map((skill) => `<li>${escape(skill)}</li>`).join('')}</ul></dd></div>`
+    )
     .join('')}</dl>`;
 }
 
@@ -176,14 +213,21 @@ export function updateProfile(main, about) {
     const journey = main.querySelector('#journey');
     if (journey) journey.hidden = !journey.querySelector('.profile-track:not([hidden])');
   }
-  if (Array.isArray(about.skills)) {
-    const host = main.querySelector('.profile-toolkit');
-    const groups = skillGroups(about);
+  const host = main.querySelector('.profile-toolkit');
+  if (host && Array.isArray(about.skills)) {
+    const groups = toolGroups(about);
     host.parentElement.hidden = !groups.length;
     host.replaceChildren(
       ...groups.map(([name, skills]) => {
         const row = element('div');
-        row.append(element('dt', name), element('dd', skills));
+        const term = element('dt');
+        term.innerHTML = profileIcon(name);
+        term.append(name);
+        const definition = element('dd');
+        const tools = element('ul');
+        tools.append(...skills.map((skill) => element('li', skill)));
+        definition.append(tools);
+        row.append(term, definition);
         return row;
       })
     );

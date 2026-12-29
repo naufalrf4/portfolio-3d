@@ -1,6 +1,5 @@
 import { asset } from '../../shared/assets.js';
 import { stops } from '../../shared/paths.js';
-import { work } from './projects.js';
 
 // Spot drawings share the studio's two-colour registration marks. All paths
 // and asset names come from this module or the local portfolio snapshot.
@@ -18,7 +17,7 @@ const dot = (x, y, r, fill = paper, stroke = ink, width = 4) =>
 const group = (name, body) =>
   `<g class="ra-${name}"${name === 'reply' ? ' opacity="0"' : ''}>${body}</g>`;
 const type = (x, y, size, text, color = ink) =>
-  `<text x="${x}" y="${y}" fill="${color}" font-family="monospace" font-size="${size}" font-weight="900" letter-spacing="-1">${text}</text>`;
+  `<text x="${x}" y="${y}" fill="${color}" stroke="none" font-family="monospace" font-size="${size}" font-weight="900" letter-spacing="-1">${text}</text>`;
 const repeat = (n, draw) => Array.from({ length: n }, (_, i) => draw(i)).join('');
 const lines = paths('M21 86 54 94M42 57 63 79M219 37 242 17M227 54 270 40', 'none', paper, 6);
 const spark = (x, y, size) =>
@@ -34,7 +33,7 @@ const sheet = (
 </svg>`;
 
 // Illustration toggles are independent of the page controls.
-function fieldNotes() {
+function profileNotebook() {
   const cover =
     paths('M92 22H218L232 35V183L219 196H74V38Z', red) +
     paths('M76 22H204L216 36V179H76Z', paper) +
@@ -223,7 +222,7 @@ function journal() {
 // short outbound and recovery pages place their action beside a full plate.
 const plates = {
   '/services': ['Switch the oscilloscope to code', oscillator],
-  '/overview': ['Lift Naufal’s photograph', fieldNotes],
+  '/overview': ['Lift Naufal’s photograph', profileNotebook],
   '/links': ['Expand the radio signal', mast, 'spread'],
   '/ngl': ['Lift the anonymous note', () => mail(true), 'spread'],
   '/auth/error': ['Move the pen', guestbook, 'spread'],
@@ -257,39 +256,23 @@ function software(dotFill) {
   )}`;
 }
 
-function cameraPrinter(dotFill) {
-  const camera =
-    dot(155, 86, 49, ink) +
-    dot(155, 86, 41, cyan) +
-    dot(155, 86, 33, '#343064') +
-    dot(155, 86, 23, ink) +
-    dot(145, 74, 9, paper, 'none') +
-    dot(165, 97, 4, cyan, 'none');
-  return `<g transform="rotate(6 180 100)">
-    ${paths('M75 59 112 34H242L270 47V128L239 150H87L75 138Z', lilac)}
-    ${paths('M75 59H226L239 70V150H87L75 138Z', paper)}
-    ${paths('M239 71 270 48V127L239 150Z', cyan)}
-    ${paths('M241 100 268 81V125L241 145Z', dotFill, 'none')}
-    ${paths('M95 51V36H124V51Z', red)}
-    ${paths('M84 104H230V138H84Z', red, 'none')}
-    ${paths('M91 132H221', 'none', ink, 11)}
-    ${group(
-      'receipt',
-      paths(
-        'M110 132H205L223 191 210 185 199 194 187 188 176 197 164 191 152 200 141 194 128 202Z',
-        paper
-      ) +
-        paths('M125 144H160L170 179H135Z', ink, 'none') +
-        dot(145, 153, 5, cyan, 'none') +
-        paths('M136 175 146 159 154 166 159 161 165 175Z', lilac, 'none') +
-        paths('M172 145H197M175 155H201M179 166H193', 'none', ink, 4)
-    )}
-    ${camera}
-    ${dot(216, 81, 7, red, ink, 3) + dot(93, 82, 4, ink)}
+function microcontroller(dotFill) {
+  const pins = repeat(10, (i) => dot(86 + i * 17, 56, 4, paper, ink, 3));
+  return `<g transform="rotate(10 162 98)">
+    ${paths('M68 52H256V156L246 166H76L65 154Z', lilac)}
+    ${paths('M66 52L76 42H246L256 52V142L246 152H76L66 142Z', cyan)}
+    ${pins}<g transform="translate(0 82)">${pins}</g>
+    ${paths('M47 74H89V120H47Z', paper)}
+    ${paths('M47 91H87M47 102H87', 'none', ink, 4)}
+    ${paths('M153 67H249V126H153Z', paper)}
+    ${paths('M215 67H249V126H215Z', dotFill, 'none')}
+    ${paths('M218 75V115H225V75H233V115H241V75', 'none', ink, 4)}
+    ${paths('M101 84H128V111H101Z', ink)}
+    ${paths('M122 76H136L148 87M120 119H135L147 108M130 98H151', 'none', ink, 3)}
+    ${type(162, 103, 17, 'ESP32') + dot(104, 75, 6, red, ink, 3)}
   </g>
-  ${paths('M47 80 20 70M48 101 12 105M54 121 37 137', 'none', paper, 5)}
-  ${paths('M274 39Q294 28 308 48M263 23Q300 2 324 37', 'none', cyan, 6)}
-  ${dot(287, 56, 6, cyan, ink, 3)}`;
+  ${group('radio-wave', paths('M264 47Q288 63 278 92M272 30Q313 51 296 97M280 13Q338 42 315 102', 'none', paper, 7))}
+  ${dot(259, 70, 8, red)}`;
 }
 
 function reportBot(dotFill) {
@@ -316,14 +299,33 @@ function reportBot(dotFill) {
     ${paths('M287 80 313 59M296 94 330 89M297 109 318 116', 'none', paper, 5)}`;
 }
 
+function microphone(dotFill) {
+  return `<g transform="rotate(9 210 80)">
+    ${paths('M135 32H284V133H222L199 155V133H135Z', lilac)}
+    ${paths('M127 24H276V125H214L191 147V125H127Z', paper)}
+    ${paths('M183 58L162 76L183 94M228 58L249 76L228 94M213 52L198 101', 'none', ink, 8)}
+  </g>
+  <g transform="rotate(-8 108 104)">
+    ${paths('M98 135H118V177H98Z', cyan)}
+    ${paths('M67 188L79 171H137L151 188Z', paper)}
+    ${paths('M62 99A46 46 0 0 0 154 99V89M62 99V89', 'none', ink, 16)}
+    ${paths('M62 99A46 46 0 0 0 154 99V89M62 99V89', 'none', cyan, 7)}
+    ${paths('M76 65A32 32 0 0 1 140 65V99A32 32 0 0 1 76 99Z', red)}
+    ${paths('M79 65A29 29 0 0 1 137 65V99A29 29 0 0 1 79 99Z', dotFill, 'none')}
+    ${paths('M77 65H98M77 78H98M77 91H98M139 65H118M139 78H118M139 91H118', 'none', ink, 5)}
+  </g>
+  ${group('sound-lines', paths('M50 51L30 36M52 69L19 64M55 90L35 95M289 76L317 64M289 96H331M289 116L314 125', 'none', cyan, 6))}`;
+}
+
 const serviceExamples = [
-  ['digistar-club', software, '#7046c6'],
-  ['photobon-id-hardware-device', cameraPrinter, '#246b81'],
-  ['monevhub', reportBot, '#943054'],
+  [software, '#7046c6'],
+  [microcontroller, '#246b81'],
+  [reportBot, '#943054'],
+  [microphone, '#7046c6'],
 ];
 
 function servicePlate(index) {
-  const [, draw, ground] = serviceExamples[index];
+  const [draw, ground] = serviceExamples[index];
   const id = 'ra-dots-' + index;
   const dots = 'url(#' + id + ')';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 348 214" aria-hidden="true" focusable="false" stroke-linejoin="round" stroke-linecap="round">
@@ -341,11 +343,8 @@ export function projectionArt(path, index = 0) {
   return sheet(plates[path][1]());
 }
 
-// Services retain their local case studies and ink illustrations without a JS runtime.
 export function serviceExample(index) {
-  const [slug] = serviceExamples[index];
-  const [, title] = work.find(([id]) => id === slug);
-  return `<a class="ra-sample" href="#/projects/${slug}">${servicePlate(index)}<span>${title} ↗</span></a>`;
+  return `<div class="ra-sample">${servicePlate(index)}</div>`;
 }
 
 /** Enrich one mounted reader. No API calls or global listeners. */

@@ -251,3 +251,31 @@ dialog [data-display-status] {
     margin-block: 5px;
   }
 }
+#menu::after {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  height: 12px;
+  margin-left: 6px;
+  vertical-align: -1px;
+  background: linear-gradient(currentColor 0 0) center / 100% 2px no-repeat;
+  border-block: 2px solid;
+}
+#menu[aria-expanded='true']::after {
+  border: none;
+  background:
+    linear-gradient(45deg, transparent 43%, currentColor 45% 55%, transparent 57%),
+    linear-gradient(-45deg, transparent 43%, currentColor 45% 55%, transparent 57%);
+}
+.playback-icon {
+  display: block;
+  width: 14px;
+  height: 16px;
+  margin: auto;
+  background: currentColor;
+  clip-path: polygon(10% 0, 100% 50%, 10% 100%);
+}
+.playing #toggle .playback-icon,
+.auto-slide[aria-pressed='true'] .playback-icon {
+  clip-path: polygon(5% 0, 38% 0, 38% 100%, 62% 100%, 62% 0, 95% 0, 95% 100%, 5% 100%);
+}

@@ -106,6 +106,26 @@ test('all future slots on one day appear in time order without a stale reservati
   assert.equal((await screenRows(10, read({ [availabilityPath]: {} })))[0].path, '/contact');
 });
 
+test('article dates sort newest first, calendar errors and missing dates keep source order at the end', () => {
+  const rows = ['2024-08-23', '2026-02-31', '2026-02-08', '', '2025-06-28'].map(
+    (publishedAt, i) => ({
+      title: 'Research ' + i,
+      url: 'https://example.org/' + i,
+      description: 'Summary',
+      publishedAt,
+    })
+  );
+  const ordered = publications(rows);
+  assert.deepEqual(
+    ordered.map((item) => item.publishedAt),
+    ['2026-02-08', '2025-06-28', '2024-08-23', '', '']
+  );
+  assert.equal(ordered.at(-1).title, 'Research 3');
+  const html = publicationList(ordered);
+  assert.equal(html.match(/class="article-art /g).length, 5);
+  assert.equal(html.match(/<details class="article-record" open>/g).length, 1);
+});
+
 test('publications share the normalized live list and a deliberately empty list stays empty', async () => {
   const blogs = [
     {

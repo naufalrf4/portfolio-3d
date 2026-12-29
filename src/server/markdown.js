@@ -2,6 +2,8 @@ import { catalog, metadata, owner, site } from '../shared/catalog.js';
 import { work } from '../features/portfolio/projects.js';
 import { snapshot } from '../features/portfolio/portfolio-snapshot.js';
 import { savedArticles } from '../features/portfolio/editorial.js';
+import { orderedAwards } from '../features/portfolio/achievements.js';
+import { services } from '../features/portfolio/services.js';
 
 // Ignore quoted media parameters before splitting. Only an explicit Markdown
 // range selects it. A wildcard still sets the quality of an unspecified HTML
@@ -38,7 +40,7 @@ function experience(type) {
 }
 function awards() {
   return bulletList(
-    snapshot.achievements.achievements.map((entry) =>
+    orderedAwards(snapshot.achievements.achievements).map((entry) =>
       [entry.name, entry.location, entry.monthYear].join(' · ')
     )
   );
@@ -65,8 +67,6 @@ function content({ path }, articles) {
       return [
         '## Project archive',
         bulletList(work.map(([slug, , , summary]) => link('/projects/' + slug) + ' · ' + summary)),
-        '## Achievements',
-        awards(),
       ];
     case '/achievements':
       return [awards(), related(['/about', '/projects'])];
@@ -81,13 +81,8 @@ function content({ path }, articles) {
       ];
     case '/services':
       return [
-        '## Examples',
-        related([
-          '/projects/digistar-club',
-          '/projects/photobon-id-hardware-device',
-          '/projects/monevhub',
-          '/contact',
-        ]),
+        ...services.map(({ title, description }) => '## ' + title + '\n\n' + description),
+        related(['/contact', '/contact/meeting']),
       ];
     case '/publications':
       return [

@@ -12,7 +12,7 @@ export const stops = [
   { name: 'CV', path: '/cv', x: -12, z: 0 },
   { name: 'Meeting', path: '/contact/meeting', x: 12, z: 0 },
   { name: 'Links', path: '/links', x: -9.5, z: -42, bounds: [-16, -3, -46, -35] },
-  { name: 'NGL', path: '/ngl', x: 8.5, z: -42, bounds: [1, 16, -46, -35] },
+  { name: 'Anonymous Message', path: '/ngl', x: 8.5, z: -42, bounds: [1, 16, -46, -35] },
 ];
 
 // Physics, edge lights and the printable map share one footprint per landing.

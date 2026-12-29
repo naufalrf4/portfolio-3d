@@ -36,7 +36,6 @@ export function radio(root, closeMap) {
     find('.timeline span').textContent = stamp(meter.max);
   }
   function playing() {
-    toggle.textContent = audio.paused ? '▶' : 'Ⅱ';
     toggle.setAttribute('aria-label', audio.paused ? 'Play radio' : 'Pause radio');
     find('.radio').classList.toggle('playing', !audio.paused);
     root.classList.toggle('on-air', !audio.paused && !audio.muted);

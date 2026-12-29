@@ -30,30 +30,45 @@ const covers = new Map([
   ],
 ]);
 
-function results(rows) {
+// Year-only results keep the source order within that year.
+const months = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function awardDate(value) {
+  const text = string(value).toLowerCase();
+  const iso = /^(\d{4})(?:[-/](0?[1-9]|1[0-2])(?:-\d{2})?)?$/.exec(text);
+  if (iso) return Number(iso[1]) * 100 + Number(iso[2] || 0);
+  const named = /^([a-z]+|0?[1-9]|1[0-2])[ /-]+(\d{4})$/.exec(text);
+  if (!named) return 0;
+  const month = Number(named[1]) || months.indexOf(named[1].slice(0, 3)) + 1;
+  return Number(named[2]) * 100 + month;
+}
+
+export function orderedAwards(rows) {
   return list(rows)
     .filter((item) => string(item.name) && item.visible !== false)
-    .map((item) => {
-      const name = string(item.name);
-      const award = name.match(/^([1-9]\d*(?:st|nd|rd|th) place)\s+(.+)$/i);
-      const title = award?.[2] || name;
-      const photos = Array.isArray(item.photos)
-        ? item.photos.map((src) => publicImage(src, 'achievements')).filter(Boolean)
-        : [];
-      const cover = covers.get(title);
-      const local =
-        cover && (!Object.hasOwn(item, 'photos') || photos[0]?.endsWith('/' + cover[1]));
-      return {
-        title,
-        place: award?.[1] || '',
-        date: string(item.monthYear),
-        location: string(item.location),
-        description: string(item.description),
-        url: safeUrl(item.externalUrl)?.href,
-        image: local ? 'awards/' + cover[0] + '.webp' : photos[0],
-        photos,
-      };
-    });
+    .sort((a, b) => awardDate(b.monthYear) - awardDate(a.monthYear));
+}
+
+function results(rows) {
+  return orderedAwards(rows).map((item) => {
+    const name = string(item.name);
+    const award = name.match(/^([1-9]\d*(?:st|nd|rd|th) place)\s+(.+)$/i);
+    const title = award?.[2] || name;
+    const photos = Array.isArray(item.photos)
+      ? item.photos.map((src) => publicImage(src, 'achievements')).filter(Boolean)
+      : [];
+    const cover = covers.get(title);
+    const local = cover && (!Object.hasOwn(item, 'photos') || photos[0]?.endsWith('/' + cover[1]));
+    return {
+      title,
+      place: award?.[1] || '',
+      date: string(item.monthYear),
+      location: string(item.location),
+      description: string(item.description),
+      url: safeUrl(item.externalUrl)?.href,
+      image: local ? 'awards/' + cover[0] + '.webp' : photos[0],
+      photos,
+    };
+  });
 }
 
 export function awardSlides(rows) {
@@ -86,7 +101,7 @@ function entry(row, index) {
     <summary>${caption(row)}</summary>
     <div class="award-report">
       <p>${escape(row.description)}</p>
-      <div class="award-links">${row.url ? `<a class="plain" href="${escape(row.url)}" aria-label="View document for ${escape(row.title)}" target="_blank" rel="noopener noreferrer">View document ↗</a>` : ''}</div>
+      <div class="award-links">${row.url ? `<a class="plain" href="${escape(row.url)}" aria-label="View document for ${escape(row.title)}" target="_blank" rel="noopener noreferrer">View document →</a>` : ''}</div>
     </div>
   </details>`;
 }
@@ -106,7 +121,7 @@ export function achievementsPreview() {
     <a href="/achievements" data-path="/achievements">
       <h2>Achievements</h2>
       ${caption(saved[0])}
-      <span class="award-all">All results <span aria-hidden="true">↗</span></span>
+      <span class="award-all">All results <span aria-hidden="true">→</span></span>
     </a>
   </section>`;
 }

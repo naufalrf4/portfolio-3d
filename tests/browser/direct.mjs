@@ -116,9 +116,9 @@ async function inspect(context, path, width) {
           .locator('[data-pick]')
           .allTextContents()
           .then((labels) => labels.map((label) => label.trim())),
-        ['Packet Rush', 'Echo Grid', 'Circuit Flip']
+        ['Packet Rush', 'Echo Grid', 'Circuit Flip', 'Skyline Sprint']
       );
-      assert.equal(await arcade.locator('[data-pick] svg').count(), 3);
+      assert.equal(await arcade.locator('[data-pick] svg').count(), 4);
       assert.equal(await arcade.locator('canvas').count(), 0, 'Do not start a game in the lobby');
       assert(await arcade.locator('[value=practice]').isEnabled());
       assert(await arcade.locator('[value=ranked]').isHidden());

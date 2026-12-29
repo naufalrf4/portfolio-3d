@@ -23,7 +23,7 @@ const mainPages = [
   [
     '/playground',
     'Playground',
-    'Play Packet Rush, Echo Grid or Circuit Flip on my studio computer. Practice or try for a high score.',
+    'Play Packet Rush, Echo Grid, Circuit Flip or Skyline Sprint. Practice or compete for a high score over eight rounds.',
     'circuit',
   ],
   [
@@ -41,7 +41,7 @@ const mainPages = [
   [
     '/services',
     'Services',
-    'See examples of my work with applications, connected devices and automation.',
+    'I build web apps, connected devices and automation tools. I also give talks and mentor developers.',
     'services',
   ],
   [
@@ -77,11 +77,11 @@ const mainPages = [
   ['/cv', 'CV', 'Read Naufal’s CV in the portfolio viewer.', 'cv'],
   [
     '/overview',
-    'Field notes',
+    'Portfolio',
     'An introduction to my projects, experience and interests, all in one place.',
   ],
   ['/links', 'Links', 'Find my profiles, websites and contact links.', 'links'],
-  ['/ngl', 'NGL', 'Send Naufal a private, anonymous message.', 'ngl'],
+  ['/ngl', 'Anonymous Message', 'Send Naufal a private message without signing your name.', 'ngl'],
 ];
 
 export const directory = Object.fromEntries(mainPages.map(([path, label]) => [path, label]));

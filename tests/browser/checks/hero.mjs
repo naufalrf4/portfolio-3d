@@ -112,8 +112,8 @@ export default async function hero(mode = 'standard') {
       await navigate('/playground');
       await until(() => $('[data-leaders]')?.textContent, 'arcade lobby mounted');
       check(
-        all('[data-pick]').length === 3 && !$('#content canvas'),
-        'three games wait for a choice'
+        all('[data-pick]').length === 4 && !$('#content canvas'),
+        'four games wait for a choice'
       );
       const start = (game) => {
         $('[data-pick="' + game + '"]').click();

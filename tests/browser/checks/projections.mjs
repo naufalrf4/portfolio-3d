@@ -37,6 +37,7 @@ export default async function projections(page, mobile) {
   const counts = {};
   for (const [area, target] of [
     ['About', '.profile-role:focus'],
+    ['Services', '.ra-service h2:focus'],
     ['Achievements', '#award-list details[open] summary:focus .award-caption strong'],
     ['Publications', '.blog-line:focus strong'],
     ['Links', '.social-lists a:focus span:nth-child(2)'],

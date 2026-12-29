@@ -70,8 +70,10 @@ export function linkGroups(rows, about) {
         .toLowerCase()
         .replace(/^https:\/\/www\./, 'https://')
         .replace(/\/+$/, '');
-    if (!unique.has(key) || (platform && !unique.get(key).platform))
-      unique.set(key, { label: row.label, url: row.url, path, platform });
+    if (!unique.has(key) || (platform && !unique.get(key).platform)) {
+      const label = path === '/ngl' && /^ngl$/i.test(row.label) ? 'Anonymous Message' : row.label;
+      unique.set(key, { label, url: row.url, path, platform });
+    }
   }
   const result = { profiles: [], destinations: [] };
   for (const entry of unique.values())

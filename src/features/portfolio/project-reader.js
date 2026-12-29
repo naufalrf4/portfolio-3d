@@ -83,7 +83,7 @@ function tile(entry, index) {
   const photo = cover(entry);
   if (photo) frame.append(photo);
   const meta = element('div', '', 'tile-meta');
-  const arrow = element('span', '↗');
+  const arrow = element('span', '→');
   arrow.setAttribute('aria-hidden', 'true');
   meta.append(element('small', number(index)), element('small', entry.type), arrow);
   row.append(frame, meta, element('h3', entry.title));
@@ -96,7 +96,7 @@ function feature(entry, index) {
   row.dataset.slug = entry.slug;
   const copy = element('div');
   const name = element('h2', entry.title);
-  const arrow = element('span', ' ↗');
+  const arrow = element('span', ' →');
   arrow.setAttribute('aria-hidden', 'true');
   name.append(arrow);
   copy.append(element('small', entry.type + ' / ' + number(index)), name);
@@ -125,7 +125,13 @@ export function populateArchive(main, items) {
       .find((row) => !row.hidden && row.dataset.slug === focused)
       ?.focus({ preventScroll: true });
 
+  populateFeatured(main, items);
+}
+
+export function populateFeatured(main, items) {
   const featured = main.querySelector('.featured');
+  if (!featured) return;
+  const hadFocus = featured.querySelector('.feature:focus');
   const selected = featured.querySelector('.feature:not([hidden])')?.dataset.slug;
   const highlights = items.filter((item) => item.featured).slice(0, 3);
   const featuredRows = highlights.map(feature);
@@ -141,6 +147,7 @@ export function populateArchive(main, items) {
   featured.replaceChildren(shelf, ...featuredRows);
   featured.hidden = !featuredRows.length;
   if (featuredRows.length) slide(main, 0);
+  if (hadFocus) featuredRows[active]?.focus({ preventScroll: true });
 }
 
 function gallery(article, project, entry) {

@@ -6,6 +6,7 @@ import { publications, publicationLabel } from './editorial.js';
 import { snapshot } from './portfolio-snapshot.js';
 import { career, skillGroups, portrait } from './profile.js';
 import { string } from './reader-elements.js';
+import { services } from './services.js';
 
 // These rows are presentation data only. Every interaction stays inside the
 // portfolio and opens a reader where the live record is checked again.
@@ -38,17 +39,12 @@ function profileRows(about, cv) {
   return rows;
 }
 
-const services = [
-  ['Software engineering', 'Frontend', 'Web'],
-  ['Hardware & IoT', 'IoT & Hardware', 'Hardware'],
-  ['AI & automation', 'Agentic AI', 'AI'],
-];
-
 // A selection lives only for this navigation. Match against the refreshed
 // reader before focusing, without adding visitor text to history or analytics.
 export function focusSelection(main, path, selected) {
   const selector = {
     '/about': '[data-history="Work"] .profile-role',
+    '/services': '.ra-service h2',
     '/achievements': '.award-caption strong',
     '/guestbook': '.wall-entry p',
     '/publications': '.blog-line strong',
@@ -70,7 +66,7 @@ export function focusSelection(main, path, selected) {
       item.querySelector('time')?.dateTime === selected.date
     );
   });
-  const target = label?.closest('summary, a, .wall-entry, .profile-role');
+  const target = label?.closest('summary, a, .wall-entry, .profile-role, .ra-service h2');
   if (!target) return;
   const details = target.closest('details');
   if (details) details.open = true;
@@ -117,10 +113,10 @@ export async function screenRows(area, get) {
   if (area === 1 || area === 9) return profileRows(about, area === 9);
   if (area === 6) {
     const tools = new Map(skillGroups(about));
-    return services.map(([title, category, focus]) => ({
+    return services.map(({ title, category, description }) => ({
       title,
-      sub: tools.get(category)?.split(', ').slice(0, 5).join(' · ') || 'Explore selected projects',
-      path: '/projects?focus=' + focus,
+      sub: tools.get(category)?.split(', ').slice(0, 5).join(' · ') || description,
+      path: '/services',
     }));
   }
   const { profiles, destinations } = linkGroups(links || savedLinks, about);

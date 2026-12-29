@@ -17,7 +17,7 @@ export function element(tag, content, style) {
 export function externalLink(label, value, style = 'plain') {
   const url = safeUrl(value);
   if (!url) return null;
-  const a = element('a', label + ' ↗', style);
+  const a = element('a', label + ' →', style);
   a.href = url.href;
   a.target = '_blank';
   a.rel = 'noopener noreferrer';

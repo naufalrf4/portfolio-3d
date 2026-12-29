@@ -4,6 +4,7 @@ import { createVisitorWall, mixNotes, sameNotes } from './visitor-wall.js';
 import { drawPanel, drawPlate, drawPreview, projectionSource } from './projection-paint.js';
 import { stops, platforms } from '../../shared/paths.js';
 import { work } from '../../features/portfolio/projects.js';
+import { services } from '../../features/portfolio/services.js';
 
 const ivory = '#fff5df';
 const decks = {
@@ -33,19 +34,7 @@ const decks = {
     },
   ],
   5: [{ title: 'Visitor wall', sub: 'Open the guestbook to see public notes.' }],
-  6: [
-    {
-      title: 'Product engineering',
-      sub: 'Web apps, interfaces and APIs',
-      path: '/projects?focus=Web',
-    },
-    {
-      title: 'Hardware & IoT',
-      sub: 'Sensors, devices and dashboards',
-      path: '/projects?focus=Hardware',
-    },
-    { title: 'AI & automation', sub: 'Tools for everyday workflows', path: '/projects?focus=AI' },
-  ],
+  6: services.map(({ title, description }) => ({ title, sub: description, path: '/services' })),
   7: [{ title: 'Technical writing', sub: 'Browse my articles.', path: '/publications' }],
   8: [{ title: 'Ask about my work', sub: 'Talk to my portfolio assistant.' }],
   9: [
@@ -57,7 +46,7 @@ const decks = {
   ],
   10: [{ title: 'Book a meeting', sub: 'View times in Jakarta · UTC+7' }],
   11: [{ title: 'Around the web', sub: 'Links, socials & more' }],
-  12: [{ title: 'Leave a question', sub: 'Send an anonymous message.' }],
+  12: [{ title: 'Write to Naufal', sub: 'Send a private note. No sign-in needed.' }],
 };
 const headings = stops.map((stop) => stop.name);
 const action = [
@@ -67,13 +56,13 @@ const action = [
   'Open project',
   'Contact',
   'Open guestbook',
-  'View work',
+  'View service',
   'Read more',
   'Start a chat',
   'View CV',
   'Check dates',
   'Browse links',
-  'Open NGL',
+  'Write a message',
 ];
 const two = (n) => String(n).padStart(2, '0');
 const sameSlide = (a, b) =>
@@ -208,7 +197,7 @@ export function createDisplays({ compact, invalidate, controls }) {
   function selection(entry = current()) {
     if (!entry || !front.visible || !root.visible) return;
     const path = entry.path || stops[area].path;
-    if (path !== stops[area].path || ![1, 2, 5, 7, 10, 11].includes(area)) return { path };
+    if (path !== stops[area].path || ![1, 2, 5, 6, 7, 10, 11].includes(area)) return { path };
     return { path, selected: entry };
   }
   const rotate = controls.querySelector('.auto-slide');
@@ -239,7 +228,6 @@ export function createDisplays({ compact, invalidate, controls }) {
   rotate.onclick = () => {
     enabled = !enabled;
     rotate.setAttribute('aria-pressed', String(enabled));
-    rotate.textContent = enabled ? 'Ⅱ' : '▶';
     if (enabled) schedule();
     else stop();
   };
@@ -302,7 +290,7 @@ export function createDisplays({ compact, invalidate, controls }) {
       }
       const index = (active + offset) % deck.length;
       const row = deck[index];
-      const withArt = !offset || row.image || row.remote || area === 6 || area === 4;
+      const withArt = !offset || row.image || row.remote || area === 4 || area === 6 || area === 7;
       const url = withArt ? projectionSource(area, index, row) : undefined;
       tile.userData.index = index;
       tile.userData.url = url;

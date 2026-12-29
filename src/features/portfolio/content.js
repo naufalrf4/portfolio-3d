@@ -5,11 +5,13 @@ import { element } from './reader-elements.js';
 import { updateAchievements, awardSlides } from './achievements.js';
 import { screenRows } from './screens.js';
 import { showAbout, showPublications } from './editorial.js';
+import { updateOverview } from './overview.js';
 import {
   projectEntry,
   projectPath,
   projectRows,
   populateArchive,
+  populateFeatured,
   showProject,
   projectUnavailable,
 } from './project-reader.js';
@@ -44,7 +46,7 @@ const demoNotes = [
   {
     author: 'Prism · Demo',
     pilot: 5,
-    title: 'Enter the studio computer and try Packet Rush. Collect all twelve packets.',
+    title: 'Enter the studio computer and try Skyline Sprint. Swipe up to jump and down to slide.',
   },
   {
     author: 'Nau · Demo',
@@ -185,7 +187,13 @@ export function portfolio(updateFeed, onProject) {
       if (unpublished.size) populateArchive(main, currentProjects());
       use('/projects', (data) => populateArchive(main, currentProjects(data)));
     }
-    if (['/projects', '/about', '/achievements'].includes(path))
+    if (path === '/overview') {
+      if (unpublished.size) populateFeatured(main, currentProjects());
+      use('/projects', (data) => populateFeatured(main, currentProjects(data)));
+      for (const route of ['/about', '/blogs', '/achievements'])
+        use(route, (data) => updateOverview(main, route, data));
+    }
+    if (path === '/about' || path === '/achievements')
       use('/achievements', (data) => updateAchievements(main, data.achievements));
     if (path === '/publications') use('/blogs', (data) => showPublications(main, data.blogs));
     if (['/about', '/contact'].includes(path)) use('/about', (data) => showAbout(main, path, data));

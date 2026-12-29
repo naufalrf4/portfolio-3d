@@ -5,22 +5,26 @@ import {
   achievementsPage,
   achievementsPreview,
   awardSlides,
+  orderedAwards,
 } from '../../src/features/portfolio/achievements.js';
+import { page as reader } from '../../src/features/portfolio/pages.js';
 import { snapshot } from '../../src/features/portfolio/portfolio-snapshot.js';
 import { escape } from '../../src/features/portfolio/reader-elements.js';
 
 const records = snapshot.achievements.achievements;
 const publicBase = 'https://assets.naufalrf.net/achievements/';
 
-test('The reader and hologram preserve the published order, year, placement and local poster', () => {
+test('The reader and hologram show newest results first with matching placements and posters', () => {
   const page = achievementsPage();
   assert.match(page, /<h1>Achievements\.<\/h1>/);
   assert.match(page, /<details class="award-result" open>/);
   assert.doesNotMatch(page, /<img[^>]+src="https?:|\?X-Amz-|onerror=/i);
   const slides = awardSlides(records);
   assert.equal(slides.length, records.length);
+  const ordered = [...records].sort((a, b) => Number(b.monthYear) - Number(a.monthYear));
+  assert.deepEqual(orderedAwards(records), ordered);
   for (const [index, slide] of slides.entries()) {
-    const item = records[index];
+    const item = ordered[index];
     const [place, year] = slide.sub.split(' · ');
     assert.equal(place + ' ' + slide.title, item.name);
     assert.equal(year, item.monthYear);
@@ -35,8 +39,22 @@ test('The reader and hologram preserve the published order, year, placement and 
   }
 });
 
-test('About and Work get a single linked event with no expanded archive', () => {
+test('Award dates sort by month with stable ties, no hidden results and unknown dates last', () => {
+  const rows = ['Mar 2024', '2023', '12/2024', '2024-01', '2024-03', '', 'January 2025'].map(
+    (monthYear, i) => ({ monthYear, name: String(i) })
+  );
+  rows.push({ monthYear: '2026', name: 'hidden', visible: false });
+  assert.deepEqual(
+    orderedAwards(rows).map((row) => row.name),
+    ['6', '2', '0', '4', '3', '1', '5']
+  );
+  assert.equal(rows[0].name, '0');
+});
+
+test('About links to the newest event and Work only presents projects', () => {
   const preview = achievementsPreview();
+  assert.ok(reader('/about').includes(preview));
+  assert.doesNotMatch(reader('/projects'), /award-preview|\/achievements/);
   const [featured] = awardSlides(records);
   assert.match(preview, /href="\/achievements" data-path="\/achievements"/);
   assert.ok(preview.includes(escape(featured.title)));
