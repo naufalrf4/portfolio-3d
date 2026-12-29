@@ -5,9 +5,9 @@
       "modes": [
         "full"
       ],
-      "reachedWork": true,
-      "tripMs": 2168,
-      "tripFrames": 112,
+      "reachedAbout": true,
+      "tripMs": 2257,
+      "tripFrames": 104,
       "viewport": [
         1440,
         900
@@ -16,7 +16,7 @@
         1440,
         900
       ],
-      "tripFps": 51.7,
+      "tripFps": 46.1,
       "simulatedHiddenFrames": 0
     },
     {
@@ -24,47 +24,9 @@
       "modes": [
         "lite"
       ],
-      "reachedWork": true,
-      "tripMs": 2159,
-      "tripFrames": 126,
-      "viewport": [
-        390,
-        844
-      ],
-      "buffer": [
-        427,
-        924
-      ],
-      "tripFps": 58.4,
-      "simulatedHiddenFrames": 0
-    },
-    {
-      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
-      "modes": [
-        "full"
-      ],
-      "reachedWork": true,
+      "reachedAbout": true,
       "tripMs": 2167,
-      "tripFrames": 107,
-      "viewport": [
-        1440,
-        900
-      ],
-      "buffer": [
-        1440,
-        900
-      ],
-      "tripFps": 49.4,
-      "simulatedHiddenFrames": 0
-    },
-    {
-      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
-      "modes": [
-        "lite"
-      ],
-      "reachedWork": true,
-      "tripMs": 2155,
-      "tripFrames": 126,
+      "tripFrames": 129,
       "viewport": [
         390,
         844
@@ -73,7 +35,7 @@
         427,
         924
       ],
-      "tripFps": 58.5,
+      "tripFps": 59.5,
       "simulatedHiddenFrames": 0
     },
     {
@@ -81,9 +43,9 @@
       "modes": [
         "full"
       ],
-      "reachedWork": true,
-      "tripMs": 2161,
-      "tripFrames": 108,
+      "reachedAbout": true,
+      "tripMs": 2164,
+      "tripFrames": 122,
       "viewport": [
         1440,
         900
@@ -92,7 +54,7 @@
         1440,
         900
       ],
-      "tripFps": 50,
+      "tripFps": 56.4,
       "simulatedHiddenFrames": 0
     },
     {
@@ -100,8 +62,8 @@
       "modes": [
         "lite"
       ],
-      "reachedWork": true,
-      "tripMs": 2162,
+      "reachedAbout": true,
+      "tripMs": 2157,
       "tripFrames": 130,
       "viewport": [
         390,
@@ -111,7 +73,7 @@
         427,
         924
       ],
-      "tripFps": 60.1,
+      "tripFps": 60.3,
       "simulatedHiddenFrames": 0
     },
     {
@@ -119,9 +81,9 @@
       "modes": [
         "full"
       ],
-      "reachedWork": true,
-      "tripMs": 2179,
-      "tripFrames": 107,
+      "reachedAbout": true,
+      "tripMs": 2162,
+      "tripFrames": 114,
       "viewport": [
         1440,
         900
@@ -130,7 +92,7 @@
         1440,
         900
       ],
-      "tripFps": 49.1,
+      "tripFps": 52.7,
       "simulatedHiddenFrames": 0
     },
     {
@@ -138,8 +100,46 @@
       "modes": [
         "lite"
       ],
-      "reachedWork": true,
-      "tripMs": 2168,
+      "reachedAbout": true,
+      "tripMs": 2158,
+      "tripFrames": 130,
+      "viewport": [
+        390,
+        844
+      ],
+      "buffer": [
+        427,
+        924
+      ],
+      "tripFps": 60.2,
+      "simulatedHiddenFrames": 0
+    },
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "full"
+      ],
+      "reachedAbout": true,
+      "tripMs": 2192,
+      "tripFrames": 113,
+      "viewport": [
+        1440,
+        900
+      ],
+      "buffer": [
+        1440,
+        900
+      ],
+      "tripFps": 51.6,
+      "simulatedHiddenFrames": 0
+    },
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "lite"
+      ],
+      "reachedAbout": true,
+      "tripMs": 2170,
       "tripFrames": 131,
       "viewport": [
         390,
@@ -157,9 +157,9 @@
       "modes": [
         "full"
       ],
-      "reachedWork": true,
-      "tripMs": 2171,
-      "tripFrames": 120,
+      "reachedAbout": true,
+      "tripMs": 2163,
+      "tripFrames": 88,
       "viewport": [
         1440,
         900
@@ -168,7 +168,7 @@
         1440,
         900
       ],
-      "tripFps": 55.3,
+      "tripFps": 40.7,
       "simulatedHiddenFrames": 0
     },
     {
@@ -176,9 +176,9 @@
       "modes": [
         "lite"
       ],
-      "reachedWork": true,
-      "tripMs": 2167,
-      "tripFrames": 131,
+      "reachedAbout": true,
+      "tripMs": 2157,
+      "tripFrames": 130,
       "viewport": [
         390,
         844
@@ -187,7 +187,7 @@
         427,
         924
       ],
-      "tripFps": 60.5,
+      "tripFps": 60.3,
       "simulatedHiddenFrames": 0
     }
   ],

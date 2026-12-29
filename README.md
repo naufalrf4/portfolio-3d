@@ -26,7 +26,11 @@ Open http://127.0.0.1:3007. Development uses local public snapshots, demo forms 
 | Power and wave | R and V | Lightning and hand buttons |
 | Browse directly | G opens the guide, Escape releases the cursor | Guide icon, navigation and reader links |
 
-The map can walk a route for you. Manual input takes over. A fall ends at the bottom of the city and returns you to the studio. The radio and spoken guidance have independent opt-in controls. They remain available across in-app navigation.
+Play takes you from the studio to About. The next stops are Services, Guestbook, Work, Contact, Meeting and Assistant. Continue to Play, Publications, CV, Links and NGL, or pick a destination on the map. Move to take over from automatic walking. A fall ends at street level and returns you to the studio.
+
+Multiverse Radio plays Overpass FM from the menu if your browser allows it. Otherwise the first game interaction starts the track. Pause, mute or change the volume on the radio. Each pilot has a voice and introduces the places you visit. Switch off **Voice & effects** in the welcome screen or controls to keep the captions without the calls.
+
+The [guestbook](https://3d.naufalrf.net/guestbook) displays public notes and portraits without a login. Walk up to the projection to see the messages rotate. Use the arrows to choose a message, pause the rotation, or open the reader for the full list. The wall is read-only, including in chat. To send Naufal a private message, open Contact or Anonymous Notes.
 
 Low-power devices start with reduced effects. The gear menu includes Light graphics and Reduced motion. Save-Data waits for an explicit 3D request. Direct links open a readable page with a lightweight scene still. Play also has an interactive knot with an SVG fallback. Disabling JavaScript leaves regular links and static content.
 
