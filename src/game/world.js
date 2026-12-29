@@ -1,7 +1,6 @@
 import { pilots } from '../shared/pilots.js';
-import { asset } from '../shared/assets.js';
+import { lighting } from './render/lighting.js';
 import * as T from 'three';
-import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { createCyberspace } from './environment/cyberspace.js';
 import { destination, frameJourney, journeyProgress } from './controls/journey.js';
 import { createWalk } from './controls/walk.js';
@@ -20,11 +19,11 @@ import { createEffects } from './render/effects.js';
 import { createDisplays } from './environment/displays.js';
 import { createStations, nearestStation, stationShot } from './environment/stations.js';
 import { createPrintPass } from './render/print-pass.js';
-import { budgetMirror, createRenderBudget } from './render-budget.js';
-import { createDescent } from './controls/descent.js';
+import { budgetMirror } from './render-budget.js';
+import { graphics } from '../client/graphics.js';
 import { createAnimator } from './character/poses.js';
 import { bindControls } from './controls/controls.js';
-import { clamp, angleDelta, createMovement, stops } from './controls/movement.js';
+import { clamp, angleDelta, createMovement, slideAmount, stops } from './controls/movement.js';
 
 const { degToRad, lerp } = T.MathUtils;
 const shots = [
@@ -35,69 +34,6 @@ const shots = [
   [3, 14],
   [23, 5],
 ];
-
-function lighting(world, hdr, compact, invalidate) {
-  let reflection,
-    alive = true;
-  if (hdr && !compact) {
-    reflection = new HDRLoader().load(
-      asset('rooftop.hdr'),
-      (tex) => {
-        if (!alive) return;
-        tex.mapping = T.EquirectangularReflectionMapping;
-        world.environment = tex;
-        world.environmentIntensity = 0.32;
-        invalidate();
-      },
-      undefined,
-      () => {
-        // The analytical key, rim and hemisphere lights already cover this case.
-        if (!alive) return;
-        reflection?.dispose();
-        reflection = undefined;
-      }
-    );
-  }
-  const sky = new T.HemisphereLight(0xbbdfff, 0x894063, 0.82);
-  const key = new T.DirectionalLight(0xffead1, 2.0);
-  key.position.set(-3, 6, 4);
-  const rim = new T.DirectionalLight(0xff493e, 2.35);
-  rim.position.set(-2, 2, -4);
-  const edge = new T.PointLight(0x6efff6, 6.8, 8, 2);
-  const desk = new T.PointLight(0xff9452, 4, 4, 2);
-  desk.position.set(-4.1, 2.5, -1.82);
-  world.add(sky, key, rim, edge, desk);
-  if (!compact) {
-    const bedside = new T.PointLight(0xffad6a, 2.8, 3.8, 2);
-    bedside.position.set(2.18, 1.7, -3.82);
-    world.add(bedside);
-  }
-  return {
-    setRole(role) {
-      const index = role.id;
-      const dawn = index === 5,
-        forest = index === 4;
-      if (dawn || forest) key.position.set(dawn ? -0.314 : -0.14, dawn ? 0.096 : 0.066, -1);
-      else key.position.set(-3, 6, 4);
-      key.color.set(dawn ? 0xffb677 : forest ? 0xbde7ff : 0xffead1);
-      key.intensity = dawn ? 3.05 : forest ? 2.38 : 2;
-      sky.color.set(dawn ? 0xffdecb : forest ? 0xc5fded : 0xbbdfff);
-      sky.intensity = forest ? 0.92 : dawn ? 1.16 : 0.82;
-      rim.color.set(role.primary);
-      edge.color.set(role.secondary);
-    },
-    update(pulse, state) {
-      edge.position.set(state.x + 2.35, state.y + 1.78, state.z + 0.38);
-      edge.intensity = 6.8 + 2.4 * pulse;
-      rim.intensity = 2.35 + 0.75 * pulse;
-    },
-    dispose() {
-      alive = false;
-      world.environment = null;
-      reflection?.dispose();
-    },
-  };
-}
 
 // The world lives for one document, including when the reader is open. Every
 // extension owns its resources, the renderer owns the single animation clock.
@@ -132,7 +68,8 @@ export function createWorld(hero, signal, reduced, ui) {
 
 function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
   const compact = innerHeight < 581 || innerWidth <= 820 || matchMedia('(pointer:coarse)').matches;
-  const budget = createRenderBudget({ compact });
+  const monitor = graphics(compact, runtime.signal, requestResize);
+  const { budget } = monitor;
   const hdr = !!gl.getExtension('EXT_color_buffer_float');
   const renderer = new T.WebGLRenderer({ canvas, context: gl, alpha: false });
   renderer.toneMapping = T.ACESFilmicToneMapping;
@@ -158,7 +95,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     resizePending = true,
     w = 0,
     h = 0;
-  const current = { yaw: 0, pitch: 8, distance: 0, roam: 0, inspect: 0 };
+  const current = { yaw: 0, pitch: 8, distance: 0, roam: 0, inspect: 0, skid: 0, stride: 0 };
   const target = { ...current };
 
   function own(part) {
@@ -173,15 +110,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     cancelAnimationFrame(frame);
     runtime.abort();
     if (hero.classList.contains('mapping')) ui.map(false);
-    hero.classList.remove(
-      'live',
-      'roaming',
-      'inspecting',
-      'flying',
-      'falling',
-      'autowalk',
-      'in-computer'
-    );
+    hero.classList.remove('live', 'roaming', 'inspecting', 'flying', 'autowalk', 'in-computer');
     canvas.tabIndex = -1;
     for (const release of cleanup.reverse()) {
       try {
@@ -210,6 +139,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
 
   let focused = null;
   const light = own(lighting(world, hdr, compact, invalidate));
+  light.prepare(budget.direct);
   const city = own(createCity({ compact }));
   const district = own(createDistrict({ compact, invalidate }));
   const room = own(createRoom({ invalidate, compact }));
@@ -225,8 +155,6 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
 
   const movement = createMovement(platforms, room.obstacles);
   const mirror = own(budgetMirror(roof.root, compact));
-  const descent = own(createDescent({ compact }));
-  const skyline = city.root.getObjectByName('Pilot skyline');
   const { state } = movement;
   const walker = createWalk(movement);
   const skyways = own(createSkyways({ compact }));
@@ -235,7 +163,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     createPlayers({
       compact,
       invalidate: (seconds) => {
-        if (state.travelling && !state.flight && !state.falling) invalidate(seconds);
+        if (state.travelling && !state.flight) invalidate(seconds);
       },
       canStand: movement.canStand,
     })
@@ -251,7 +179,6 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     gear,
     vehicles,
     skyways,
-    descent,
     light,
     roof,
     post,
@@ -270,7 +197,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
   };
   // A nearby HDR can finish before first draw. Avoid compiling the entire
   // studio twice, while still showing the fallback on a slow connection.
-  const lightDeadline = hdr && !compact ? performance.now() + 140 : 0;
+  const lightDeadline = hdr && !compact && !budget.direct ? performance.now() + 140 : 0;
   const tracking = new T.Vector3();
   const aim = new T.Vector3(),
     desk = new T.Vector3(-3.4, 1.63, -1.65);
@@ -286,7 +213,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     setOrbit(yaw, pitch);
   }
   function inspect(on) {
-    if (state.flight || state.falling || state.area !== 0 || (on && state.bridge)) return;
+    if (state.flight || state.area !== 0 || (on && state.bridge)) return;
     if (on) controls.unlock();
     inspecting = on;
     hero.classList.toggle('inspecting', on);
@@ -298,6 +225,14 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     clearTimeout(journey.guard);
     journey.finish();
     journey.finish = null;
+  }
+  function finishWithoutFrame() {
+    if (!journey?.finish) return;
+    // A hidden tab might never have reached the portal crossing. Commit the
+    // destination before the caller resumes input, without issuing a GPU draw.
+    journey.skip = true;
+    advanceJourney(performance.now());
+    resolveJourney();
   }
   function resume(home) {
     resolveJourney();
@@ -341,13 +276,13 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     invalidate(1.55);
   }
   function wave() {
-    if (!state.travelling || inspecting || state.flight || state.falling || state.wave) return;
+    if (!state.travelling || inspecting || state.flight || state.wave) return;
     state.wave = 1;
     ui.notify('Waving to nearby players', 1250);
     invalidate(1.24);
   }
   function walk(index) {
-    if (state.flight || state.leap || state.falling || state.cyber) return;
+    if (state.flight || state.leap || state.cyber) return;
     if (reduced.matches) return fly(index);
     controls.clear();
     inspect(false);
@@ -358,7 +293,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     invalidate(1);
   }
   function fly(index = state.cyber ? 0 : nextStop(state.area)) {
-    if (state.flight || state.falling) return;
+    if (state.flight) return;
     inspect(false);
     controls.clear();
     orient(0, index === 0 ? 9 : 5);
@@ -373,7 +308,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     invalidate((f?.duration || 0) + 1.65);
   }
   function visit() {
-    if (state.flight || state.falling) return;
+    if (state.flight) return;
     const station = nearestStation(state);
     if (!inspecting && station) openStation(station);
     else if (state.cyber) ui.go('/playground');
@@ -390,13 +325,11 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     inspect(false);
     state.travelling = true;
     state.heading = Math.PI;
-    controls.capture();
     orient(0, 15);
     invalidate(1.25);
   }
   const picker = new T.Raycaster();
   function pick(event) {
-    if (state.falling) return;
     const box = canvas.getBoundingClientRect();
     picker.setFromCamera(
       new T.Vector2(
@@ -417,7 +350,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     }
     const display = displays.pick(picker);
     if (display) {
-      if (display.path) ui.go(display.path);
+      if (display.path) ui.go(display.path, false, display.selected);
       return;
     }
     if (!state.travelling && !inspecting && picker.intersectObject(actor.root, true).length) {
@@ -484,6 +417,12 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       ui.turnPage();
     },
     visit,
+    openItem() {
+      if (state.flight) return;
+      const target = displays.selection();
+      if (target) ui.go(target.path, false, target.selected);
+      else visit();
+    },
     power,
     wave,
     play: () => walk(nextStop(0)),
@@ -501,7 +440,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
   // The reader can be opened from a station, a URL or another panel. At most
   // one approach is active. The last composed frame remains available on resize.
   async function enterComputer() {
-    if (journey || state.flight || state.falling || state.cyber) return;
+    if (journey || state.flight || state.cyber) return;
     await present('/computer', false);
     if (!disposed && !hero.inert && state.cyber) {
       resume(false);
@@ -517,7 +456,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       focused = null;
     const shot = focused ? stationShot(focused, state) : destination(path);
     if (state.cyber && shot.portal && !shot.playable) {
-      // A second experiment opens at the current terminal, without replaying the room entry.
+      // Reopen the arcade at the terminal without replaying the room entry.
       resolveJourney();
       journey = null;
       canvas.dataset.shot = shot.place;
@@ -531,14 +470,13 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     controls.unlock();
     const inStudio = state.area === 0 && !state.flight;
     const atDesk = inspecting && inStudio;
-    if (!shot.stay && (state.flight || state.falling || state.cyber || (!shot.roof && !inStudio)))
-      reset();
+    if (!shot.stay && (state.flight || state.cyber || (!shot.roof && !inStudio))) reset();
     if (shot.portal && !cyber) {
       try {
         cyber = own(createCyberspace({ compact }));
         cyber.setRole(pilots[active]);
       } catch {
-        // The experiment reader is usable even if its optional scene failed.
+        // The arcade is accessible even if the computer scene fails.
         dispose();
         return;
       }
@@ -572,7 +510,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
         shot,
         finish,
         // Background tabs and suspended GPU drivers can withhold the final animation frame.
-        guard: setTimeout(resolveJourney, duration + 550),
+        guard: setTimeout(finishWithoutFrame, duration + 550),
         duration,
         start: performance.now(),
         progress: 0,
@@ -602,9 +540,12 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
   function camera(dt, pulse) {
     const portrait = w / h < 0.97;
     target.roam = Number(state.travelling);
+    const running = !reduced.matches && state.travelling && !state.flight && !inspecting;
+    target.skid = running ? slideAmount(state.slide) : 0;
+    target.stride = running ? T.MathUtils.smoothstep(state.speed, 3.65, 6.9) : 0;
     const k = reduced.matches ? 1 : 1 - Math.exp(-dt * 10);
     for (const key in current) current[key] = lerp(current[key], target[key], k);
-    const { yaw, pitch, roam, inspect, distance } = current;
+    const { yaw, pitch, roam, inspect, distance, skid, stride } = current;
     const arc = degToRad(yaw + pulse * 4);
     const elevation = degToRad(pitch);
     const flight = state.flight ? Math.sin(Math.PI * state.flight.t) : 0;
@@ -618,17 +559,15 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
         T.MathUtils.smoothstep(Math.cos(arc), 0.86, 1);
       follow = lerp(follow, clamp((5.4 * h) / w - 2, follow, 11.5), overview);
     }
-    const r = lerp(portrait ? 5.33 : 3.52, follow, roam) + distance - flight * 0.39;
+    const r = lerp(portrait ? 5.33 : 3.52, follow, roam) + distance - flight * 0.39 + stride * 0.12;
     const radius = r * Math.cos(elevation);
     const building = state.area && !state.cyber;
     const lift = lerp(0.94, state.cyber ? 1.42 : building ? (portrait ? 2 : 1.82) : 1.09, roam);
-    const y = state.falling ? state.y : Math.max(-0.45, state.y);
-    aim.set(state.x, lift + y * 0.76, state.z);
+    const y = state.y;
+    aim.set(state.x, lift + y * 0.76 - skid * 0.32, state.z);
     view.position.set(
       state.x + Math.sin(arc) * radius,
-      state.falling
-        ? y + 2.41
-        : Math.max(0.33, lift + y * 0.86 + r * Math.sin(elevation) + leap * 0.5),
+      Math.max(0.33, lift + y * 0.86 + r * Math.sin(elevation) + leap * 0.5 - skid * 0.65),
       state.z + Math.cos(arc) * radius
     );
     const shoulder = (portrait ? (state.cyber ? 0 : 0.12) : 0.71) * roam * (1 - flight);
@@ -638,7 +577,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     view.position.z += sideZ;
     aim.x += sideX;
     aim.z += sideZ;
-    if (state.travelling && !state.falling && !state.flight && state.speed < 0.05 && !inspecting)
+    if (state.travelling && !state.flight && state.speed < 0.05 && !inspecting)
       state.heading += angleDelta(state.heading, arc + Math.PI) * k;
     aim.lerp(desk, inspect);
     view.position.lerp(deskEye, inspect);
@@ -667,12 +606,18 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
         weight
       );
     }
-    descent.update(view, aim, state, elapsed, reduced.matches, portrait);
     view.lookAt(aim);
     if (!reduced.matches)
-      view.rotateZ((0.028 * (1 - roam) + 0.063 * pulse - 0.045 * flight) * (1 - inspect));
+      view.rotateZ(
+        (0.028 * (1 - roam) + 0.063 * pulse - 0.045 * flight - 0.029 * skid) * (1 - inspect)
+      );
     view.fov =
-      lerp(portrait ? 54 : 43, portrait ? 64 : 53, roam) + flight * 6 + pulse * 3 + leap * 4;
+      lerp(portrait ? 54 : 43, portrait ? 64 : 53, roam) +
+      flight * 6 +
+      pulse * 3 +
+      leap * 4 +
+      2.1 * stride +
+      3.8 * skid;
     const cover = (1 - roam) * (1 - inspect);
     view.setViewOffset(
       w,
@@ -683,13 +628,11 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       h
     );
     if (journey) frameJourney(view, aim, journey.shot, journey.progress, portrait, journey.atDesk);
-    const below = descent.root.visible;
-    room.root.visible = !below && !state.cyber;
+    room.root.visible = !state.cyber;
     roof.root.visible = room.root.visible && room.updateVisibility(view.position, state);
     skyways.root.visible = state.paths && room.root.visible;
     city.root.visible = !state.cyber;
-    district.root.visible = !state.cyber && !below;
-    skyline.visible = !below || active < 4;
+    district.root.visible = !state.cyber;
     if (cyber) cyber.root.visible = state.cyber;
     actor.root.visible = inspect < 0.82;
     if (state.flight?.via === 'gate' && Math.abs(state.flight.t - 0.5) < 0.075)
@@ -706,38 +649,42 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     if (!w || !h) return;
     const { width, height, ratio } = budget.size(w, h, devicePixelRatio);
     if (canvas.width !== width || canvas.height !== height) renderer.setSize(width, height, false);
+    light.prepare(budget.direct);
     post.resize(width, height, budget.mode);
     mirror.setMode(budget.mode);
-    quality?.setAttribute('aria-pressed', String(budget.light));
-    canvas.dataset.quality = budget.light ? 'lite' : 'full';
+    monitor.update();
+    canvas.dataset.quality = budget.preset;
+    canvas.dataset.fpsLimit = String(budget.fpsLimit);
     canvas.dataset.renderMode = budget.mode;
     canvas.dataset.pixelRatio = ratio.toFixed(3);
     canvas.dataset.renderPixels = String(width * height);
     canvas.dataset.frameMs = budget.frameMs.toFixed(1);
   }
-  function syncMode() {
+  // Updating attributes can invalidate HUD styles even when the value is unchanged.
+  const metrics = canvas.dataset;
+  function report(key, value) {
+    if (metrics[key] !== value) metrics[key] = value;
+  }
+  function syncMode(station = nearestStation(state)) {
     hero.classList.toggle('roaming', state.travelling);
     hero.classList.toggle('flying', !!state.flight);
     hero.classList.toggle('autowalk', walker.active);
-    stopButton.hidden = !walker.active;
-    canvas.dataset.walk = walker.active ? stops[walker.destination].name : '';
-    canvas.dataset.bridge = state.bridge ? state.bridge.from + '-' + state.bridge.to : '';
-    canvas.dataset.jumpTarget = state.jumpHint ? stops[state.jumpHint.to].name : '';
-    canvas.dataset.jumpReady = String(!!state.jumpHint?.ready);
-    canvas.dataset.leap = state.leap ? stops[state.leap.to].name : '';
-    canvas.dataset.jumpsLanded = String(state.jumpsLanded);
-    canvas.dataset.transfer = state.flight?.via || '';
-    canvas.dataset.falling = String(!!state.falling);
-    canvas.dataset.fallPhase = state.falling?.phase ?? 'none';
-    canvas.dataset.streetVisible = String(descent.root.visible);
-    canvas.dataset.respawns = String(state.respawns);
-    canvas.dataset.power = state.power > 0 ? String(state.powerPilot) : '';
-    canvas.dataset.sliding = String(state.slide > 0);
-    canvas.dataset.wave = String(state.wave > 0);
-    canvas.dataset.area = state.cyber ? 'Computer' : stops[state.area].name;
-    canvas.dataset.position = [state.x, state.y, state.z].map((x) => x.toFixed(2)).join(',');
-    ui.update(state, stops, nearestStation(state));
+    if (stopButton.hidden === walker.active) stopButton.hidden = !walker.active;
+    report('walk', walker.active ? stops[walker.destination].name : '');
+    report('bridge', state.bridge ? state.bridge.from + '-' + state.bridge.to : '');
+    report('jumpTarget', state.jumpHint ? stops[state.jumpHint.to].name : '');
+    report('jumpReady', String(!!state.jumpHint?.ready));
+    report('leap', state.leap ? stops[state.leap.to].name : '');
+    report('jumpsLanded', String(state.jumpsLanded));
+    report('transfer', state.flight?.via || '');
+    report('power', state.power > 0 ? String(state.powerPilot) : '');
+    report('sliding', String(state.slide > 0));
+    report('wave', String(state.wave > 0));
+    report('area', state.cyber ? 'Computer' : stops[state.area].name);
+    report('position', state.x.toFixed(2) + ',' + state.y.toFixed(2) + ',' + state.z.toFixed(2));
+    ui.update(state, stops, station);
   }
+  let due = 0;
   function draw(now) {
     frame = 0;
     if (disposed || paused || document.hidden) return;
@@ -756,10 +703,18 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
         invalidate();
         return;
       }
+      if (!resizePending && last && now < due - 1.25) {
+        invalidate();
+        return;
+      }
       if (resizePending) size();
+      const period = 1000 / budget.fpsLimit;
+      // Keep the fractional remainder on high refresh screens. A suspended
+      // tab or slow frame must not start a burst of catch-up renders.
+      due = (!last || now - due > period * 0.8 ? now : due) + period;
       if (!w || !h) {
         last = 0;
-        resolveJourney();
+        finishWithoutFrame();
         return;
       }
       renderFrame(now);
@@ -779,10 +734,9 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     const input = controls.input;
     if ((input.x || input.z) && inspecting) inspect(false);
     const walking = state.travelling;
-    const respawns = state.respawns;
     const transfer = state.flight;
     if (transfer && !journey) transfer.elapsed += wallStep;
-    if (input.x || input.z || state.falling || state.flight || inspecting) walker.cancel();
+    if (input.x || input.z || state.flight || inspecting) walker.cancel();
     if (walker.active) {
       const arrived = walker.advance(dt);
       if (arrived !== undefined) {
@@ -793,14 +747,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
         setOrbit(T.MathUtils.radToDeg(yaw), state.bridge ? 16 : 11);
       }
     } else if (!journey?.shot.stay) movement.tick(dt, input, degToRad(current.yaw));
-    if ((transfer && !state.flight) || state.respawns !== respawns) {
-      if (state.respawns !== respawns) {
-        controls.clear();
-        orient(0, 12);
-        target.distance = 0;
-      }
-      invalidate(1.62);
-    }
+    if (transfer && !state.flight) invalidate(1.62);
     if (!walking && state.travelling) {
       target.pitch = 15;
       invalidate(1.15);
@@ -812,21 +759,18 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       state.landing = 1;
     const t = reduced.matches ? 0 : elapsed;
     camera(dt, pulse);
-    stations.update(state, view, nearestStation(state), t, !inspecting && !state.falling);
+    const station = nearestStation(state);
+    stations.update(state, view, station, t, !inspecting);
     displays.update(
       state,
       t,
       dt,
       reduced.matches,
-      !inspecting && !journey && !state.falling && !state.leap,
+      !inspecting && !journey && !state.leap,
       view,
       journey?.shot.roof ? T.MathUtils.smoothstep(journey.progress, 0.55, 1) : 0
     );
-    if (descent.root.visible) {
-      displays.root.visible = false;
-      stations.root.visible = false;
-    }
-    light.update(pulse, state);
+    light.update(pulse, state, dt, reduced.matches);
     if (state.cyber) cyber.update(t, pulse);
     else {
       city.update(t, pulse);
@@ -837,21 +781,21 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       if (roof.root.visible) roof.update(state);
     }
     animate(state, active, dt, t, pulse, reduced.matches, entrance);
-    canvas.dataset.players = String(players.update(state, dt, t, reduced.matches));
+    report('players', String(players.update(state, dt, t, reduced.matches)));
     gear.update(actor, state, t, pulse, journey || inspecting);
     effects.update(view, state, t, reduced.matches);
     powers.update(state, t, reduced.matches);
-    vehicles.root.visible = !state.cyber && !descent.root.visible;
+    vehicles.root.visible = !state.cyber;
     if (vehicles.root.visible) vehicles.update(state, t, reduced.matches);
     if (!budget.direct) {
       try {
-        if (roof.root.visible) mirror.update(now, state.speed > 0.3);
+        if (roof.root.visible) mirror.update(now, state.speed > 0.3, view);
         post.draw(world, view, elapsed, pulse, !compact && frames === 2 ? warmTravel : null);
       } catch (error) {
         if (gl.isContextLost()) throw error;
         // Recover from an unsupported HDR or post-processing target once.
         renderer.resetState();
-        budget.setLight(true);
+        budget.setQuality('lite');
         size();
       }
     }
@@ -865,16 +809,19 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       ui.ready();
     }
     canvas.dataset.frames = String(++frames);
-    syncMode();
+    syncMode(station);
     if (continuous && !journey && !hero.classList.contains('mapping')) {
-      const before = budget.frameMs;
+      const before = budget.windows;
       if (budget.sample(wallStep * 1000, performance.now() - started)) {
         // Resizing a WebGL canvas clears it. Reallocate just before drawing
         // the next frame, keeping the current one intact while idle.
         resizePending = true;
         invalidate();
       }
-      if (before !== budget.frameMs) canvas.dataset.frameMs = budget.frameMs.toFixed(1);
+      if (before !== budget.windows) {
+        canvas.dataset.frameMs = budget.frameMs.toFixed(1);
+        monitor.report();
+      }
     } else budget.reset();
     if (journey?.progress === 1) {
       resolveJourney();
@@ -889,7 +836,6 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       !state.grounded ||
       walker.active ||
       state.flight ||
-      state.falling ||
       state.power ||
       state.slide ||
       state.wave ||
@@ -897,7 +843,10 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       elapsed < runUntil
     )
       invalidate();
-    else last = 0;
+    else {
+      last = 0;
+      monitor.idle();
+    }
   }
   const resize = new ResizeObserver(requestResize);
   cleanup.push(() => resize.disconnect());
@@ -908,6 +857,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     frame = 0;
     last = 0;
     budget.reset();
+    monitor.idle();
   }
   on(document, 'visibilitychange', () => {
     if (document.hidden) suspend();
@@ -926,27 +876,17 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     );
   }
   on(reduced, 'change', () => invalidate(1));
-  const quality = document.querySelector('[data-command="quality"]');
-  if (quality)
-    on(quality, 'click', () => {
-      budget.setLight(!budget.light);
-      requestResize();
-    });
   invalidate();
   return {
     sync: syncMode,
     walk,
     players: players.set,
     join(peer) {
-      if (disposed || state.falling || state.flight) return;
+      if (disposed || state.flight) return;
       if (peer.cyber) enterComputer();
-      else {
-        fly(peer.area);
-        controls.capture();
-      }
+      else fly(peer.area);
     },
     clearInput: controls.unlock,
-    capture: controls.capture,
     setFeed(id, rows) {
       displays.setFeed(id, rows);
     },

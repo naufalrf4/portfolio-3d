@@ -26,11 +26,11 @@ const first = pilots[0];
 </div>
 <div class="travel">
   <div class="position-hud">
-    <button data-command="reset" aria-keyshortcuts="Home">
+    <button data-command="reset" aria-keyshortcuts="Home" aria-label="Return to studio">
       <svg aria-hidden="true" viewBox="0 0 24 24">
         <path d="M3 10 12 3l9 7v10h-6v-7H9v7H3z" />
       </svg>
-      Studio
+      <span>Studio</span>
     </button>
     <small class="place" role="status">
       Studio
@@ -39,9 +39,12 @@ const first = pilots[0];
       data-command="next"
       class="loadout"
       aria-keyshortcuts="Q"
-      aria-description="Switch pilot"
+      aria-label={`Switch pilot · ${first.name}`}
     >
-      {first.name} ⇄
+      <span>{first.name}</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M3 7h17l-4-4m5 14H4l4 4" />
+      </svg>
     </button>
   </div>
   <button
@@ -111,10 +114,10 @@ const first = pilots[0];
     </div>
   </div>
   <div class="screen-controls" role="group" aria-label="Hologram display" hidden>
-    <div class="frame-count">
-      <span>Hologram</span>
+    <button class="frame-count" type="button" data-command="openItem" aria-keyshortcuts="Enter">
+      <span>Open ↗</span>
       <small></small>
-    </div>
+    </button>
     <button data-command="earlier" aria-label="Previous display item" aria-keyshortcuts="[">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="m15 5-7 7 7 7" />
@@ -199,7 +202,7 @@ const first = pilots[0];
     <kbd>WASD</kbd> Move
   </span>
   <span>
-    <kbd>Mouse</kbd> Look
+    <kbd>Drag</kbd> Look
   </span>
   <span>
     <kbd>Space</kbd> Jump

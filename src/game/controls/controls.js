@@ -26,6 +26,8 @@ export function bindControls(hero, canvas, signal, actions) {
   function capture() {
     if (
       locked() ||
+      !hero.classList.contains('roaming') ||
+      hero.classList.contains('inspecting') ||
       !matchMedia('(pointer:fine)').matches ||
       !actions.enabled() ||
       !navigator.userActivation?.isActive ||
@@ -124,6 +126,9 @@ export function bindControls(hero, canvas, signal, actions) {
     KeyV: actions.wave,
     KeyF: actions.fly,
     KeyQ: actions.next,
+    // Pointer lock can cause a stream of recenter events on some compositors.
+    // Keep natural drag/tap available until the player requests mouse look.
+    KeyL: () => (locked() ? unlock() : capture()),
     KeyM: actions.map,
     BracketLeft: actions.earlier,
     BracketRight: actions.later,
@@ -157,7 +162,9 @@ export function bindControls(hero, canvas, signal, actions) {
       return;
     }
     if (key === 'Enter' && e.target === canvas) {
-      actions.next();
+      if (e.repeat) return;
+      if (hero.classList.contains('roaming')) actions.openItem();
+      else actions.next();
       return;
     }
     if (!Object.hasOwn(keyMap, key)) return;
@@ -214,7 +221,6 @@ export function bindControls(hero, canvas, signal, actions) {
     if (!pointers.delete(e.pointerId)) return;
     if (drag?.id === e.pointerId && e.type === 'pointerup' && !drag.moved) {
       actions.pick(e);
-      if (e.pointerType === 'mouse' && hero.matches('.roaming:not(.inspecting)')) capture();
     }
     drag = null;
     canvas.classList.remove('held');
@@ -261,7 +267,6 @@ export function bindControls(hero, canvas, signal, actions) {
     const command = control.dataset.command;
     if (command === 'left' || command === 'right') actions.orbit(command === 'left' ? -24 : 24, 0);
     else if (Object.hasOwn(actions, command)) actions[command]();
-    if (command === 'fly' || command === 'computer' || command === 'play') capture();
   });
-  return { input, clear, unlock, capture };
+  return { input, clear, unlock };
 }

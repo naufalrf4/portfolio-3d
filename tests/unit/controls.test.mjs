@@ -22,7 +22,7 @@ function element() {
 }
 
 function exercise(run) {
-  const saved = ['document', 'window'].map((k) => [
+  const saved = ['document', 'window', 'matchMedia', 'navigator'].map((k) => [
     k,
     Object.getOwnPropertyDescriptor(globalThis, k),
   ]);
@@ -62,6 +62,36 @@ function exercise(run) {
     }
   }
 }
+
+test('mouse look is opt-in while roaming, ignores key repeat and releases on the next L', () => {
+  exercise(({ doc, canvas, hero, controls }) => {
+    globalThis.matchMedia = () => ({ matches: true });
+    Object.defineProperty(globalThis, 'navigator', {
+      value: { userActivation: { isActive: true } },
+      configurable: true,
+    });
+    let requests = 0;
+    canvas.requestPointerLock = () => {
+      requests++;
+      doc.pointerLockElement = canvas;
+      doc.emit('pointerlockchange');
+    };
+    const press = (code, repeat = false) => window.emit('keydown', { code, repeat });
+    press('KeyL');
+    hero.classList.toggle('roaming', true);
+    press('KeyW');
+    assert.equal(requests, 0);
+    assert.equal(controls.input.z, -1);
+    press('KeyL');
+    assert.equal(requests, 1);
+    assert.equal(controls.input.z, 0);
+    press('KeyL', true);
+    assert.equal(doc.pointerLockElement, canvas);
+    press('KeyL');
+    assert.equal(doc.pointerLockElement, null);
+    assert.equal(hero.classList.contains('aiming'), false);
+  });
+});
 
 test('cursor recentering before and after acquiring lock never rotates the camera', () => {
   exercise(({ doc, canvas, orbit, controller }) => {

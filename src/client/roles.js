@@ -12,9 +12,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
   let locationPath = '/',
     presence,
     lastRoster,
-    noticeTimer,
-    lastRespawn = 0,
-    falling = false;
+    noticeTimer;
   const mapDots = new Map();
   const playerNames = {
     local: 'Local play · Open another window to join.',
@@ -78,7 +76,6 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
   const comms = operator(hero, sounds, controller.signal);
   const onboarding = welcome(hero, controller.signal, sounds, comms);
   onboarding.change(pilots[0], null);
-  let lastImpact = false;
   let active = 0,
     stage,
     paused = false,
@@ -87,7 +84,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
   const $ = (selector) => hero.querySelector(selector);
 
   function select(i, restore = false) {
-    if (active === i || hero.matches('.flying,.falling')) return;
+    if (active === i || hero.matches('.flying')) return;
     active = i;
     const pilot = pilots[i];
     hero.dataset.pilot = pilot.name;
@@ -107,7 +104,8 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
     const work = $('.role-work');
     work.dataset.path = '/projects' + (i ? '?focus=' + pilot.category : '');
     work.href = (location.protocol === 'file:' ? '#' : '') + work.dataset.path;
-    $('.loadout').textContent = pilot.name + ' ⇄';
+    $('.loadout span').textContent = pilot.name;
+    $('.loadout').setAttribute('aria-label', 'Switch pilot · ' + pilot.name);
     for (const [n, btn] of buttons.entries()) btn.setAttribute('aria-pressed', String(n === i));
     hero.classList.remove('impact');
     if (!restore && !reduced.matches) {
@@ -162,7 +160,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
     };
   const mapButton = $('.map-toggle');
   function map(open = mapButton.getAttribute('aria-expanded') !== 'true') {
-    if (open && !hero.matches('.roaming:not(.flying,.falling,.inspecting)')) return;
+    if (open && !hero.matches('.roaming:not(.flying,.inspecting)')) return;
     if (open) {
       sounds.cue('map');
       if (!document.querySelector('#deck').hidden) document.querySelector('#expand').click();
@@ -172,6 +170,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
     hero.classList.toggle('mapping', open);
     $('#map').hidden = !open;
     if (open) {
+      if (mapPose) markPosition(mapPose);
       $('#map').scrollTop = 0;
       (
         $('#map .transport:not([hidden]) [aria-pressed=true]') ||
@@ -205,25 +204,26 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
           ? 'Push stick fully'
           : 'Hold Shift to sprint';
   }
+  let mapPose;
+  function markPosition(state) {
+    const pos = state.cyber ? destinations[0] : state;
+    $('.here').setAttribute(
+      'transform',
+      'translate(' +
+        pos.x +
+        ' ' +
+        pos.z +
+        ') rotate(' +
+        (180 - (state.heading * 180) / Math.PI) +
+        ')'
+    );
+  }
   function update(state, stops, station) {
+    mapPose = state;
     updateJump(state, stops);
     if (!hero.inert) comms.update(state, pilots[active], hero.classList.contains('autowalk'));
     if (!state.travelling && !$('#map').hidden) map(false);
     presence?.publish(state, active);
-    const impact = state.falling?.phase === 'impact';
-    if (impact && !lastImpact) {
-      notification('Impact!', 780);
-    }
-    lastImpact = impact;
-    if (falling !== !!state.falling) {
-      falling = !!state.falling;
-      hero.classList.toggle('falling', falling);
-      if (falling) notification('Free fall!', 1400);
-    }
-    if (state.respawns !== lastRespawn) {
-      lastRespawn = state.respawns;
-      notification('Back in the studio · M for the map');
-    }
     const key = state.cyber ? 'Computer' : state.area;
     if (lastStation !== station || lastArea !== key) {
       lastStation = station;
@@ -237,7 +237,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
     if (lastArea !== key) {
       $('.transport').hidden = state.cyber;
       lastArea = key;
-      if (state.area && !state.cyber) enterArea?.(state.area);
+      if (!hero.inert && state.area && !state.cyber) enterArea?.(state.area);
       locationPath = state.cyber ? '/playground' : stops[state.area].path;
       if (!hero.inert) markLocation(locationPath);
       hero.classList.toggle('in-computer', state.cyber);
@@ -269,7 +269,6 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
             if (mode === 'walk' && !hero.classList.contains('in-computer')) stage.walk(index);
             else stage.fly(index);
             $('.print canvas').focus({ preventScroll: true });
-            stage.capture();
           };
           $('.destinations').append(button);
           const ns = 'http://www.w3.org/2000/svg';
@@ -295,19 +294,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
         button.setAttribute('aria-pressed', String(tour[i] === (state.cyber ? 0 : state.area)));
       }
     }
-    if (state.travelling) {
-      const pos = state.cyber ? stops[0] : state;
-      $('.here').setAttribute(
-        'transform',
-        'translate(' +
-          pos.x +
-          ' ' +
-          pos.z +
-          ') rotate(' +
-          (180 - (state.heading * 180) / Math.PI) +
-          ')'
-      );
-    }
+    if (state.travelling && !$('#map').hidden) markPosition(state);
   }
   const busy = () =>
     document.querySelector('#tour').open ||
@@ -315,13 +302,18 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
     document.querySelector('#guide').open ||
     !document.querySelector('#controls').hidden ||
     document.querySelector('#nav').classList.contains('open');
-  const quality = document.querySelector('[data-command="quality"]');
+  const quality = document.querySelector('#graphics');
+  const enable = $('.enable-3d');
+  const originalCanvas = $('.print canvas').cloneNode(false);
   quality.hidden = true;
   const walk = document.querySelector('#explore-room');
   walk.hidden = true;
   const offline = () => {
     onboarding.offline();
     presence?.dispose();
+    presence = null;
+    lastRoster = null;
+    document.getElementById('fps').hidden = true;
     $('.online').hidden = true;
     document.querySelector('#network-status').textContent = playerNames.offline;
     quality.hidden = walk.hidden = true;
@@ -343,12 +335,13 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
         offline,
       });
       if (!stage) return;
+      const running = stage;
       stage.switchTo(active);
       quality.hidden = walk.hidden = false;
       stage.pause(paused);
       Promise.all([session(), import('../game/peers/presence.js')])
         .then(([{ socket }, { connectPresence }]) => {
-          if (!stage.available || controller.signal.aborted) return;
+          if (stage !== running || !running.available || controller.signal.aborted) return;
           presence = connectPresence({ socket, signal: controller.signal, onChange: roster });
           stage.sync();
         })
@@ -361,8 +354,12 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
       console.error('3D scene unavailable', error);
     }
   }
-  const saveData =
+  let saveData =
     navigator.connection?.saveData || matchMedia('(prefers-reduced-data: reduce)').matches;
+  const preference = 'nau:2d';
+  try {
+    saveData ||= localStorage.getItem(preference) === '1';
+  } catch {}
   let ready, skipLoading;
   // A slow WebGL import must never lock a reader behind the travel screen.
   async function waitForStage(signal) {
@@ -379,14 +376,17 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
     if (skipLoading === release) skipLoading = null;
   }
   let pendingStop;
-  if (saveData) {
-    const enable = $('.enable-3d');
-    enable.hidden = false;
-    enable.onclick = () => {
-      enable.hidden = true;
-      ready ??= start();
-    };
-  }
+  enable.hidden = !saveData;
+  enable.onclick = () => {
+    try {
+      localStorage.removeItem(preference);
+    } catch {}
+    saveData = false;
+    enable.hidden = true;
+    hero.classList.remove('offline');
+    ready ??= start();
+    $('.enter').focus({ preventScroll: true });
+  };
   window.addEventListener('pagehide', (event) => {
     if (!event.persisted) controller.abort();
   });
@@ -395,6 +395,24 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
       return pilots[active];
     },
     cue: sounds.cue,
+    browse2D() {
+      if (!stage?.available || hero.inert) return;
+      try {
+        localStorage.setItem(preference, '1');
+      } catch {}
+      saveData = true;
+      comms.leave();
+      stage.dispose();
+      stage = ready = undefined;
+      // The disposed renderer loses its context. Keep the next opt-in independent.
+      $('.print canvas').replaceWith(originalCanvas.cloneNode(false));
+      lastArea = -1;
+      mapPose = undefined;
+      markLocation('/');
+      locationPath = '/';
+      enable.hidden = false;
+      $('.role-work').focus({ preventScroll: true });
+    },
     setFeed(id, rows) {
       if (stage?.available) stage.setFeed(id, rows);
     },
@@ -454,8 +472,10 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
           if (signal.aborted) return;
         }
       }
-      if (stage?.available) stage.resume(home);
-      if (!home && hero.classList.contains('roaming')) stage?.capture();
+      if (stage?.available) {
+        stage.resume(home);
+        if (!home && typeof lastArea === 'number' && lastArea > 0) enterArea?.(lastArea);
+      }
       markLocation(home ? '/' : locationPath);
       map(false);
     },

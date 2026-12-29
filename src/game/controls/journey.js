@@ -16,7 +16,7 @@ const shots = {
   contact: roofShot(4, 'Signal tower', [1.3, 1.45, 4.7], [-0.1, 2, -1.3]),
   achievements: roofShot(2, 'Winners’ gallery', [-1.55, 2.1, 4.25], [0, 1.95, -1.36]),
   computer: { place: 'Inside the computer', portal: true, playable: true },
-  experiment: {
+  arcade: {
     place: 'Inside the computer',
     portal: true,
     eye: [0.12, 1.45, 4.36],
@@ -42,7 +42,7 @@ const shots = {
 
 export function destination(path) {
   if (path === '/contact/meeting') return shots.meeting;
-  if (path === '/playground' || path.startsWith('/playground/')) return shots.experiment;
+  if (path === '/playground') return shots.arcade;
   const area = path.split('/')[1];
   return Object.hasOwn(shots, area) ? shots[area] : shots.missing;
 }

@@ -1,18 +1,20 @@
 import * as T from 'three';
 import { assembly } from './terminal-model.js';
-import { createVisitorWall } from './visitor-wall.js';
-import { asset } from '../../shared/assets.js';
-import { stopNumber, stops, platforms } from '../../shared/paths.js';
-import { publicImage } from '../../features/portfolio/reader-elements.js';
+import { createVisitorWall, mixNotes, sameNotes } from './visitor-wall.js';
+import { drawPanel, drawPlate, drawPreview, projectionSource } from './projection-paint.js';
+import { stops, platforms } from '../../shared/paths.js';
 import { work } from '../../features/portfolio/projects.js';
 
 const ivory = '#fff5df';
-const black = '#0b0a1d';
 const decks = {
   1: [
-    { title: 'Naufal Rizqullah Firdaus', sub: 'Product & creative engineer', image: 'avatar.webp' },
+    {
+      title: 'Naufal Rizqullah Firdaus',
+      sub: 'Product & creative engineer',
+      image: 'portrait.webp',
+    },
     { title: 'Software to hardware', sub: 'See how I design and build.', path: '/about' },
-    { title: 'Curriculum vitae', sub: 'Open the PDF.', path: '/cv' },
+    { title: 'Curriculum vitae', sub: 'Read my résumé here.', path: '/cv', action: 'View CV' },
   ],
   2: [{ title: 'Achievements', sub: 'Browse competitions and awards.', path: '/achievements' }],
   3: work.map(([slug, title, type, , tech]) => ({
@@ -27,9 +29,10 @@ const decks = {
       title: 'Book a meeting',
       sub: 'See my availability in Jakarta time.',
       path: '/contact/meeting',
+      action: 'Check dates',
     },
   ],
-  5: [{ title: 'Visitor wall', sub: 'See who stopped by the studio.' }],
+  5: [{ title: 'Visitor wall', sub: 'Open the guestbook to see public notes.' }],
   6: [
     {
       title: 'Product engineering',
@@ -43,19 +46,13 @@ const decks = {
     },
     { title: 'AI & automation', sub: 'Tools for everyday workflows', path: '/projects?focus=AI' },
   ],
-  7: [
-    {
-      title: 'Drawing a knot with triangles',
-      sub: 'Creative coding · Field notes',
-      path: '/publications/ink-knot',
-    },
-  ],
+  7: [{ title: 'Technical writing', sub: 'Browse my articles.', path: '/publications' }],
   8: [{ title: 'Ask about my work', sub: 'Talk to my portfolio assistant.' }],
   9: [
     {
       title: 'Naufal Rizqullah Firdaus',
-      sub: 'Open CV · PDF',
-      image: 'avatar.webp',
+      sub: 'Read my résumé here.',
+      image: 'portrait.webp',
     },
   ],
   10: [{ title: 'Book a meeting', sub: 'View times in Jakarta · UTC+7' }],
@@ -66,7 +63,7 @@ const headings = stops.map((stop) => stop.name);
 const action = [
   '',
   'View profile',
-  'Try experiment',
+  'View achievements',
   'Open project',
   'Contact',
   'Open guestbook',
@@ -79,28 +76,20 @@ const action = [
   'Open NGL',
 ];
 const two = (n) => String(n).padStart(2, '0');
-function fit(ctx, text, x, y, width, height, maxLines) {
-  const words = String(text).replace(/\s+/g, ' ').trim().split(' ');
-  let line = '',
-    rows = [];
-  for (const word of words) {
-    const next = line ? line + ' ' + word : word;
-    if (line && ctx.measureText(next).width > width) {
-      rows.push(line);
-      line = word;
-    } else line = next;
-  }
-  rows.push(line);
-  for (let i = 0; i < Math.min(rows.length, maxLines); i++) {
-    const value = i === maxLines - 1 && rows.length > maxLines ? rows[i] + '…' : rows[i];
-    ctx.fillText(value, x, y + i * height, width);
-  }
-}
+const sameSlide = (a, b) =>
+  a.title === b.title &&
+  a.sub === b.sub &&
+  a.image === b.image &&
+  a.remote === b.remote &&
+  a.path === b.path &&
+  a.action === b.action;
 // Each distant landmark has its own lit face. Only the active tower allocates
 // the detailed display, which moves between mounts at the middle of a portal.
 export function createDisplays({ compact, invalidate, controls }) {
   const root = new T.Group();
   const data = { ...decks };
+  let visitors = [],
+    previous;
   const slate = new T.MeshStandardMaterial({ color: 0x1a1834, roughness: 0.28, metalness: 0.74 });
   const trim = new T.MeshBasicMaterial({ color: 0xaaf9ff });
   const neon = new T.MeshBasicMaterial({ color: 0xef4753 });
@@ -116,7 +105,12 @@ export function createDisplays({ compact, invalidate, controls }) {
     if (w >= 512) canvas.getContext('2d', { willReadFrequently: true });
     const tex = new T.CanvasTexture(canvas);
     tex.colorSpace = T.SRGBColorSpace;
-    tex.anisotropy = 2;
+    // Sample the text canvas directly. Downsampled mip levels blur small
+    // letterforms and require a new pyramid on every page change.
+    if (w >= 320) {
+      tex.generateMipmaps = false;
+      tex.minFilter = T.LinearFilter;
+    } else tex.anisotropy = 2;
     return tex;
   }
   const layer = (map) =>
@@ -148,6 +142,7 @@ export function createDisplays({ compact, invalidate, controls }) {
       transparent: true,
       depthWrite: false,
       side: T.DoubleSide,
+      forceSinglePass: true,
       blending: T.AdditiveBlending,
       uniforms: { t: { value: 0 }, tint: { value: trim.color }, visibility: { value: 1 } },
       vertexShader:
@@ -158,7 +153,7 @@ export function createDisplays({ compact, invalidate, controls }) {
         float beam = pow(.5+.5*cos(75.398*v.x+t*1.33),28.);
         float sweep = pow(.5+.5*cos(v.y*70.-t*7.),9.);
         float fade = 1.-smoothstep(.08,1.,v.y);
-        gl_FragColor=vec4(tint,(.035+beam*.14+.032*sweep)*fade*visibility);
+        gl_FragColor=vec4(tint,(.019+beam*.09+.021*sweep)*fade*visibility);
       }`,
     })
   );
@@ -176,51 +171,52 @@ export function createDisplays({ compact, invalidate, controls }) {
     new T.MeshBasicMaterial({
       color: 0xbfffff,
       transparent: true,
-      opacity: 0.29,
+      opacity: 0.17,
       depthWrite: false,
     })
   );
   front.add(strip);
-  const emblem = new T.Group();
-  front.add(emblem);
-  const knot = new T.Mesh(
-    new T.TorusKnotGeometry(0.48, 0.124, 68, 7),
-    new T.MeshStandardMaterial({
-      color: 0x65ffed,
-      emissiveIntensity: 0.35,
-      roughness: 0.35,
-      metalness: 0.45,
-    })
-  );
-  emblem.add(knot);
-  const disk = new T.Mesh(new T.TorusGeometry(0.78, 0.012, 4, 48), trim);
-  emblem.add(disk);
-  const bars = Array.from({ length: 12 }, (_, i) => {
-    const bar = new T.Mesh(new T.BoxGeometry(0.076, 1, 0.072), i % 3 ? trim : neon);
-    bar.position.x = (i - 5.5) * 0.12;
-    emblem.add(bar);
-    return bar;
-  });
-  const focusPlane = new T.Mesh(
-    new T.PlaneGeometry(1.98, 1.26),
-    new T.MeshBasicMaterial({ toneMapped: false, map: texture(512, 320) })
-  );
+  const focusPlane = layer(texture(512, 360));
+  focusPlane.scale.set(2.21 / surface.parameters.width, 1.56 / surface.parameters.height, 1);
+  focusPlane.name = 'Rooftop artwork';
+  focusPlane.renderOrder = 2;
+  display.name = 'Rooftop copy';
+  display.renderOrder = 1;
+  strip.renderOrder = 2;
   front.add(focusPlane);
+  const previews = [1, 2].map((step) => {
+    const card = layer(compact ? texture(320, 160) : texture(448, 224));
+    card.name = 'Rooftop preview ' + step;
+    card.userData.step = step;
+    card.renderOrder = 2;
+    card.visible = false;
+    front.add(card);
+    return card;
+  });
+  const tiles = [focusPlane, ...previews];
+  const images = new Map();
   let wall,
     area = 0,
     active = 0,
     primary,
     secondary,
     age = 0,
-    disposed = false,
-    selectedImage = null;
+    disposed = false;
   const current = () => data[area]?.[active];
   const scroller = controls.querySelector('small');
+  const open = controls.querySelector('.frame-count');
+  function selection(entry = current()) {
+    if (!entry || !front.visible || !root.visible) return;
+    const path = entry.path || stops[area].path;
+    if (path !== stops[area].path || ![1, 2, 5, 7, 10, 11].includes(area)) return { path };
+    return { path, selected: entry };
+  }
   const rotate = controls.querySelector('.auto-slide');
   let timer = 0,
     enabled = true,
     canRotate = false;
   function stop() {
+    if (!timer) return;
     clearTimeout(timer);
     timer = 0;
   }
@@ -236,7 +232,6 @@ export function createDisplays({ compact, invalidate, controls }) {
           (!controls.matches(':focus-within') || document.activeElement === rotate)
         )
           page(1, false);
-        else schedule();
       },
       area === 5 ? 8200 : 6700
     );
@@ -267,6 +262,9 @@ export function createDisplays({ compact, invalidate, controls }) {
   function paint(step = 0) {
     if (!area || disposed) return;
     scroller.textContent = two(active + 1) + ' / ' + two(data[area].length);
+    const item = current();
+    const title = item.author ? 'Note by ' + item.author : item.title;
+    open.setAttribute('aria-description', title);
     display.visible = area !== 5;
     if (area === 5) {
       if (!wall) {
@@ -276,158 +274,79 @@ export function createDisplays({ compact, invalidate, controls }) {
         front.add(wall.mesh);
       }
       wall.mesh.visible = true;
-      emblem.visible = focusPlane.visible = false;
+      for (const card of tiles) card.visible = false;
       wall.show(data[area], active, primary, secondary, step);
       return;
     }
     const entry = current();
-    const map = display.material.map,
-      c = map.image.getContext('2d');
-    c.setTransform(map.image.width / 1024, 0, 0, map.image.height / 512, 0, 0);
-    c.clearRect(0, 0, 1024, 512);
-    c.save();
-    c.beginPath();
-    c.moveTo(62, 0);
-    c.lineTo(635, 0);
-    c.lineTo(672, 40);
-    c.lineTo(642, 412);
-    c.lineTo(1024, 412);
-    c.lineTo(982, 512);
-    c.lineTo(0, 512);
-    c.lineTo(0, 62);
-    c.closePath();
-    c.clip();
-    c.fillStyle = '#090728ed';
-    c.fillRect(0, 0, 1024, 512);
-    c.fillStyle = primary;
-    c.fillRect(0, 0, 1024, 8);
-    c.fillStyle = '#70e8ff0e';
-    for (let n = -8; n < 15; n++) {
-      c.beginPath();
-      c.moveTo(n * 110, 512);
-      c.lineTo(n * 110 + 350, 0);
-      c.lineTo(n * 110 + 360, 0);
-      c.lineTo(n * 110 + 10, 512);
-      c.fill();
-    }
-    c.fillStyle = secondary;
-    c.font = 'bold 28px monospace';
-    c.fillText('~/nau  /  ' + two(stopNumber(area)), 70, 55);
-    c.textAlign = 'right';
-    c.fillText(two(active + 1) + ' / ' + two(data[area].length), 615, 55);
-    c.textAlign = 'left';
-    c.fillStyle = primary;
-    c.font = '112px Cover, sans-serif';
-    c.fillText(headings[area].toUpperCase(), 41, 164, 576);
-    c.fillStyle = ivory;
-    c.font = '78px Cover, sans-serif';
-    fit(c, entry.title, 46, 257, 565, 71, 2);
-    c.fillStyle = secondary;
-    c.font = 'bold 31px monospace';
-    c.fillText(entry.sub || '', 47, 404, 558);
-    c.fillStyle = primary;
-    c.fillRect(0, 448, 1024, 64);
-    c.fillStyle = black;
-    c.font = 'bold 34px monospace';
-    c.fillText('‹', 34, 488);
-    c.fillText('›', 962, 488);
-    c.textAlign = 'center';
-    c.fillText((entry.action || action[area]).toUpperCase() + '  ↗', 512, 490, 720);
-    c.textAlign = 'left';
-    c.fillStyle = '#15082333';
-    for (let y = 0; y < 512; y += 5) c.fillRect(0, y, 1024, 1);
-    c.restore();
-    c.strokeStyle = secondary;
-    c.lineWidth = 4;
-    c.beginPath();
-    c.moveTo(1, 140);
-    c.lineTo(1, 62);
-    c.lineTo(62, 2);
-    c.lineTo(138, 2);
-    c.moveTo(990, 412);
-    c.lineTo(1021, 412);
-    c.lineTo(981, 510);
-    c.lineTo(870, 510);
-    c.stroke();
+    const map = display.material.map;
+    drawPanel(
+      map.image,
+      area,
+      active,
+      data[area],
+      entry.action || action[area],
+      primary,
+      secondary
+    );
     map.needsUpdate = true;
-    emblem.visible = [4, 6, 8, 12].includes(area);
-    knot.visible = disk.visible = area === 6;
-    for (const bar of bars) bar.visible = !knot.visible;
-    focusPlane.visible = !emblem.visible;
-    if (focusPlane.visible) paintTile(entry);
-  }
-  function paintTile(entry) {
-    const map = focusPlane.material.map,
-      c = map.image.getContext('2d');
-    c.fillStyle = secondary;
-    c.fillRect(0, 0, 512, 320);
-    c.fillStyle = '#130f28';
-    c.fillRect(7, 7, 498, 306);
-    const url = entry.image;
-    if (selectedImage && selectedImage.id !== url) releaseImage();
-    if (url && !selectedImage) {
-      const img = (selectedImage = new Image());
-      img.id = url;
+    // Retain the intersection of successive windows. A single step promotes
+    // an already decoded thumbnail and admits at most one new picture.
+    const deck = data[area];
+    const needed = new Set();
+    for (const [offset, tile] of tiles.entries()) {
+      tile.visible = offset < deck.length;
+      if (!tile.visible) {
+        tile.userData.url = null;
+        continue;
+      }
+      const index = (active + offset) % deck.length;
+      const row = deck[index];
+      const withArt = !offset || row.image || row.remote || area === 6 || area === 4;
+      const url = withArt ? projectionSource(area, index, row) : undefined;
+      tile.userData.index = index;
+      tile.userData.url = url;
+      if (url) needed.add(url);
+    }
+    releaseImages(needed);
+    for (const url of needed) {
+      if (images.has(url)) continue;
+      const img = new Image();
+      images.set(url, img);
       img.decoding = 'async';
-      img.onload = () => {
-        if (!disposed && selectedImage === img && current()) {
-          paintTile(current());
-          invalidate(0.25);
-        }
-      };
-      const remote = area === 2 && publicImage(url, 'achievements');
-      if (remote) {
+      if (url.startsWith('https:')) {
         img.crossOrigin = 'anonymous';
         img.referrerPolicy = 'no-referrer';
       }
-      img.src = remote || asset(url);
+      img.onload = () => {
+        if (disposed || images.get(url) !== img) return;
+        for (const tile of tiles) if (tile.userData.url === url) paintTile(tile);
+        invalidate(0.25);
+      };
+      img.src = url;
     }
-    if (url && selectedImage?.complete && selectedImage.naturalWidth) {
-      const img = selectedImage;
-      const factor = Math.min(484 / img.naturalWidth, 289 / img.naturalHeight);
-      const width = img.naturalWidth * factor,
-        height = img.naturalHeight * factor;
-      c.drawImage(img, (512 - width) / 2, (320 - height) / 2, width, height);
-    } else if (area === 10) {
-      c.fillStyle = primary;
-      c.fillRect(65, 43, 382, 52);
-      for (let i = 0; i < 21; i++) {
-        c.fillStyle = i === 11 ? primary : i % 5 === 0 ? secondary : '#363456';
-        c.fillRect(66 + (i % 7) * 56, 110 + 55 * Math.floor(i / 7), 44, 44);
-      }
-    } else if (area === 11) {
-      c.save();
-      c.translate(256, 160);
-      c.rotate(-0.47);
-      c.lineWidth = 23;
-      for (let i = -1; i <= 1; i += 2) {
-        c.strokeStyle = i === 1 ? primary : secondary;
-        c.beginPath();
-        c.roundRect(i * 79 - 96, -53, 192, 106, 53);
-        c.stroke();
-      }
-      c.restore();
-    } else {
-      c.fillStyle = primary;
-      c.font = '96px Cover, sans-serif';
-      c.fillText('Aa', 44, 130);
-      c.fillStyle = secondary;
-      c.fillRect(44, 154, 160, 7);
-      for (let i = 0; i < 7; i++) {
-        c.fillStyle = i === 0 ? secondary : ivory;
-        c.fillRect(250, 64 + 28 * i, 193 - (i % 3) * 24, 11);
-      }
-    }
+    for (const tile of tiles) if (tile.visible) paintTile(tile);
+  }
+  function paintTile(tile) {
+    const { url, index } = tile.userData;
+    const map = tile.material.map;
+    const img = images.get(url);
+    const ready = img?.complete && img.naturalWidth ? img : null;
+    if (tile === focusPlane) drawPlate(map.image, area, ready, primary, secondary);
+    else drawPreview(map.image, area, index, data[area][index], ready, primary, secondary);
     map.needsUpdate = true;
   }
-  function releaseImage() {
-    if (!selectedImage) return;
-    selectedImage.onload = null;
-    selectedImage.removeAttribute('src');
-    selectedImage = null;
+  function releaseImages(keep) {
+    for (const [url, img] of images) {
+      if (keep?.has(url)) continue;
+      img.onload = null;
+      img.removeAttribute('src');
+      images.delete(url);
+    }
   }
   function refresh() {
     stop();
+    if (area === 5) data[5] = visitors.length ? mixNotes(visitors, previous) : decks[5];
     active = 0;
     age = 0;
     paint();
@@ -442,8 +361,31 @@ export function createDisplays({ compact, invalidate, controls }) {
     invalidate(0.92);
   }
   function setFeed(id, rows) {
-    data[id] = rows.length ? rows : decks[id];
-    if (area === id) refresh();
+    if (id === 5) {
+      if (sameNotes(visitors, rows)) return;
+      visitors = rows;
+      if (area === id) {
+        previous = current();
+        refresh();
+      }
+      return;
+    }
+    const next = rows.length ? rows : decks[id];
+    const old = data[id];
+    if (old.length === next.length && old.every((row, i) => sameSlide(row, next[i]))) return;
+    const selected = old[active];
+    data[id] = next;
+    if (area !== id) return;
+    if (next.length === 1) stop();
+    const match = next.findIndex(
+      (row) =>
+        row.path === selected.path &&
+        (row.title === selected.title || selected.path?.startsWith('/projects/'))
+    );
+    if (match < 0) return refresh();
+    active = match;
+    paint();
+    invalidate(0.25);
   }
   function update(state, time, dt, reduced, visible, view, reader = 0) {
     const scan = state.powerPilot === 0 && state.power > 0;
@@ -457,8 +399,11 @@ export function createDisplays({ compact, invalidate, controls }) {
     }
     root.visible = !state.cyber;
     if (next !== area) {
-      if (area === 5) wall.hide();
-      releaseImage();
+      if (area === 5) {
+        previous = current();
+        wall.hide();
+      }
+      releaseImages();
       area = next;
       if (area) {
         front.position.copy(faces[area - 1].position);
@@ -471,7 +416,7 @@ export function createDisplays({ compact, invalidate, controls }) {
     front.visible = !!area && clearance > 0.45;
     fan.material.uniforms.visibility.value = T.MathUtils.smoothstep(clearance, 0.7, 2.6);
     controls.hidden = !front.visible || !visible || !!state.flight || data[area].length < 2;
-    canRotate = !controls.hidden && !reduced && !state.falling;
+    canRotate = !controls.hidden && !reduced && !document.hidden;
     rotate.hidden = reduced;
     if (canRotate) schedule();
     else stop();
@@ -480,8 +425,21 @@ export function createDisplays({ compact, invalidate, controls }) {
     const depth = view.position.distanceTo(front.position);
     const base = T.MathUtils.clamp(Math.min(view.aspect * 0.125, 0.153) * depth, 0.26, 1);
     // Grow the portrait screen upwards, keeping the emitter and the touch controls clear.
-    const playerScale =
-      view.aspect < 0.97 ? T.MathUtils.clamp(view.aspect * 0.182 * depth, base, 1) : base;
+    const portrait = view.aspect < 0.97;
+    const stacked = view.aspect < 0.66;
+    const multi = area !== 5 && data[area].length > 1;
+    const height = view.view?.fullHeight ?? Infinity;
+    const shortWide = !portrait && height <= 580;
+    let playerScale = portrait ? T.MathUtils.clamp(view.aspect * 0.182 * depth, base, 1) : base;
+    if (multi) {
+      // Leave the top HUD clear. Two cards above the main plate take
+      // more vertical space than two cards next to it at the wider FOV.
+      const byWidth = view.aspect * (stacked ? 0.182 : portrait ? 0.133 : 0.106);
+      const byHeight = stacked
+        ? (0.47 - 118 / height) / 3.38
+        : (0.45 - (shortWide ? 55 : 141) / height) / surface.parameters.height;
+      playerScale = T.MathUtils.clamp(Math.min(byWidth, byHeight) * depth, 0.22, 1);
+    }
     const phoneMargin = area === 5 && view.aspect < 0.7 ? 0.18 : 0;
     const lift =
       ((playerScale - base) * surface.parameters.height * 0.5 + phoneMargin) * (1 - reader);
@@ -498,35 +456,55 @@ export function createDisplays({ compact, invalidate, controls }) {
       force = (1 - progress) ** 3;
     const phase = area * 1.81;
     const idle = reduced ? 0 : Math.sin(time * 1.65 + phase);
-    fan.material.uniforms.t.value = time;
-    led.rotation.z = time * 1.2;
+    fan.material.uniforms.t.value = reduced ? 0 : time;
+    led.rotation.z = reduced ? 0 : time * 1.2;
     led.position.y = (-2.7 - lift + 0.074 * idle) / scale;
     fan.scale.x = area === 5 ? 2.2 : 1;
-    strip.visible = area !== 5;
+    strip.visible = area !== 5 && !reduced;
     if (area === 5) {
       const approach = reduced ? 0 : T.MathUtils.clamp(stops[area].z - state.z, 0, 3.7);
       wall.update(progress, approach * (1 - reader));
       return;
     }
-    display.scale.set(1, 1 - 0.93 * force, 1);
-    display.position.set(0, idle * 0.048, 0.026);
-    display.rotation.y = -0.047 + idle * 0.033;
+    // The illustrator's plate floats in front of the type. Move them
+    // through different depths while preserving character height on the page.
+    const spread = multi ? 1 - T.MathUtils.smoothstep(reader, 0.14, 0.62) : 0;
+    let side = view.aspect < 1.5 ? -0.73 : 0;
+    if (portrait) side = -1.36;
+    if (shortWide && view.aspect >= 1.72) side = view.view.fullWidth < 605 ? 0.9 : 0.56;
+    const offset = stacked ? 0 : side * spread;
+    const drop = stacked ? -0.32 * spread : 0;
+    // The achievement cups project past the rear lip of their landing.
+    const cups = area === 2 && !stacked;
+    const cardDepth = cups ? 0.35 / scale : -0.085 - 0.3 * force;
+    for (let i = 0; i < previews.length; i++) {
+      const card = previews[i];
+      card.visible = spread > 0 && card.userData.step < data[area].length;
+      if (!card.visible) continue;
+      const pair = data[area].length > 2;
+      const x = stacked ? (pair ? (i - 0.5) * 2.79 : 0) : offset + (cups ? 4.12 : 4.28);
+      const y = stacked ? drop + 2.116 : pair ? (0.5 - i) * 1.405 : 0;
+      card.material.opacity = spread;
+      card.scale.setScalar(cups ? 0.454 : 0.486);
+      card.position.set(x, (cups ? y * 0.94 - 0.07 : y) + idle * (i ? 0.018 : -0.018), cardDepth);
+      card.rotation.y = stacked ? 0 : -0.085;
+    }
+    display.position.set(offset - 0.14 * force, drop + idle * 0.03, 0.026 - 0.28 * force);
+    display.rotation.y = -0.033 + idle * 0.015;
     strip.scale.x = 0.61;
-    strip.position.set(-0.97, reduced ? 0 : 1.13 * Math.sin(time * 1.65), 0.13);
-    const x = 1.84 + force * (area % 2 ? 0.65 : -0.4);
-    focusPlane.position.set(x, 0.18 + idle * 0.12, 0.57 - 0.36 * force);
-    focusPlane.rotation.set(-0.04, -0.19 + 0.16 * force, 0.032 - 0.08 * force);
-    emblem.position.set(x, 0.18 + idle * 0.105, 0.72);
-    knot.rotation.set(time * 0.38, phase + time * 0.61, force * 2);
-    disk.rotation.y = idle * 0.43;
-    for (let i = 0; i < bars.length; i++)
-      bars[i].scale.y = 0.26 + Math.abs(Math.cos(i * 0.89 + time * 2)) * 1.24;
+    strip.position.set(offset - 0.97, drop + 1.13 * Math.sin(time * 1.65), 0.13);
+    focusPlane.position.set(
+      offset + 1.76 + force * 0.24,
+      drop + 0.21 + idle * 0.058,
+      0.36 - 0.19 * force
+    );
+    focusPlane.rotation.set(-0.018, -0.15 + 0.19 * force, 0.036 - 0.11 * force);
   }
   return {
     root,
     prepare(renderer) {
       renderer.initTexture(display.material.map);
-      renderer.initTexture(focusPlane.material.map);
+      for (const tile of tiles) renderer.initTexture(tile.material.map);
     },
     page,
     setFeed,
@@ -534,13 +512,12 @@ export function createDisplays({ compact, invalidate, controls }) {
     setRole(role) {
       primary = role.primary;
       secondary = role.secondary;
-      trim.color.set(secondary).multiplyScalar(1.8);
-      neon.color.set(primary).multiplyScalar(1.4);
-      knot.material.color.set(primary);
-      knot.material.emissive.set(secondary);
+      trim.color.set(secondary).multiplyScalar(1.12);
+      neon.color.set(primary);
       for (const f of faces) paintFace(f);
       paint();
     },
+    selection,
     pick(ray) {
       if (!root.visible || !front.visible || !area) return;
       const [hit] = ray
@@ -550,6 +527,10 @@ export function createDisplays({ compact, invalidate, controls }) {
             h.object.visible && h.object.parent.visible && ![strip, fan, led].includes(h.object)
         );
       if (!hit) return;
+      if (previews.includes(hit.object)) {
+        page(hit.object.userData.step);
+        return { changed: true };
+      }
       if (hit.object === wall?.mesh && data[area].length > 1 && hit.uv.y < 0.11) {
         const x = hit.uv.x * 3 - 1;
         if (x >= 0 && x <= 1 && (x < 0.18 || x > 0.82)) {
@@ -566,7 +547,8 @@ export function createDisplays({ compact, invalidate, controls }) {
         page(hit.uv.x < 0.5 ? -1 : 1);
         return { changed: true };
       }
-      return { path: current().path || stops[area].path };
+      if (hit.object === wall?.mesh) return selection(wall.noteAt(hit.uv));
+      return selection();
     },
     stop,
     dispose() {
@@ -574,7 +556,7 @@ export function createDisplays({ compact, invalidate, controls }) {
       stop();
       rotate.onclick = null;
       controls.hidden = true;
-      releaseImage();
+      releaseImages();
       wall?.hide();
       const meshes = new Set(),
         materials = new Set();

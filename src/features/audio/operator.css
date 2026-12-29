@@ -22,7 +22,7 @@
 #operator[hidden],
 .reading #operator,
 #world:not(.roaming) #operator,
-#world:is(.mapping, .falling, .flying, .inspecting, .autowalk) #operator,
+#world:is(.mapping, .flying, .inspecting, .autowalk) #operator,
 .roaming:has(#operator:not([hidden])) :is(.hints, .touch-tip) {
   display: none;
 }

@@ -44,6 +44,8 @@ function settings(open) {
   if (open) {
     $('#help-close').focus({ preventScroll: true });
     $('#controls').scrollTop = 0;
+    if (settingsTrigger?.matches('.how-to'))
+      $('#play-guide').scrollIntoView({ block: 'start', behavior: 'instant' });
   } else
     (settingsTrigger?.matches('.how-to') ? settingsTrigger : $('#help')).focus({
       preventScroll: true,
@@ -110,6 +112,10 @@ const tour = setupTour({
 $('#replay-tour').onclick = () => {
   settings(false);
   tour.open();
+};
+$('#browse-2d').onclick = () => {
+  settings(false);
+  game.browse2D();
 };
 $('#explore-room').onclick = () => {
   settings(false);

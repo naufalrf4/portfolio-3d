@@ -239,9 +239,11 @@
 .screen-controls {
   bottom: calc(var(--dock) + 58px);
 }
-.frame-count {
+.screen-controls .frame-count {
   display: grid;
   gap: 2px;
+  align-content: center;
+  font-size: 12px;
   padding: 0 13px;
   border-right: 1px solid var(--hud-line);
 }
@@ -327,14 +329,7 @@
   text-align: center;
   line-height: 1.4;
 }
-.falling .notice {
-  top: clamp(108px, 18%, 165px);
-  color: var(--cyan);
-  font:
-    clamp(24px, 3.2vw, 46px)/1 Cover,
-    sans-serif;
-  transform: translateX(-50%) rotate(-4deg);
-}
+
 .reticle {
   display: none;
   position: absolute;
@@ -496,10 +491,7 @@
     transform: none;
     font-size: 11px;
   }
-  .falling .notice {
-    left: 50%;
-    max-width: 92%;
-  }
+
   .radar {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
@@ -646,11 +638,37 @@
     .reticle
   ),
 .flying :is(.skills-hud, .reticle, .touch, .screen-controls, .travel-actions, .hints),
-.falling :is(.map-toggle, .skills-hud, .touch, .travel-actions, .screen-controls, .reticle, .hints),
 .autowalk :is(.screen-controls, .travel-actions, .skills-hud, .move-buttons),
 .mapping #jump-guide,
 .flying #jump-guide,
-.autowalk #jump-guide,
-.falling #jump-guide {
+.autowalk #jump-guide {
   display: none;
+}
+@media (orientation: landscape) and (max-height: 580px), (max-width: 365px) {
+  .travel .position-hud {
+    max-width: 186px;
+  }
+  .travel .position-hud .place {
+    flex: 1;
+    min-width: 0;
+    padding: 0 3px;
+    font-size: 11px;
+    line-height: 1.14;
+    letter-spacing: 0;
+    overflow-wrap: normal;
+  }
+  .travel .position-hud button {
+    width: 44px;
+    flex: none;
+    justify-content: center;
+    padding: 0;
+  }
+  .travel .position-hud button svg {
+    display: block;
+    width: 20px;
+    height: 20px;
+  }
+  .travel .position-hud button span {
+    display: none;
+  }
 }

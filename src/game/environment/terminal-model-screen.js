@@ -335,7 +335,7 @@ export function createDisplay(compact, invalidate) {
     paint();
     invalidate();
   };
-  avatar.src = asset('avatar.webp');
+  avatar.src = asset('portrait.webp');
   return {
     texture,
     shortcut({ x, y }) {

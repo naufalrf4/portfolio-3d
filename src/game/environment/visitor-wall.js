@@ -2,6 +2,7 @@ import * as T from 'three';
 import { initials } from '../../features/guestbook/entries.js';
 import { asset } from '../../shared/assets.js';
 import { stopNumber } from '../../shared/paths.js';
+import { lines } from './projection-paint.js';
 
 const paper = '#fff5df';
 const ink = '#090a1e';
@@ -9,38 +10,26 @@ const number = (n) => String(n).padStart(2, '0');
 const locationLabel = '~/nau  /  ' + number(stopNumber(5));
 const source = (row) => (Number.isInteger(row.pilot) ? asset('pilots.webp') : row.avatar);
 
-// Keep text at a fixed reading size, including long unbroken names and URLs.
-function lines(ctx, value, x, y, width, lineHeight, limit) {
-  const words = value.trim().replace(/\s+/g, ' ').split(' ');
-  let line = '';
-  function push() {
-    if (--limit > 0) {
-      ctx.fillText(line, x, y);
-      y += lineHeight;
-      return true;
-    }
-    const chars = Array.from(line);
-    while (chars.length && ctx.measureText(chars.join('') + '…').width > width) chars.pop();
-    ctx.fillText(chars.join('') + '…', x, y);
-    return false;
+// The ordered source also belongs to the reader. Shuffle only a copy when
+// entering the island; paging the resulting deck in either direction is stable.
+export function mixNotes(rows, previous, random = Math.random) {
+  const deck = rows.slice();
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
   }
-  for (const word of words) {
-    const next = line ? line + ' ' + word : word;
-    if (ctx.measureText(next).width <= width) {
-      line = next;
-      continue;
-    }
-    if (line && !push()) return;
-    line = '';
-    for (const letter of word) {
-      if (ctx.measureText(line + letter).width > width) {
-        if (!push()) return;
-        line = '';
-      }
-      line += letter;
-    }
-  }
-  if (line) ctx.fillText(line, x, y);
+  if (deck.length > 1 && previous && sameNote(deck[0], previous)) deck.push(deck.shift());
+  return deck;
+}
+const sameNote = (a, b) =>
+  a.title === b.title &&
+  a.author === b.author &&
+  a.avatar === b.avatar &&
+  a.pilot === b.pilot &&
+  a.date === b.date;
+
+export function sameNotes(a, b) {
+  return a.length === b.length && a.every((row, i) => sameNote(row, b[i]));
 }
 
 function portrait(ctx, row, img, x, y, size, accent) {
@@ -76,24 +65,30 @@ function portrait(ctx, row, img, x, y, size, accent) {
 // featured writer and the next three messages when the camera pans out.
 function drawPage(ctx, images, { rows, index, count, primary, secondary }) {
   const first = rows[0];
-  ctx.fillStyle = '#090a20ee';
+  ctx.fillStyle = '#090a20f4';
   ctx.fillRect(0, 0, 1920, 480);
   ctx.fillStyle = primary;
   ctx.fillRect(0, 0, 1920, 8);
   ctx.fillStyle = secondary;
   ctx.fillRect(0, 472, 1920, 8);
-  ctx.fillStyle = '#36344c';
-  for (const x of [640, 1280]) ctx.fillRect(x - 2, 8, 4, 464);
+  for (const x of [640, 1280]) {
+    ctx.fillStyle = '#433f62';
+    ctx.fillRect(x - 2, 8, 4, 464);
+    ctx.fillStyle = secondary;
+    ctx.fillRect(x - 3, 8, 6, 53);
+    ctx.fillStyle = primary;
+    ctx.fillRect(x - 3, 419, 6, 53);
+  }
   ctx.fillStyle = paper;
   ctx.font = '58px Cover,sans-serif';
   ctx.fillText('GUESTBOOK', 668, 60);
   ctx.font = 'bold 31px monospace';
   ctx.fillStyle = secondary;
   ctx.textAlign = 'right';
-  ctx.fillText(first.author ? number(index + 1) + ' / ' + number(count) : 'READ ONLY', 1251, 54);
+  ctx.fillText(first.author ? number(index + 1) + ' / ' + number(count) : '', 1251, 54);
   ctx.textAlign = 'left';
   ctx.font = 'bold 30px monospace';
-  ctx.fillText(locationLabel, 1625, 54);
+  ctx.fillText(locationLabel, 1573, 54);
   if (first.author) {
     ctx.save();
     // The pilot-coloured offset ink sits behind the featured visitor, away
@@ -102,6 +97,8 @@ function drawPage(ctx, images, { rows, index, count, primary, secondary }) {
     ctx.rotate(-0.044);
     ctx.fillStyle = primary;
     ctx.fillRect(-124, -124, 276, 276);
+    ctx.fillStyle = paper;
+    ctx.fillRect(-148, -148, 296, 296);
     portrait(ctx, first, images.get(source(first)), -138, -138, 276, secondary);
     ctx.restore();
     ctx.textAlign = 'center';
@@ -110,7 +107,7 @@ function drawPage(ctx, images, { rows, index, count, primary, secondary }) {
     lines(ctx, first.author, 379, 436, 490, 52, 1);
     ctx.textAlign = 'left';
     ctx.fillStyle = secondary;
-    ctx.font = 'bold 35px monospace';
+    ctx.font = 'bold 32px monospace';
     ctx.fillText(rows.length > 3 ? 'MORE NOTES' : 'IN FOCUS', 1312, 54);
     if (rows.length <= 3) {
       ctx.fillStyle = paper;
@@ -121,10 +118,11 @@ function drawPage(ctx, images, { rows, index, count, primary, secondary }) {
       const x = i < 3 ? 640 : 1280;
       const y = 70 + (i % 3) * 120;
       const tint = i ? secondary : primary;
-      ctx.fillStyle = i ? '#191931' : '#292841';
+      ctx.fillStyle = i ? '#18182f' : '#282740';
       ctx.fillRect(x + 14, y, 612, 115);
       ctx.fillStyle = tint;
-      ctx.fillRect(x + 14, y, 6, 115);
+      ctx.fillRect(x + 14, y, i ? 4 : 9, 115);
+      if (!i) ctx.fillRect(x + 14, y, 108, 4);
       portrait(ctx, row, images.get(source(row)), x + 38, y + 17, 80, tint);
       ctx.fillStyle = secondary;
       ctx.font = 'bold 32px sans-serif';
@@ -173,6 +171,7 @@ export function createVisitorWall(width, map, invalidate) {
   mesh.renderOrder = 1;
   const images = new Map();
   const blocked = new Set();
+  const pages = [];
   let slot = 0,
     direction = 0,
     dirty = false,
@@ -190,6 +189,7 @@ export function createVisitorWall(width, map, invalidate) {
       (_, i) => feed[(index + i) % feed.length]
     );
     page = { rows, index, count: feed.length, primary, secondary };
+    pages[slot] = rows;
     dirty = true;
     const sources = new Set(rows.map(source));
     for (const [url, img] of images) if (!sources.has(url)) release(url, img);
@@ -230,12 +230,23 @@ export function createVisitorWall(width, map, invalidate) {
     const slide = 1 - T.MathUtils.smootherstep(progress, 0, 1);
     map.offset.y = (1 - slot + direction * slide) * 0.5;
   }
+  function noteAt(uv) {
+    // Follow the texture window even while two pages are sliding past the camera.
+    const v = uv.y + map.offset.y * 2;
+    const rows = pages[1 - (Math.floor(v) % 2)];
+    if (!rows) return;
+    const column = Math.floor(uv.x * 3);
+    const y = (1 - (v - Math.floor(v))) * 480;
+    if (!column || (column === 2 && rows.length <= 3) || y < 70 || y >= 430) return rows[0];
+    return rows[(column - 1) * 3 + Math.floor((y - 70) / 120)] || rows[0];
+  }
   function hide() {
     mesh.visible = false;
+    pages.length = 0;
     page = null;
     dirty = false;
     blocked.clear();
     for (const [url, img] of images) release(url, img);
   }
-  return { mesh, show, update, hide };
+  return { mesh, show, update, hide, noteAt };
 }
