@@ -24,6 +24,13 @@
 [data-arcade] [hidden] {
   display: none !important;
 }
+[data-arcade] button {
+  touch-action: manipulation;
+}
+/* Keep the hit area still when a swipe is followed by a quick tap. */
+[data-arcade] button:active {
+  transform: none;
+}
 .arc-top,
 .rush-goal,
 .rush-controls,
@@ -378,7 +385,6 @@
   color: #e0ddfa;
   border: 2px solid #625783;
   font: 700 clamp(18px, 5cqw, 34px)/1 monospace;
-  touch-action: manipulation;
 }
 .arc-pads [aria-pressed='true']::after {
   content: '';
@@ -517,7 +523,6 @@
   padding: 8px 1px;
   background: #292044;
   color: var(--paper);
-  touch-action: manipulation;
   white-space: nowrap;
   border: 2px solid transparent;
 }
