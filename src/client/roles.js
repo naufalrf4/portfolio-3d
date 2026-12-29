@@ -309,7 +309,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
   const walk = document.querySelector('#explore-room');
   walk.hidden = true;
   const offline = () => {
-    onboarding.offline();
+    if (!saveData) onboarding.offline();
     presence?.dispose();
     presence = null;
     lastRoster = null;

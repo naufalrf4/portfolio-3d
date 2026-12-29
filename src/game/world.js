@@ -82,6 +82,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
   const cleanup = [];
   let frame = 0,
     frames = 0,
+    suggested2D = false,
     paused = false,
     disposed = false;
   let last = 0,
@@ -821,6 +822,17 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       if (before !== budget.windows) {
         canvas.dataset.frameMs = budget.frameMs.toFixed(1);
         monitor.report();
+        if (
+          !suggested2D &&
+          budget.mode === 'economy' &&
+          budget.frameMs > 65 &&
+          state.travelling &&
+          !state.flight &&
+          !ui.busy()
+        ) {
+          suggested2D = true;
+          ui.notify('Low frame rate. Try Settings → Browse in 2D.', 5200);
+        }
       }
     } else budget.reset();
     if (journey?.progress === 1) {
