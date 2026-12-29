@@ -91,6 +91,7 @@ export function createStations() {
     return mesh;
   }
   const anchor = new T.Vector3();
+  const pilot = new T.Vector3();
   const all = locations.map((station) => {
     const { name, path, x, z } = station;
     const group = new T.Group();
@@ -157,16 +158,38 @@ export function createStations() {
       for (const label of labels.values()) label.paint(color);
     },
     update(state, view, near, t, active) {
-      root.visible = active && state.travelling && !state.flight;
+      const area = state.cyber ? -1 : state.area;
+      root.visible = active && state.travelling && !state.flight && area <= 0;
       if (!root.visible) return;
-      const narrowStudio = !state.cyber && state.area === 0 && view.aspect < 0.97;
-      if (narrowStudio) view.updateMatrixWorld();
+      view.updateMatrixWorld();
+      const projection = view.projectionMatrix;
+      const fx = projection.elements[0];
+      const fy = projection.elements[5];
+      pilot.set(state.x, state.y + 1, state.z).applyMatrix4(view.matrixWorldInverse);
       for (const { station, group, ring, hologram, sign } of all) {
-        const d = Math.hypot(state.x - station.x, state.z - station.z);
-        group.visible = station.area === (state.cyber ? -1 : state.area) && d < 8.5;
+        group.visible =
+          station.area === area && Math.hypot(state.x - station.x, state.z - station.z) < 8.5;
         if (!group.visible) continue;
         const chosen = station === near;
         const rise = chosen ? 0.24 : 0;
+        sign.position.y =
+          (state.cyber ? (station.path === '/playground' ? 2.52 : 2.06) : 1.75) + rise;
+        anchor.copy(group.position).add(sign.position).applyMatrix4(view.matrixWorldInverse);
+        const depth = -anchor.z;
+        if (depth <= 1.25 || pilot.z >= 0) {
+          group.visible = false;
+          continue;
+        }
+        // A foreground hologram folds away as it crosses the pilot's silhouette.
+        // Measure their separation on the same plane, even with a shoulder camera.
+        const ratio = depth / -pilot.z;
+        const gap = Math.abs(anchor.x - pilot.x * ratio) - 0.36 * ratio;
+        const behind = depth + pilot.z;
+        const approach = T.MathUtils.smoothstep(depth, 1.25, 2.65);
+        const clearance = T.MathUtils.smoothstep(Math.max(gap, behind), 0, 0.55);
+        const scale = Math.min(chosen ? 1.16 : 0.86, (depth * 0.52) / fx) * approach * clearance;
+        hologram.visible = scale > 0.04;
+        hologram.scale.setScalar(scale);
         hologram.position.y = 0.92 + 0.052 * Math.sin(2 * t + station.x) + rise;
         hologram.rotation.set(
           -0.13,
@@ -174,36 +197,34 @@ export function createStations() {
             0.14 * Math.sin(t * 2),
           -0.06
         );
-        const scale = chosen ? 1.16 : 0.86;
-        hologram.scale.setScalar(scale);
-        sign.position.y =
-          (state.cyber ? (station.path === '/playground' ? 2.52 : 2.06) : 1.75) + rise;
-        let width = Math.min(
-          state.cyber && view.aspect < 0.97 && station.x !== 0 ? 1.8 : 2.42,
-          Math.max(1.16, view.position.distanceTo(group.position) * 0.32)
-        );
-        // Keep the hologram in the world, but only print its name when it fits.
-        sign.visible = true;
-        if (narrowStudio) {
-          anchor.copy(group.position).add(sign.position).applyMatrix4(view.matrixWorldInverse);
-          const depth = -anchor.z;
-          anchor.applyMatrix4(view.projectionMatrix);
-          const room =
-            ((0.97 - Math.abs(anchor.x)) * 2 * depth) / view.projectionMatrix.elements[0];
-          sign.visible = depth > 0 && room >= width * 0.72;
-          if (sign.visible) width = Math.min(width, room);
+        // A 4:1 placard may use at most 43% of the width and 10% of the height.
+        anchor.applyMatrix4(projection);
+        const limit = state.cyber && view.aspect < 0.97 && station.x !== 0 ? 1.8 : 2.42;
+        const width = Math.min(limit, depth * 0.36, (depth * 0.86) / fx, (depth * 0.8) / fy);
+        const room =
+          2 *
+          depth *
+          Math.min((0.97 - Math.abs(anchor.x)) / fx, ((0.97 - Math.abs(anchor.y)) * 4) / fy);
+        const edge = T.MathUtils.smoothstep(room / width, 0.72, 1);
+        const reveal = T.MathUtils.smoothstep(Math.max(gap - width / 2, behind + 0.35), -0.22, 0);
+        sign.material.opacity = approach * edge * reveal;
+        sign.visible = sign.material.opacity > 0.04;
+        if (sign.visible) {
+          const fit = Math.min(width, room);
+          sign.scale.set(fit, fit / 4, 1);
         }
-        sign.scale.set(width, width / 4, 1);
         ring.scale.setScalar(chosen ? 1.35 : 0.94);
         ring.rotation.z = t * 0.51;
       }
     },
     pick(ray) {
       if (!root.visible) return null;
-      const [hit] = ray.intersectObjects(
-        all.filter((o) => o.group.visible).map((o) => o.group),
-        true
-      );
+      // Three's recursive raycaster also visits invisible children.
+      const targets = [];
+      root.traverseVisible((node) => {
+        if (node.isMesh || node.isSprite) targets.push(node);
+      });
+      const [hit] = ray.intersectObjects(targets, false);
       let mesh = hit?.object;
       while (mesh && !mesh.userData.station) mesh = mesh.parent;
       return mesh?.userData.station;
