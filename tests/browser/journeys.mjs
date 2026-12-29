@@ -164,7 +164,17 @@ async function fakeAdmin(input, init) {
       case 'projects':
         return ok({ projects: [] });
       case 'blogs?limit=50':
-        return ok({ blogs: [] });
+        return ok({
+          blogs: [
+            {
+              title: 'Reading a sensor on a small battery',
+              source: 'Lab notebook',
+              description: 'How sampling affects power consumption.',
+              publishedAt: '2026-07-18',
+              url: 'https://example.org/notes/power',
+            },
+          ],
+        });
       case 'achievements?limit=50':
         return ok({ achievements: [] });
       case 'bookings/available?days=21':
@@ -894,6 +904,18 @@ async function run(context, page) {
   assert(!(await page.evaluate(() => document.cookie.includes('nau-arcade'))));
   assert.equal(counters['handled failures'], 6);
   assert.equal(proofs.size, 0, 'Unconsumed Turnstile proof');
+  await click('.reader-toolbar a[data-path="/publications"]');
+  await reader('/publications');
+  const article = at('#article-list .article-record');
+  await contains('#article-list summary', 'Reading a sensor');
+  for (const open of [true, false]) {
+    assert.equal(await article.evaluate((el) => el.open), open);
+    assert(
+      await article.evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+      'The article disclosure must fit its column'
+    );
+    if (open) await click('#article-list summary');
+  }
   for (const path of [
     '/contact',
     '/contact/meeting',
@@ -902,6 +924,7 @@ async function run(context, page) {
     '/ngl',
     '/playground',
     '/guestbook',
+    '/publications',
   ])
     assert(
       analytics.some((e) => e.page === path && e.eventType === 'pageview'),

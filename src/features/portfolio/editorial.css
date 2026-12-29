@@ -89,7 +89,7 @@
   grid-template-columns: var(--cover) minmax(0, 1fr) 22px;
   align-items: center;
   gap: var(--gap);
-  padding: clamp(18px, 4cqw, 30px) 2px;
+  padding: clamp(18px, 4cqw, 30px) 3px;
   cursor: pointer;
   list-style: none;
 }
@@ -126,6 +126,8 @@
 }
 summary.blog-line::after {
   content: '';
+  box-sizing: border-box;
+  justify-self: center;
   width: 18px;
   aspect-ratio: 1;
   border-block-end: 3px solid var(--cyan);
@@ -162,7 +164,7 @@ summary.blog-line::after {
   .blog-line {
     grid-template-columns: 72px 1fr 18px;
     gap: 14px;
-    padding-inline: 1px;
+    padding-inline-start: 1px;
   }
   .blog-line span {
     display: contents;
