@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { clamp, damp } from '../controls/movement.js';
+import { clamp, damp, slideDuration } from '../controls/movement.js';
 import { toolGrips } from './outfits.js';
 
 // Art-directed resting stances. Feet are planted targets in the character's own
@@ -443,11 +443,16 @@ export function createAnimator(actor) {
   let selected = 0,
     age = 1,
     running = 0,
+    pace = 0,
+    kneel = 0,
+    lead = 1,
     roaming = 0,
     airborne = 0,
     step = 0,
     lastCycle = 0;
   let lastImpact = 0,
+    verticalSpeed = 0,
+    impactWeight = 1,
     recovery = 1;
   return function animate(state, role, dt, time, pulse, reduced, entrance) {
     const { flight, falling, landing, grounded, travelling = false, vy = 0 } = state;
@@ -466,8 +471,9 @@ export function createAnimator(actor) {
           -0.094,
           0.09 * Math.sin(falling.elapsed * 11)
         );
-      running = airborne = 0;
-      lastImpact = 0;
+      running = airborne = kneel = pace = 0;
+      lastImpact = verticalSpeed = 0;
+      recovery = 1;
       return;
     }
     b.hips.rotation.set(0, 0, 0);
@@ -491,8 +497,11 @@ export function createAnimator(actor) {
     const idleClock = reduced ? 0 : time;
     const effect = reduced ? 0 : pulse;
     const motion = clamp(state.speed / 1.1, 0, 1);
-    const pace = clamp(state.speed / 6.45, 0, 1);
-    running = reduced ? motion : damp(running, motion, 18, dt);
+    const speed = clamp(state.speed / 6.45, 0, 1);
+    pace = reduced ? speed : damp(pace, speed, 10, dt);
+    const drive = speed - pace;
+    const sprint = impactCurve(pace, 0.57, 1);
+    running = reduced ? motion : damp(running, motion, motion > running ? 14 : 16, dt);
     roaming = reduced ? +travelling : damp(roaming, +travelling, 10, dt);
     const jumping = !grounded && !flight && !falling;
     airborne = reduced ? +jumping : damp(airborne, +jumping, 22, dt);
@@ -500,11 +509,21 @@ export function createAnimator(actor) {
     // The movement controller reports 2.28 radians per metre. Integrate actual
     // travel into steps so the loaded foot moves back at the ground speed.
     if (state.cycle < lastCycle) step = 0;
-    const length = 0.645 + 0.467 * pace;
+    // Faster runs lengthen the stride and add a short flight phase instead
+    // of speeding up the walk cycle beyond a plausible footfall cadence.
+    const contact = 1 - 0.18 * sprint;
+    const length = 0.645 + 0.467 * pace + 0.31 * sprint;
     step = (step + Math.max(0, state.cycle - lastCycle) / (2.28 * length)) % 2;
     lastCycle = state.cycle;
     const stride = Math.cos(step * Math.PI);
     const weight = Math.sin(step * Math.PI);
+    if (state.slide > 0) {
+      if (!kneel) lead = stride < 0 ? -1 : 1;
+      kneel = Math.min(1, (slideDuration - state.slide) / 0.16, state.slide / 0.2);
+    } else {
+      kneel = !travelling || flight ? 0 : Math.max(0, kneel - dt / 0.13);
+    }
+    const skid = impactCurve(kneel, 0, 1);
     const still = (1 - running) * (1 - airborne);
     const breath = Math.sin(idleClock * 2.39) * still;
     const sway = Math.sin(idleClock * 1.41) * still;
@@ -516,13 +535,16 @@ export function createAnimator(actor) {
 
     // A short drop absorbs the impact. The spine trails the knees and settles
     // through the rest pose instead of reversing direction at full speed.
-    if (landing > lastImpact && !reduced) recovery = (1 - landing) / 4.5;
-    else recovery += dt;
+    if (landing > lastImpact && !reduced) {
+      recovery = (1 - landing) / 4.5;
+      impactWeight = verticalSpeed < 0 ? clamp(-verticalSpeed / 7, 0.55, 1.2) : 1;
+    } else recovery += dt;
+    verticalSpeed = vy;
     lastImpact = landing;
     const compression =
       reduced || !grounded
         ? 0
-        : impactCurve(recovery, 0, 0.083) - impactCurve(recovery, 0.083, 0.306);
+        : impactWeight * (impactCurve(recovery, 0, 0.083) - impactCurve(recovery, 0.083, 0.306));
     const settle =
       reduced || !grounded
         ? 0
@@ -547,18 +569,27 @@ export function createAnimator(actor) {
     const jump = jumps[state.leap?.pilot ?? role];
     const flair = jumping ? peak * peak * (reduced ? 0.36 : state.leap ? 1 : 0.59) : 0;
 
-    const hipShift = 0.018 * sway + 0.022 * running * weight - 0.024 * turn;
+    const hipShift = ease(
+      0.018 * sway + 0.022 * running * weight - 0.024 * turn,
+      -lead * 0.045,
+      skid
+    );
     const rest = ease(pose.height, 0.94, roaming) + breath * 0.008;
-    const support = 0.916 - 0.071 * pace - (0.048 + 0.02 * pace) * stride * stride;
+    const support = ease(
+      0.916 - 0.071 * pace - (0.048 + 0.02 * pace) * stride * stride,
+      0.844 + 0.044 * Math.cos((step + 0.09) * 2 * Math.PI),
+      sprint
+    );
     let height =
       ease(ease(rest, support, running), 0.862 - 0.084 * launch + 0.047 * reach, airborne) - crouch;
     if (ride) height = ease(height, ride.height, riding);
     if (state.powerPilot === 3) height -= cast * 0.115;
+    height = ease(height, 0.535, skid);
     const lean = pose.lean,
       head = pose.head;
     const torsoX = ease(
       ease(lean[0], 0.057, roaming) + 0.015 * breath,
-      0.18 + 0.27 * pace,
+      0.153 + 0.212 * pace + 0.29 * drive,
       running
     );
     b.torso.rotation.set(
@@ -629,6 +660,19 @@ export function createAnimator(actor) {
         cast
       );
     }
+    if (skid) {
+      b.torso.rotation.set(
+        ease(b.torso.rotation.x, -0.21, skid),
+        ease(b.torso.rotation.y, lead * 0.36, skid),
+        ease(b.torso.rotation.z, lead * 0.19, skid),
+        'YXZ'
+      );
+      b.head.rotation.set(
+        ease(b.head.rotation.x, 0.16, skid),
+        ease(b.head.rotation.y, -lead * 0.35, skid),
+        ease(b.head.rotation.z, -lead * 0.12, skid)
+      );
+    }
     b.head.rotation.z -= salute * 0.116 * greet;
     b.head.rotation.y += salute * 0.105 * greet;
     if (actor.expression) {
@@ -650,13 +694,13 @@ export function createAnimator(actor) {
       const { side, left, name } = limb;
       const goal = pose[name],
         swing = stride * side;
-      let x = ease(ease(goal[0], side * 0.091, roaming), side * (0.1 - 0.052 * swing), running);
+      let x = ease(ease(goal[0], side * 0.091, roaming), side * (0.05 + 0.117 * swing), running);
       let y = ease(
         ease(goal[1], -0.546, roaming) + breath * 0.01,
-        -0.382 + 0.129 * swing * swing - 0.061 * swing,
+        -0.282 + 0.225 * swing * swing - (0.135 + 0.105 * sprint) * swing,
         running
       );
-      let z = ease(ease(goal[2], 0.07, roaming), 0.065 - (0.375 + 0.087 * pace) * swing, running);
+      let z = ease(ease(goal[2], 0.07, roaming), 0.11 - (0.23 + 0.068 * pace) * swing, running);
       x = ease(x, side * (left ? 0.332 + 0.114 * peak : 0.091 + 0.32 * reach), airborne);
       y = ease(y, left ? -0.264 + 0.201 * peak - 0.16 * launch : 0.455 - 0.66 * reach, airborne);
       z = ease(z, left ? -0.326 + 0.49 * reach : 0.243 + 0.117 * peak, airborne);
@@ -686,7 +730,13 @@ export function createAnimator(actor) {
         y = ease(y, 0.251 - 0.022 * wave, greet);
         z = ease(z, 0.242, greet);
       }
-      const drag = 0.065 * compression - 0.04 * release;
+      if (skid) {
+        const forward = side === lead;
+        x = ease(x, side * (forward ? -0.184 : 0.186), skid);
+        y = ease(y, forward ? -0.19 : -0.51, skid);
+        z = ease(z, forward ? 0.442 : -0.213, skid);
+      }
+      const drag = 0.127 * compression - 0.04 * release;
       arm(
         limb.arm,
         limb.forearm,
@@ -694,7 +744,7 @@ export function createAnimator(actor) {
         side,
         x + side * (0.076 * effect + 0.029 * gather + drag),
         y - 0.061 * gather + 0.036 * release + 0.04 * breath * glance,
-        z - 0.043 * gather,
+        z - 0.043 * gather + 0.096 * compression,
         -0.117 * running * swing + 0.131 * airborne * peak + 0.075 * effect
       );
       if (side === salute && greet) limb.hand.rotation.z += side * greet * (0.061 + 0.32 * wave);
@@ -708,12 +758,13 @@ export function createAnimator(actor) {
     const tuck = jumping ? impactCurve(state.y, 0, 0.48) : 0;
     for (const { left, side, index, goal } of limbs) {
       const phase = (step + (left ? 0 : 1)) % 2;
-      const swing = Math.max(0, phase - 1);
+      const swing = Math.max(0, (phase - contact) / (2 - contact));
       const arc = Math.sin(swing * Math.PI);
       const stance =
-        phase < 1
-          ? 0.5 - phase
-          : impactCurve(swing, 0, 1) - 0.5 - 0.082 * Math.sin(swing * 2 * Math.PI);
+        phase < contact
+          ? contact / 2 - phase
+          : contact * (impactCurve(swing, 0, 1) - 0.5) -
+            ((2 - contact) * Math.sin(swing * 2 * Math.PI)) / (2 * Math.PI);
       const change = impactCurve(age, left ? 0.042 : 0.266, left ? 0.266 : 0.493);
       const delta = Math.hypot(
         target.feet[index] - from.feet[index],
@@ -723,7 +774,7 @@ export function createAnimator(actor) {
         Math.sin(change * Math.PI) * Math.min(0.099, 0.34 * delta) * still * (1 - roaming);
       let x = ease(ease(pose.feet[index], 0.194 * side, roaming), side * 0.126, running);
       let z = ease(ease(pose.feet[index + 1], 0.067 * side, roaming), length * stance, running);
-      let angle = running * arc * (0.46 + 0.25 * Math.cos(Math.PI * swing));
+      let angle = running * arc * (0.46 + 0.38 * sprint + 0.25 * Math.cos(Math.PI * swing));
       let y = 0.12 + stepUp + running * (0.122 + 0.12 * pace) * arc * arc + 0.226 * Math.sin(angle);
       x = ease(x, side * (0.175 + 0.117 * reach), tuck);
       y = ease(y, left ? 0.165 + 0.401 * peak : 0.155 + 0.269 * peak, tuck);
@@ -743,6 +794,18 @@ export function createAnimator(actor) {
         y = ease(y, foot[1], riding);
         z = ease(z, foot[2], riding);
         angle = ease(angle, foot[3], riding);
+      }
+      if (skid) {
+        // The forward foot stays flat. The trailing boot rolls onto the toe
+        // so the knee pad can touch the deck without clipping the sole.
+        const forward = side === lead;
+        x = ease(x, side * (forward ? 0.212 : 0.184), skid);
+        z = ease(z, forward ? 0.66 : -0.34, skid);
+        angle = ease(angle, forward ? 0 : 1.1, skid);
+        y = Math.max(
+          ease(y, forward ? 0.12 : 0.258, skid),
+          0.12 * Math.cos(angle) + 0.226 * Math.sin(angle)
+        );
       }
       goal.x = x - hipShift;
       goal.y = y;

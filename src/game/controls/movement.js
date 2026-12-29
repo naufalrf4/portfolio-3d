@@ -1,6 +1,6 @@
-import { paths, stops } from '../../shared/paths.js';
+import { paths, stops, suspended } from '../../shared/paths.js';
 import { planJump } from './roof-jumps.js';
-export { nearStops, stops } from '../../shared/paths.js';
+export { stops } from '../../shared/paths.js';
 
 export const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 export const damp = (v, target, speed, dt) => target + (v - target) * Math.exp(-speed * dt);
@@ -30,8 +30,8 @@ function onSpan({ x1, z1, x2, z2, width }, x, z) {
     ? x >= x1 - width / 2 && x <= x1 + width / 2 && z >= Math.min(z1, z2) && z <= Math.max(z1, z2)
     : z >= z1 - width / 2 && z <= z1 + width / 2 && x >= Math.min(x1, x2) && x <= Math.max(x1, x2);
 }
-const floating = new Set(['/playground', '/guestbook', '/chat', '/contact/meeting', '/links']);
 const gravity = 19;
+export const slideDuration = 0.72;
 // Also the street surface in district.js. Contact is solved analytically so a
 // slow frame cannot skip through the roadway or start the joint response early.
 export const streetY = -13;
@@ -75,7 +75,7 @@ export function flightPoint(f, t, out) {
 
 export function createMovement(platforms, obstacles) {
   const decks = [studio, ...platforms];
-  const bevels = decks.map((_, index) => (floating.has(stops[index]?.path) ? 0.42 : 0));
+  const bevels = decks.map((_, index) => (suspended.has(stops[index]?.path) ? 0.42 : 0));
   const roofs = {
     decks,
     bevels,
@@ -117,6 +117,7 @@ export function createMovement(platforms, obstacles) {
     grounded: true,
     cycle: 0,
     landing: 0,
+    slide: 0,
     paths: false,
     bridge: null,
     flight: null,
@@ -168,6 +169,22 @@ export function createMovement(platforms, obstacles) {
   function jump() {
     if (!state.flight && !state.falling && !state.leap) buffer = 0.15;
   }
+  function slide() {
+    if (
+      !state.grounded ||
+      state.flight ||
+      state.falling ||
+      state.leap ||
+      state.power ||
+      state.slide ||
+      buffer > 0 ||
+      Math.hypot(state.vx, state.vz) < 2.5
+    )
+      return false;
+    state.slide = slideDuration;
+    state.wave = state.landing = 0;
+    return true;
+  }
   // The caller owns the cooldown. One accepted action has a one-second
   // envelope. Scanner and afterimage are visual, Byte augments live input,
   // Fuse and Echo launch from solid ground, and Relay commits to one heading.
@@ -178,6 +195,7 @@ export function createMovement(platforms, obstacles) {
       state.falling ||
       state.leap ||
       state.flight ||
+      state.slide ||
       state.power > 0
     )
       return false;
@@ -216,7 +234,7 @@ export function createMovement(platforms, obstacles) {
     state.bridge = null;
     state.leap = state.jumpHint = null;
     launchGravity = gravity;
-    state.power = state.wave = 0;
+    state.power = state.wave = state.slide = 0;
     if (instant || (!state.cyber && state.area === index && !dx && !dz)) {
       place(index);
       state.landing = 1;
@@ -298,7 +316,7 @@ export function createMovement(platforms, obstacles) {
     state.grounded = false;
     state.bridge = null;
     state.leap = state.jumpHint = null;
-    state.landing = state.power = state.wave = state.speed = buffer = 0;
+    state.landing = state.power = state.wave = state.slide = state.speed = buffer = 0;
   }
   function advanceFall(dt, input, azimuth) {
     const f = state.falling;
@@ -341,7 +359,7 @@ export function createMovement(platforms, obstacles) {
   }
   // Sweep each axis against the indoor boundaries and room furniture. An
   // outdoor step is free to leave its deck and is checked for support below.
-  function slide(axis, from, across, target) {
+  function sweep(axis, from, across, target) {
     if (from === target) return from;
     if (!state.cyber && (state.area !== 0 || state.bridge)) return target;
     const deck = state.cyber ? circuit : studio;
@@ -451,7 +469,14 @@ export function createMovement(platforms, obstacles) {
     const s = Math.sin(azimuth),
       c = Math.cos(azimuth);
     const gain = state.grounded ? 18 : 5;
-    if (state.powerPilot === 3 && state.power > 0.72) {
+    if (state.slide > 0) {
+      // Carry only the launch momentum through the existing collision sweep.
+      // A jump keeps that velocity, even on the frame the stick is released.
+      const drag = Math.exp(-2.15 * dt);
+      state.vx *= drag;
+      state.vz *= drag;
+      state.slide = Math.max(0, state.slide - dt);
+    } else if (state.powerPilot === 3 && state.power > 0.72) {
       const impulse = 10 * (0.66 + 0.34 * smooth((state.power - 0.72) / 0.28));
       state.vx = Math.sin(dashYaw) * impulse;
       state.vz = Math.cos(dashYaw) * impulse;
@@ -469,6 +494,7 @@ export function createMovement(platforms, obstacles) {
       state.heading += angleDelta(state.heading, target) * (1 - Math.exp(-dt * 17));
     }
     if (buffer > 0 && state.grounded) {
+      state.slide = 0;
       state.grounded = false;
       state.travelling = true;
       state.vy = 7.15;
@@ -492,12 +518,13 @@ export function createMovement(platforms, obstacles) {
       prevZ = state.z;
     const targetX = prevX + state.vx * dt,
       targetZ = prevZ + state.vz * dt;
-    state.x = slide(0, prevX, prevZ, targetX);
-    state.z = slide(2, prevZ, state.x, targetZ);
+    state.x = sweep(0, prevX, prevZ, targetX);
+    state.z = sweep(2, prevZ, state.x, targetZ);
     if (state.x !== targetX) state.vx = 0;
     if (state.z !== targetZ) state.vz = 0;
+    if (!state.vx && !state.vz) state.slide = 0;
     state.speed = Math.hypot(state.x - prevX, state.z - prevZ) / dt;
-    if (state.grounded) state.cycle += state.speed * dt * 2.28;
+    if (state.grounded && !state.slide) state.cycle += state.speed * dt * 2.28;
     if (!state.cyber && !checkSurface()) {
       loseFooting();
       return;
@@ -542,5 +569,17 @@ export function createMovement(platforms, obstacles) {
     state.jumpHint = state.grounded ? planJump(roofs, state, pilot, input, azimuth) : null;
     return state;
   }
-  return { state, home, fly, tick, jump, usePower, setPilot, enterComputer, canStand, openPaths };
+  return {
+    state,
+    home,
+    fly,
+    tick,
+    jump,
+    slide,
+    usePower,
+    setPilot,
+    enterComputer,
+    canStand,
+    openPaths,
+  };
 }

@@ -117,6 +117,8 @@ export function bindControls(hero, canvas, signal, actions) {
     Equal: () => actions.zoom(-0.38),
     Minus: () => actions.zoom(0.38),
     Space: actions.jump,
+    KeyC: actions.slide,
+    ControlLeft: actions.slide,
     KeyE: actions.visit,
     KeyR: actions.power,
     KeyV: actions.wave,
@@ -128,9 +130,12 @@ export function bindControls(hero, canvas, signal, actions) {
     Home: actions.reset,
   };
   on(window, 'keydown', (e) => {
-    if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.target.closest?.('input,textarea,select,[contenteditable]')) return;
     const key = e.code;
+    // Allow a jump before the slide key is released. All other Ctrl chords
+    // retain their browser behaviour, including copy and zoom.
+    const slideKey = key === 'ControlLeft' || (key === 'Space' && keys.has('ControlLeft'));
+    if (e.defaultPrevented || (e.ctrlKey && !slideKey) || e.metaKey || e.altKey) return;
+    if (e.target.closest?.('input,textarea,select,[contenteditable]')) return;
     if (!actions.enabled()) {
       if (key === 'KeyM' && !e.repeat && hero.classList.contains('mapping')) {
         e.preventDefault();
@@ -156,6 +161,7 @@ export function bindControls(hero, canvas, signal, actions) {
       return;
     }
     if (!Object.hasOwn(keyMap, key)) return;
+    if (key === 'ControlLeft' && (input.x || input.z)) keys.add(key);
     e.preventDefault();
     if (!e.repeat || key.startsWith('Arrow')) keyMap[key]();
   });
@@ -228,7 +234,7 @@ export function bindControls(hero, canvas, signal, actions) {
   on(canvas, 'contextmenu', (e) => e.preventDefault());
   // A second finger on the HUD does not produce a click while the first
   // controls the stick. Fire the action on contact, keep keyboard clicks.
-  const touchCommands = new Set(['jump', 'power', 'wave', 'visit']);
+  const touchCommands = new Set(['jump', 'slide', 'power', 'wave', 'visit']);
   let pressed;
   on(hero, 'pointerdown', (e) => {
     const button = e.target.closest('button[data-command]');
