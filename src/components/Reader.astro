@@ -6,6 +6,16 @@ interface Props {
 const { path, html } = Astro.props;
 ---
 
+<div id="route-gate" hidden aria-hidden="true">
+  <div class="tunnel">
+    <i></i>
+    <i></i>
+    <i></i>
+  </div>
+  <div class="pilot-cut"></div>
+  <strong></strong>
+  <small></small>
+</div>
 <div id="transit" hidden>
   <span role="status"></span>
   <button>Skip →</button>
@@ -42,8 +52,8 @@ const { path, html } = Astro.props;
       <a href="/contact" data-path="/contact">
         Contact
       </a>
-      <a href="/cv" data-path="/cv">
-        CV ↗
+      <a href="/cv" target="_blank" rel="noopener noreferrer">
+        CV PDF ↗
       </a>
       <small>~/nau</small>
     </footer>

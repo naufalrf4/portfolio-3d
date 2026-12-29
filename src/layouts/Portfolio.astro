@@ -1,6 +1,7 @@
 ---
 import Navigation from '../components/Navigation.astro';
 import CityGuide from '../components/CityGuide.astro';
+import FirstVisit from '../components/FirstVisit.astro';
 import Welcome from '../components/Welcome.astro';
 import ControlGuide from '../components/ControlGuide.astro';
 import World from '../components/World.astro';
@@ -72,6 +73,7 @@ const json = JSON.stringify(structuredData(path)).replaceAll('<', '\\u003c');
     <Navigation />
     <CityGuide />
     <Welcome />
+    <FirstVisit />
     <ControlGuide />
     <main id="main" tabindex="-1">
       <World home={home} poster={meta.poster} />

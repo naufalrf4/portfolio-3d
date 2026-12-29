@@ -4,7 +4,7 @@ import { welcome } from '../features/onboarding/welcome.js';
 import { session } from '../services/api.js';
 import { studio, studioTouch } from '../shared/assets.js';
 import { metadata } from '../shared/catalog.js';
-import { stops as destinations, nextStop, paths, tour } from '../shared/paths.js';
+import { stops as destinations, nextStop, paths, platforms, tour } from '../shared/paths.js';
 import { pilots } from '../shared/pilots.js';
 
 export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
@@ -68,7 +68,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
     }
     for (const peer of playing) {
       const dot = mapDots.get(peer.id);
-      const position = peer.cyber ? destinations[2] : peer;
+      const position = peer.cyber ? destinations[0] : peer;
       dot.setAttribute('cx', position.x);
       dot.setAttribute('cy', position.z);
     }
@@ -86,7 +86,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
     lastStation;
   const $ = (selector) => hero.querySelector(selector);
 
-  function select(i) {
+  function select(i, restore = false) {
     if (active === i || hero.matches('.flying,.falling')) return;
     active = i;
     const pilot = pilots[i];
@@ -98,19 +98,28 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
     $('[data-command=power] span').textContent = pilot.skill;
     $('.identity p').textContent = pilot.title;
     $('.callsign strong').textContent = pilot.name;
-    onboarding.change(pilot, !reduced.matches);
+    onboarding.change(pilot, restore ? null : !reduced.matches);
+    if (!restore) {
+      try {
+        sessionStorage.setItem('nau:pilot', String(i));
+      } catch {}
+    }
     const work = $('.role-work');
     work.dataset.path = '/projects' + (i ? '?focus=' + pilot.category : '');
     work.href = (location.protocol === 'file:' ? '#' : '') + work.dataset.path;
     $('.loadout').textContent = pilot.name + ' ⇄';
     for (const [n, btn] of buttons.entries()) btn.setAttribute('aria-pressed', String(n === i));
     hero.classList.remove('impact');
-    if (!reduced.matches) {
+    if (!restore && !reduced.matches) {
       void hero.offsetWidth;
       hero.classList.add('impact');
     }
     stage?.switchTo(i);
   }
+  try {
+    const id = Number(sessionStorage.getItem('nau:pilot'));
+    if (Number.isInteger(id) && pilots[id]) select(id, true);
+  } catch {}
   $('.warp').onanimationend = () => hero.classList.remove('impact');
   reduced.addEventListener('change', () => hero.classList.remove('impact'));
   const cycle = (delta) => select((active + delta + pilots.length) % pilots.length);
@@ -221,36 +230,40 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
       const prompt = $('[data-command="visit"]');
       prompt.classList.toggle('near', !!station);
       prompt.querySelector('span').textContent =
-        station?.name || (state.area ? 'Open ' + stops[state.area].name : 'Inspect desk');
+        station?.name ||
+        (state.cyber ? 'Play' : state.area ? 'Open ' + stops[state.area].name : 'Inspect desk');
       hero.dataset.station = station?.path || '';
     }
     if (lastArea !== key) {
       $('.transport').hidden = state.cyber;
       lastArea = key;
       if (state.area && !state.cyber) enterArea?.(state.area);
-      locationPath = stops[state.area].path;
+      locationPath = state.cyber ? '/playground' : stops[state.area].path;
       if (!hero.inert) markLocation(locationPath);
       hero.classList.toggle('in-computer', state.cyber);
       $('.place').textContent = state.cyber
-        ? 'Play / Circuit'
+        ? 'Studio computer'
         : state.area
           ? stops[state.area].name
           : 'Studio';
-      $('.travel-actions [data-command="fly"] span').textContent =
-        'To ' + stops[nextStop(state.area)].name;
+      $('.travel-actions [data-command="fly"] span').textContent = state.cyber
+        ? 'Exit computer'
+        : 'To ' + stops[nextStop(state.area)].name;
       if (!$('.destinations').childElementCount) {
         for (const segment of paths) {
-          const a = stops[segment.from],
-            b = stops[segment.to];
+          const { x1, z1, x2, z2 } = segment;
           const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-          for (const [k, v] of Object.entries({ x1: a.x, z1: a.z, x2: b.x, z2: b.z }))
+          for (const [k, v] of Object.entries({ x1, z1, x2, z2 }))
             line.setAttribute(k.replace('z', 'y'), v);
           $('.route-lines').append(line);
         }
         tour.forEach((index, order) => {
           const { name, x, z } = stops[index];
           const button = document.createElement('button');
-          button.textContent = String(order + 1).padStart(2, '0') + ' ' + name;
+          const numberTag = document.createElement('span');
+          numberTag.setAttribute('aria-hidden', 'true');
+          numberTag.textContent = String(order + 1).padStart(2, '0');
+          button.append(numberTag, ' ' + name);
           button.onclick = () => {
             map(false);
             if (mode === 'walk' && !hero.classList.contains('in-computer')) stage.walk(index);
@@ -267,22 +280,23 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
           number.setAttribute('y', z + 1.2);
           $('.pins').append(number);
           const rect = document.createElementNS(ns, 'rect');
+          const [l, r, back, front] = platforms[index - 1] ?? [-5.5, 5.5, -4.8, 4.2];
           for (const [k, v] of Object.entries({
-            x: x - 4.65,
-            y: z - 3.45,
-            width: 9.3,
-            height: 6.9,
+            x: l,
+            y: back,
+            width: r - l,
+            height: front - back,
           }))
             rect.setAttribute(k, v);
           $('.roof').append(rect);
         });
       }
       for (const [i, button] of [...$('.destinations').children].entries()) {
-        button.setAttribute('aria-pressed', String(tour[i] === state.area));
+        button.setAttribute('aria-pressed', String(tour[i] === (state.cyber ? 0 : state.area)));
       }
     }
     if (state.travelling) {
-      const pos = state.cyber ? stops[2] : state;
+      const pos = state.cyber ? stops[0] : state;
       $('.here').setAttribute(
         'transform',
         'translate(' +
@@ -296,6 +310,7 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
     }
   }
   const busy = () =>
+    document.querySelector('#tour').open ||
     document.querySelector('#welcome').open ||
     document.querySelector('#guide').open ||
     !document.querySelector('#controls').hidden ||
@@ -376,6 +391,10 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
     if (!event.persisted) controller.abort();
   });
   return {
+    get pilot() {
+      return pilots[active];
+    },
+    cue: sounds.cue,
     setFeed(id, rows) {
       if (stage?.available) stage.setFeed(id, rows);
     },

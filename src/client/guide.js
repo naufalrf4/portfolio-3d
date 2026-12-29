@@ -30,7 +30,7 @@ export function setupGuide(onOpen) {
   };
   window.addEventListener('keydown', (e) => {
     if (
-      document.querySelector('#welcome')?.open ||
+      document.querySelector('dialog:is(#welcome, #tour)[open]') ||
       e.code !== 'KeyG' ||
       e.metaKey ||
       e.ctrlKey ||

@@ -1,0 +1,152 @@
+/* One short transfer on a deep link. The loaded reader stays interactive underneath. */
+#route-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  overflow: hidden;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  pointer-events: none;
+  color: #fff6e5;
+  isolation: isolate;
+  background: #090718;
+  animation: route-gate 0.94s cubic-bezier(0.34, 0.08, 0.14, 1) both;
+}
+#route-gate[hidden] {
+  display: none;
+}
+#route-gate::before {
+  content: '';
+  position: absolute;
+  inset: -4%;
+  z-index: -2;
+  background:
+    radial-gradient(circle, #090718 5%, transparent 50%),
+    repeating-conic-gradient(
+      from 65deg,
+      var(--red) 0 0.3deg,
+      transparent 0.4deg 6deg,
+      var(--cyan) 6.1deg 6.3deg,
+      transparent 6.4deg 13deg
+    );
+  opacity: 0.4;
+  transform: scale(0.78, 0.86);
+  animation: tunnel-push 0.82s ease-out both;
+}
+#route-gate .tunnel {
+  width: min(88vw, 63vh, 510px);
+  aspect-ratio: 1;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  perspective: 600px;
+  transform: rotate(-12deg) skew(-10deg);
+  z-index: -1;
+}
+#route-gate .tunnel i {
+  position: absolute;
+  inset: 0;
+  border: 5px solid var(--cyan);
+  outline: 2px dashed var(--red);
+  outline-offset: 9px;
+  border-radius: 50%;
+  box-shadow:
+    -9px 10px var(--red),
+    10px -6px #111321;
+  animation: tunnel-flight 0.74s cubic-bezier(0.5, 0.04, 0.84, 0.49) both;
+}
+#route-gate .tunnel i:nth-child(2) {
+  animation-delay: 0.08s;
+}
+#route-gate .tunnel i:last-child {
+  animation-delay: 0.16s;
+}
+#route-gate[data-skill='Boost'] .tunnel i,
+#route-gate[data-skill='Dash'] .tunnel i {
+  border-radius: 12% 7%;
+}
+#route-gate[data-skill='Rush'] .tunnel i,
+#route-gate[data-skill='Echo'] .tunnel i {
+  border-radius: 25% 70%;
+}
+#route-gate .pilot-cut {
+  width: min(27vw, 20vh, 135px);
+  aspect-ratio: 1;
+  background: var(--cyan) url('/assets/pilots.webp') var(--face) center/600% auto no-repeat;
+  border: 4px solid #090718;
+  box-shadow:
+    -5px 3px var(--red),
+    4px -3px var(--cyan);
+  transform: rotate(6deg);
+  animation: pilot-snap 0.42s cubic-bezier(0.2, 0.8, 0.2, 1.1) both;
+}
+#route-gate strong {
+  max-width: min(91vw, 28ch);
+  margin-top: -0.1em;
+  padding: 0.08em 0.29em;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font: inherit;
+  font-family: Cover, sans-serif;
+  font-size: clamp(34px, min(10vw, 11vh), 100px);
+  line-height: 1;
+  text-transform: uppercase;
+  color: #fff6e5;
+  background: #090718;
+  text-shadow:
+    3px 2px var(--red),
+    -2px -1px #158f96;
+  transform: rotate(-4deg) skew(-7deg);
+}
+#route-gate small {
+  font: 800 clamp(10px, 2.7vw, 14px)/1.4 monospace;
+  text-transform: uppercase;
+  background: var(--cyan);
+  color: #090718;
+  padding: 0.3em 0.8em;
+  transform: rotate(-4deg);
+}
+@keyframes route-gate {
+  0%,
+  62% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes tunnel-push {
+  from {
+    transform: scale(0.7);
+    opacity: 0.08;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0.48;
+  }
+}
+@keyframes tunnel-flight {
+  from {
+    transform: translateZ(-900px) rotate(-20deg);
+    opacity: 0;
+  }
+  32% {
+    opacity: 0.68;
+  }
+  to {
+    transform: translateZ(480px) rotate(28deg);
+    opacity: 0;
+  }
+}
+@keyframes pilot-snap {
+  from {
+    transform: translateY(-22%) scale(0.62) rotate(-6deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #route-gate {
+    display: none;
+  }
+}

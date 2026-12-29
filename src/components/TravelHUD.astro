@@ -17,56 +17,89 @@ const first = pilots[0];
       ›
     </button>
   </div>
-  <button class="inspect" data-command="inspect" aria-pressed="false">
-    Inspect desk
+  <button class="inspect" data-command="computer">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 16V4h16v12M2 17h20l-1 3H3zM8 8l2 2-2 2m5 0h3" />
+    </svg>
+    Enter computer
   </button>
 </div>
 <div class="travel">
+  <div class="position-hud">
+    <button data-command="reset" aria-keyshortcuts="Home">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M3 10 12 3l9 7v10h-6v-7H9v7H3z" />
+      </svg>
+      Studio
+    </button>
+    <small class="place" role="status">
+      Studio
+    </small>
+    <button
+      data-command="next"
+      class="loadout"
+      aria-keyshortcuts="Q"
+      aria-description="Switch pilot"
+    >
+      {first.name} ⇄
+    </button>
+  </div>
   <button
     class="map-toggle"
     data-track="map"
     aria-label="City map"
+    aria-keyshortcuts="M"
     aria-expanded="false"
     aria-controls="map"
   >
-    <svg viewBox="0 0 24 24">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
       <path d="m2 5 7-2 6 3 7-2v15l-7 2-6-3-7 2zM9 3v15m6-12v15" />
+      <path d="M5 5l14 14M19 5 5 19" />
     </svg>
     Map
   </button>
-  <div class="position-hud">
-    <button data-command="reset">← Studio</button>
-    <small class="place" role="status">
-      Studio
-    </small>
-    <button data-command="next" class="loadout">
-      {first.name} ⇄
-    </button>
-  </div>
-  <div class="radar" id="map" role="region" aria-label="Destination map">
-    <svg viewBox="-20 -50 42 69" aria-hidden="true">
-      <path
-        class="grid-lines"
-        d="M-16 -17.95H20 M-16 -33H20 M-16 -6.9H20 M-16 -48H20 M-15 7V-49 M19 7V-49 M-7 7V-15M0 -31V-48"
-      />
-      <g class="route-lines"></g>
-      <g class="roof"></g>
-      <g class="pins"></g>
-      <g class="peer-pins"></g>
-      <g class="here">
-        <path d="M0 -2 1.3 1.4 0 .85 -1.3 1.4Z" />
-      </g>
-    </svg>
+  <div class="radar" id="map" role="region" aria-labelledby="map-title" hidden>
+    <div class="map-overview">
+      <div class="map-key">
+        <h2 id="map-title">City map</h2>
+        <span>
+          <svg viewBox="0 0 18 18" aria-hidden="true">
+            <path d="m9 1 6 15-6-3-6 3Z" />
+          </svg>
+          You
+        </span>
+      </div>
+      <svg class="map-chart" viewBox="-21 -48 42 65" aria-hidden="true">
+        <path
+          class="grid-lines"
+          d="M-20 -33H21 M-20 -18H21 M-20 -6.5H21 M-20 6H21 M-6 -48V17 M6 -48V17 M-18 -48V17 M20 -48V17"
+        />
+        <g class="route-lines"></g>
+        <g class="roof"></g>
+        <g class="pins"></g>
+        <g class="peer-pins"></g>
+        <g class="here">
+          <path d="M0 -2 1.3 1.4 0 .85 -1.3 1.4Z" />
+        </g>
+      </svg>
+    </div>
     <div class="trip-options">
       <div class="transport" role="group" aria-label="Travel mode">
         <button data-mode="walk" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="14" cy="4" r="2" />
+            <path d="m4 12 2-3 6-1 4 4 4 1M12 8l-2 6 5 2 2 6m-7-8-2 5-5 2" />
+          </svg>
           Walk
         </button>
         <button data-mode="ride" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="m2 13 5-1 4-6h7l4 7-3 3H5zM1 19h8m3 0h4M4 8h2" />
+          </svg>
           Ride
         </button>
       </div>
-      <div class="destinations"></div>
+      <div class="destinations" role="group" aria-label="Choose a stop"></div>
     </div>
   </div>
   <div class="reticle" aria-hidden="true"></div>
@@ -77,11 +110,16 @@ const first = pilots[0];
       <small></small>
     </div>
   </div>
-  <div class="screen-controls" hidden>
-    <button data-command="earlier" aria-label="Previous display item">
-      ‹
+  <div class="screen-controls" role="group" aria-label="Hologram display" hidden>
+    <div class="frame-count">
+      <span>Hologram</span>
+      <small></small>
+    </div>
+    <button data-command="earlier" aria-label="Previous display item" aria-keyshortcuts="[">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m15 5-7 7 7 7" />
+      </svg>
     </button>
-    <small></small>
     <button
       class="auto-slide"
       type="button"
@@ -90,16 +128,19 @@ const first = pilots[0];
     >
       Ⅱ
     </button>
-    <button data-command="later" aria-label="Next display item">
-      ›
+    <button data-command="later" aria-label="Next display item" aria-keyshortcuts="]">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="m9 5 7 7-7 7" />
+      </svg>
     </button>
   </div>
   <div class="skills-hud">
-    <button data-command="wave" aria-label="Wave to other players" aria-keyshortcuts="V">
+    <button data-command="wave" aria-description="Greet other players" aria-keyshortcuts="V">
       <svg viewBox="0 0 32 32" aria-hidden="true">
         <path d="M5 13c.6-1.4 2-1 3 0l3 4L8 8c-.7-2.3 2.5-3.4 3.3-1l3.2 7-1.7-9c-.4-2.4 3-2.8 3.5-.4l2.2 9-.5-8c-.2-2.3 3.3-2.2 3.5 0l.9 10 2-3.5c1.3-2.1 4-.5 3 1.7l-3.8 10a8.4 8.4 0 0 1-14 1L5 16c-.7-1.1-.6-2-.1-3ZM3 9Q2 5 5 3M26 5q4 1 4 5" />
       </svg>
-      <kbd>V</kbd>
+      <span>Wave</span>
+      <kbd aria-hidden="true">V</kbd>
     </button>
     <button data-command="power" aria-description="Use pilot power" aria-keyshortcuts="R">
       <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -115,11 +156,14 @@ const first = pilots[0];
   </button>
   <div class="travel-actions">
     <button data-command="visit" aria-keyshortcuts="E" aria-live="polite">
-      <kbd>E</kbd>
+      <kbd aria-hidden="true">E</kbd>
       <span>Open</span>
     </button>
-    <button data-command="fly">
-      <kbd>F</kbd> <span>Portal</span> ↗
+    <button data-command="fly" aria-keyshortcuts="F">
+      <kbd aria-hidden="true">F</kbd> <span>Ride</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M5 19 19 5M5 5h14v14" />
+      </svg>
     </button>
   </div>
   <div class="touch">
@@ -127,9 +171,21 @@ const first = pilots[0];
     <div id="stick" aria-label="Drag to walk" role="img">
       <i></i>
     </div>
-    <button class="jump" data-command="jump" aria-label="Jump">
-      ↑
-    </button>
+    <div class="move-buttons">
+      <button class="slide" data-command="slide" aria-label="Slide" aria-keyshortcuts="C">
+        <svg viewBox="0 0 28 24" aria-hidden="true">
+          <circle cx="7.5" cy="5.5" r="2.5" />
+          <path d="m8 11 6 8h5l7-3M4 18l4-7 6 1 4-3M1 22h18" />
+        </svg>
+        Slide
+      </button>
+      <button class="jump" data-command="jump" aria-label="Jump" aria-keyshortcuts="Space">
+        <svg viewBox="0 0 28 24" aria-hidden="true">
+          <path d="m6 11 8-8 8 8m-8-8v14M7 21h14" />
+        </svg>
+        Jump
+      </button>
+    </div>
   </div>
 </div>
 <div class="desk-hud">
@@ -147,6 +203,9 @@ const first = pilots[0];
   </span>
   <span>
     <kbd>Space</kbd> Jump
+  </span>
+  <span>
+    <kbd>C</kbd> Slide
   </span>
   <span>
     <kbd>M</kbd> Map

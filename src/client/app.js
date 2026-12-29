@@ -11,6 +11,9 @@ import { setupHero } from './roles.js';
 import { page, skills } from '../features/portfolio/pages.js';
 import { mount } from '../features/play/scene.js';
 import { decorate } from '../features/portfolio/reader-art.js';
+import { mountArcade } from '../features/play/arcade.js';
+import { setupTour } from '../features/onboarding/tour.js';
+import { openGate } from './route-gate.js';
 import { setupGuide } from './guide.js';
 
 const $ = (s) => document.querySelector(s);
@@ -59,7 +62,7 @@ menu.onclick = () => {
 };
 $('#nav').onclick = closeMenu;
 document.onkeydown = (e) => {
-  if (e.key !== 'Escape' || guide.open || $('#welcome').open) return;
+  if (e.key !== 'Escape' || guide.open || $('#tour').open || $('#welcome').open) return;
   if (document.pointerLockElement) return game.clearInput();
   if ($('#nav').classList.contains('open')) {
     closeMenu();
@@ -90,6 +93,23 @@ const guide = setupGuide(() => {
 const data = portfolio((id, rows) => game.setFeed(id, rows), updateHead);
 const player = radio($('aside'), () => game.closeMap());
 const game = setupHero(world, reduced, go, markLocation, data.feed, player);
+const tour = setupTour({
+  onOpen() {
+    game.clearInput();
+    game.closeMap();
+    player.close();
+  },
+  onClose() {
+    game.clearInput();
+  },
+  cue: game.cue,
+  music: player.music,
+  setMusic: player.setMusic,
+});
+$('#replay-tour').onclick = () => {
+  settings(false);
+  tour.open();
+};
 $('#explore-room').onclick = () => {
   settings(false);
   if (!panel.hidden || !transit.hidden) go('/');
@@ -98,6 +118,11 @@ $('#explore-room').onclick = () => {
 };
 bindLinks(document);
 function go(path, resume = false) {
+  if (path === '/cv') {
+    game.clearInput();
+    window.open('/cv', '_blank', 'noopener,noreferrer');
+    return;
+  }
   if (path !== route() || location.hash.startsWith('#/')) history.pushState({ resume }, '', path);
   render({ resume });
 }
@@ -111,6 +136,7 @@ async function render({ resume = false, instant = false } = {}) {
   const same = address === currentPath;
   const home = path === '/';
   currentPath = address;
+  tour.close();
   if (guide.open) guide.close();
   if ($('#welcome').open) $('#welcome').close();
   closeMenu();
@@ -123,14 +149,21 @@ async function render({ resume = false, instant = false } = {}) {
   world.inert = !home;
   document.body.classList.toggle('reading', !home);
   markLocation(path);
+  if (instant && !home && !reduced.matches && !navigator.connection?.saveData) {
+    openGate(game.pilot, path, signal);
+  }
   if (
     !config &&
     (path.startsWith('/projects/') ||
       ['/links', '/ngl', '/contact', '/contact/meeting', '/chat'].includes(path))
   ) {
+    main.inert = true;
+    main.setAttribute('aria-busy', 'true');
     await ready;
     if (signal.aborted) return;
   }
+  main.inert = false;
+  main.removeAttribute('aria-busy');
   main.innerHTML = home ? '' : page(path, config);
   panel.dataset.route = path;
   document.body.dataset.route = path;
@@ -191,6 +224,7 @@ async function render({ resume = false, instant = false } = {}) {
       ],
       { duration: 300, easing: 'cubic-bezier(.21,.77,.35,1)' }
     );
+  if (path === '/playground') mountArcade(main, signal, game);
   if ($('.scene')) {
     const host = $('.scene');
     mount(host, signal).catch(() => host.classList.remove('ready'));
@@ -247,26 +281,6 @@ main.onclick = (e) => {
       .forEach((x) => x.setAttribute('aria-pressed', x === b));
     $('.skills p').textContent = skills[b.dataset.skill][1];
   }
-  if (b.hasAttribute('data-print-cv')) window.print();
-  if (b.id === 'download') {
-    const a = document.createElement('a');
-    a.download = 'Naufal-Rizqullah-Firdaus.txt';
-    a.href = URL.createObjectURL(
-      new Blob(
-        [
-          [...main.querySelectorAll('.resume h2, .resume p, .resume .profile-toolkit > div')]
-            .map((p) => p.innerText.trim())
-            .filter(Boolean)
-            .join('\n'),
-        ],
-        {
-          type: 'text/plain',
-        }
-      )
-    );
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
 };
 main.onsubmit = (e) => {
   if (!['draft', 'contact'].includes(e.target.id)) return;
@@ -285,4 +299,5 @@ main.onsubmit = (e) => {
       : 'Message preview complete. Nothing was sent.';
 };
 render({ instant: true });
+tour.firstVisit();
 $('#boot-help').remove();

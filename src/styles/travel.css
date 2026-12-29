@@ -1,0 +1,656 @@
+/* The playfield stays interactive between the HUD controls. */
+.roaming {
+  --edge: clamp(12px, 3.5vw, 72px);
+  --hud-top: max(82px, calc(65px + env(safe-area-inset-top)));
+  --dock: max(100px, calc(84px + env(safe-area-inset-bottom)));
+  --axis: 50%;
+  --hud-ink: #0c0a20f5;
+  --hud-line: #c6bfda8a;
+}
+.roaming:not(.inspecting) .travel {
+  display: block;
+  inset: 0;
+  pointer-events: none;
+}
+.travel,
+.hints {
+  font: bold 12px/1.2 monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+.travel button,
+.travel a,
+#stick,
+.radar {
+  pointer-events: auto;
+}
+.travel button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  gap: 7px;
+  text-transform: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+.travel button:focus-visible,
+.roaming .online:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 1px;
+  z-index: 1;
+}
+.travel button:hover {
+  box-shadow: inset 0 0 0 1px var(--cyan);
+}
+.travel button:disabled {
+  filter: saturate(0.15);
+  opacity: 0.8;
+}
+.travel svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.travel kbd {
+  background: none;
+  margin: 0;
+  color: inherit;
+  border-color: currentColor;
+}
+.position-hud,
+.map-toggle,
+.screen-controls,
+.stop-walk,
+.skills-hud button,
+.move-buttons button,
+.travel-actions button {
+  background: var(--hud-ink);
+  border: 1px solid var(--hud-line);
+  box-shadow: 3px 3px var(--ink);
+}
+.map-toggle,
+.position-hud {
+  position: absolute;
+  top: var(--hud-top);
+}
+.position-hud {
+  left: var(--edge);
+  display: flex;
+  align-items: center;
+  border-left: 3px solid var(--cyan);
+}
+.position-hud .place {
+  padding-inline: 14px;
+  font: inherit;
+  text-align: center;
+  color: var(--cyan);
+  border-inline: 1px solid var(--hud-line);
+}
+.position-hud button {
+  padding-inline: 14px;
+}
+.map-toggle {
+  right: var(--edge);
+  min-height: 46px;
+}
+.map-toggle[aria-expanded='false'] path:last-child,
+.map-toggle[aria-expanded='true'] path:first-child {
+  display: none;
+}
+.roaming .online:not([hidden]) {
+  top: var(--hud-top);
+  left: auto;
+  right: calc(var(--edge) + 98px);
+  min-height: 46px;
+}
+
+/* The chart and destination list share the same stop numbers. */
+.radar {
+  position: absolute;
+  z-index: 4;
+  top: calc(var(--hud-top) + 56px);
+  right: var(--edge);
+  width: min(568px, 100% - 2 * var(--edge));
+  max-height: calc(100dvh - var(--hud-top) - 146px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  display: grid;
+  grid-template-columns: 35% minmax(0, 1fr);
+  align-items: start;
+  gap: 18px;
+  padding: 18px;
+  background: var(--hud-ink);
+  border: 1px solid var(--cyan);
+  box-shadow: 5px 5px var(--red);
+}
+.map-overview {
+  position: sticky;
+  top: 0;
+  display: grid;
+  gap: 14px;
+}
+.map-key {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.map-key h2 {
+  margin: 0;
+  font:
+    34px/1 Cover,
+    Impact,
+    sans-serif;
+  text-shadow: 2px 2px var(--red);
+}
+.map-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.map-key svg,
+.here {
+  fill: var(--red);
+  stroke: var(--paper);
+  stroke-width: 1.8;
+}
+.travel .map-chart {
+  width: 100%;
+  height: min(301px, 100dvh - 312px);
+  background: #17132c;
+  stroke-width: 0.36;
+  stroke: #b2aed9;
+}
+.map-chart .here {
+  stroke-width: 0.46;
+}
+.grid-lines {
+  stroke: #726694;
+  stroke-dasharray: 0.25 1.3;
+}
+.route,
+.route-lines {
+  stroke: var(--cyan);
+  stroke-width: 0.7;
+}
+.roof {
+  fill: #373153;
+}
+.pins text {
+  fill: var(--paper);
+  font: bold 4px monospace;
+  stroke: #080820;
+  stroke-width: 0.75;
+  paint-order: stroke;
+}
+.peer-pins circle {
+  fill: var(--red);
+  stroke: var(--paper);
+  stroke-width: 0.3;
+}
+.transport,
+.destinations {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.transport {
+  margin-bottom: 9px;
+}
+.transport button {
+  border: 1px solid var(--hud-line);
+}
+.destinations button {
+  justify-content: flex-start;
+  padding: 5px 9px;
+  background: #ffffff0d;
+  text-align: left;
+}
+.destinations button span {
+  color: var(--cyan);
+}
+.destinations button:last-child:nth-child(odd) {
+  grid-column: 1/-1;
+}
+.destinations button[aria-pressed='true'] span {
+  color: inherit;
+}
+.transport button[aria-pressed='true'] {
+  background: var(--red);
+  color: var(--ink);
+  border-color: var(--red);
+}
+
+/* Keep the hologram unobstructed. Frame controls sit over the action row. */
+.screen-controls,
+.travel-actions,
+.stop-walk,
+.notice,
+.hints {
+  position: absolute;
+  left: var(--axis);
+  bottom: var(--dock);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+}
+.screen-controls {
+  bottom: calc(var(--dock) + 58px);
+}
+.frame-count {
+  display: grid;
+  gap: 2px;
+  padding: 0 13px;
+  border-right: 1px solid var(--hud-line);
+}
+.frame-count span {
+  color: var(--cyan);
+  font-size: 10px;
+  letter-spacing: 0.085em;
+}
+.frame-count small {
+  font: inherit;
+}
+.screen-controls button {
+  padding: 0;
+  font-size: 17px;
+}
+.screen-controls svg {
+  stroke-width: 3;
+}
+.screen-controls .auto-slide[aria-pressed='true'] {
+  color: var(--cyan);
+  background: #ffffff12;
+}
+.travel-actions {
+  gap: 8px;
+  align-items: stretch;
+}
+.travel-actions button {
+  padding: 10px 15px;
+  white-space: nowrap;
+}
+.travel-actions [data-command='fly'] svg {
+  width: 16px;
+  height: 16px;
+  color: var(--cyan);
+}
+.travel-actions button.near {
+  box-shadow: 4px 4px var(--red);
+}
+.skills-hud,
+.move-buttons {
+  position: absolute;
+  right: var(--edge);
+  bottom: var(--dock);
+  display: flex;
+  gap: 8px;
+}
+.skills-hud button {
+  padding: 10px 12px;
+}
+.skills-hud button[data-command='power'] {
+  border-color: var(--cyan);
+  color: var(--cyan);
+}
+.travel-actions button[data-command='visit'],
+.destinations button[aria-pressed='true'],
+.travel .map-toggle[aria-expanded='true'],
+.move-buttons .jump {
+  background: var(--cyan);
+  color: var(--ink);
+  border-color: var(--cyan);
+}
+.travel .stop-walk {
+  border-left: 4px solid var(--cyan);
+  padding-inline: 22px;
+}
+.hints {
+  z-index: 3;
+  bottom: 26px;
+  min-height: 44px;
+  gap: 18px;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 1px 1px 3px var(--ink);
+}
+.notice {
+  top: calc(var(--hud-top) + 58px);
+  bottom: auto;
+  width: max-content;
+  max-width: 70%;
+  padding: 10px 15px;
+  background: var(--hud-ink);
+  border-left: 3px solid var(--cyan);
+  text-align: center;
+  line-height: 1.4;
+}
+.falling .notice {
+  top: clamp(108px, 18%, 165px);
+  color: var(--cyan);
+  font:
+    clamp(24px, 3.2vw, 46px)/1 Cover,
+    sans-serif;
+  transform: translateX(-50%) rotate(-4deg);
+}
+.reticle {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  background: var(--cyan);
+  box-shadow:
+    0 0 0 1px #110c20,
+    0 0 0 4px #0b082455;
+}
+.aiming .reticle {
+  display: block;
+}
+#jump-guide {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--hud-ink);
+  color: var(--paper);
+  padding: 8px 14px 8px 10px;
+  box-shadow: 4px 4px var(--ink);
+  border-left: 4px solid var(--red);
+  white-space: nowrap;
+}
+#jump-guide b {
+  color: inherit;
+}
+#jump-guide span {
+  font-size: 24px;
+}
+#jump-guide small {
+  display: block;
+  font: inherit;
+  font-weight: 500;
+  margin-top: 2px;
+}
+#jump-guide.ready {
+  background: var(--cyan);
+  color: var(--ink);
+}
+.touch,
+.hero:not(.roaming) .hints {
+  display: none;
+}
+@media (max-width: 1190px) {
+  .skills-hud kbd {
+    display: none;
+  }
+  .hints {
+    gap: 10px;
+    font-size: 11px;
+  }
+}
+
+/* Two distinct thumb zones leave the radio, captions and assistant in a separate row. */
+@media (pointer: coarse), (max-width: 820px), (max-height: 580px) and (orientation: landscape) {
+  .roaming {
+    --pad: max(84px, calc(74px + env(safe-area-inset-bottom)));
+    --dock: calc(var(--pad) + 114px);
+    --thumb: clamp(56px, 17vw, 76px);
+  }
+  .touch {
+    display: block;
+  }
+  .touch-tip {
+    position: absolute;
+    left: calc(50% + 18px);
+    bottom: 29px;
+    transform: translateX(-50%);
+    font-size: 11px;
+    text-shadow: 1px 1px 3px var(--ink);
+    white-space: nowrap;
+  }
+  #stick {
+    position: absolute;
+    bottom: var(--pad);
+    left: var(--edge);
+    width: 100px;
+    height: 100px;
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle, #110e2375 45%, #17122ed4 46%);
+    border: 2px solid #e2def0b3;
+    border-radius: 50%;
+  }
+  #stick i {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--cyan);
+    transform: translate(var(--dx, 0), var(--dy, 0));
+  }
+  #stick,
+  .move-buttons button,
+  .skills-hud button {
+    touch-action: none;
+    user-select: none;
+  }
+  .hints,
+  .travel kbd {
+    display: none;
+  }
+  .skills-hud,
+  .move-buttons {
+    gap: 6px;
+    bottom: var(--pad);
+  }
+  .skills-hud {
+    bottom: calc(var(--pad) + 54px);
+  }
+  .skills-hud button,
+  .move-buttons button {
+    flex-direction: column;
+    gap: 3px;
+    padding: 3px;
+    width: var(--thumb);
+    min-height: 48px;
+    font-size: 11px;
+  }
+  .travel-actions button {
+    padding: 8px 13px;
+  }
+}
+@media (max-width: 720px) {
+  .roaming {
+    --hud-top: max(65px, calc(58px + env(safe-area-inset-top)));
+  }
+  .travel {
+    font-size: 11px;
+  }
+  .position-hud button,
+  .position-hud .place,
+  .map-toggle {
+    padding-inline: 8px;
+  }
+  .position-hud {
+    max-width: calc(100% - var(--edge) * 2 - 70px);
+  }
+  .position-hud button {
+    flex: none;
+  }
+  .roaming .online:not([hidden]) {
+    top: calc(var(--hud-top) + 53px);
+    right: var(--edge);
+    font-size: 10px;
+    padding-inline: 8px;
+  }
+  .notice {
+    left: var(--edge);
+    max-width: calc(100% - 2 * var(--edge) - 115px);
+    transform: none;
+    font-size: 11px;
+  }
+  .falling .notice {
+    left: 50%;
+    max-width: 92%;
+  }
+  .radar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 12px;
+    max-height: calc(100dvh - var(--hud-top) - 134px);
+  }
+  .map-overview {
+    position: static;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+  }
+  .map-key {
+    display: grid;
+    gap: 12px;
+    justify-content: center;
+  }
+  .travel .map-chart {
+    height: clamp(125px, 19dvh, 183px);
+  }
+  .destinations button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 389px) {
+  .position-hud button,
+  .position-hud .place,
+  .map-toggle {
+    padding-inline: 6px;
+  }
+  .position-hud button svg {
+    display: none;
+  }
+  .travel-actions button {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .destinations button {
+    gap: 4px;
+    font-size: 10.5px;
+  }
+}
+@media (max-width: 319px) {
+  .roaming {
+    --edge: 8px;
+    --pad: 138px;
+    --thumb: 50px;
+  }
+  .position-hud {
+    max-width: calc(100% - 66px);
+    font-size: 10px;
+  }
+  .position-hud button,
+  .position-hud .place {
+    padding-inline: 4px;
+  }
+  .travel .map-toggle {
+    font-size: 0;
+    gap: 0;
+  }
+  .travel-actions {
+    width: calc(100% - 16px);
+  }
+  .travel-actions button {
+    flex: 1;
+    white-space: normal;
+  }
+  #world.roaming #operator {
+    inset: auto var(--edge) 74px;
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  .roaming {
+    --hud-top: 52px;
+    --edge: max(3vw, env(safe-area-inset-left), env(safe-area-inset-right));
+    --dock: max(12px, env(safe-area-inset-bottom));
+    --pad: calc(var(--dock) + 59px);
+    --axis: calc(50% - 22px);
+    --thumb: 54px;
+  }
+  .roaming .online:not([hidden]) {
+    top: var(--hud-top);
+    right: calc(var(--edge) + 90px);
+  }
+  .notice,
+  #jump-guide {
+    top: 103px;
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 55%;
+  }
+  .travel-actions {
+    width: max-content;
+    max-width: calc(100% - 310px);
+    gap: 5px;
+  }
+  .travel-actions button {
+    padding-inline: 6px;
+    white-space: normal;
+    font-size: 11px;
+  }
+  .screen-controls {
+    bottom: calc(var(--dock) + 52px);
+  }
+  .touch-tip {
+    display: none;
+  }
+  #stick {
+    bottom: var(--dock);
+  }
+  .radar {
+    grid-template-columns: 27% minmax(0, 1fr);
+    gap: 12px;
+    max-height: calc(100dvh - var(--hud-top) - 126px);
+    padding: 9px;
+  }
+  .map-overview {
+    position: sticky;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .map-key {
+    display: flex;
+    min-height: 26px;
+    justify-content: space-between;
+    font-size: 10px;
+  }
+  .map-key h2 {
+    font-size: 23px;
+  }
+  .travel .map-chart {
+    height: min(158px, 100dvh - 231px);
+  }
+}
+.mapping
+  :is(
+    .online,
+    .touch,
+    .travel-actions,
+    .skills-hud,
+    .screen-controls,
+    .notice,
+    .hints,
+    .stop-walk,
+    .reticle
+  ),
+.flying :is(.skills-hud, .reticle, .touch, .screen-controls, .travel-actions, .hints),
+.falling :is(.map-toggle, .skills-hud, .touch, .travel-actions, .screen-controls, .reticle, .hints),
+.autowalk :is(.screen-controls, .travel-actions, .skills-hud, .move-buttons),
+.mapping #jump-guide,
+.flying #jump-guide,
+.autowalk #jump-guide,
+.falling #jump-guide {
+  display: none;
+}

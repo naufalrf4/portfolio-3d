@@ -19,6 +19,11 @@ export function bindLinks(root) {
     link.dataset.path = path;
     link.setAttribute('href', path);
   }
+  for (const link of root.querySelectorAll('a[href="/cv"]')) {
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    delete link.dataset.path;
+  }
 }
 
 export function updateHead(path, project) {
