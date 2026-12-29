@@ -1,6 +1,6 @@
 # ~/nau · 3D portfolio
 
-Naufal Rizqullah Firdaus’s playable portfolio for [3d.naufalrf.net](https://3d.naufalrf.net/). Choose a pilot, walk out of the studio or step inside the computer. Each of thirteen stops opens a part of the portfolio. [The main portfolio](https://naufalrf.net/) keeps its own deployment.
+Naufal Rizqullah Firdaus’s playable portfolio for [3d.naufalrf.net](https://3d.naufalrf.net/). Choose a pilot, walk out of the studio or step inside the computer. Thirteen stops connect the studio and rooftop displays. [The main portfolio](https://naufalrf.net/) keeps its own deployment.
 
 ## Run locally
 
@@ -17,8 +17,9 @@ Open http://127.0.0.1:3007. Development uses local public snapshots, demo forms 
 
 | Action | Keyboard and mouse | Touch |
 | --- | --- | --- |
-| Choose a pilot | Left or right before Play, Q or 1–6 while exploring | Portraits, arrows or pilot name |
+| Choose a pilot | Left or right before Explore, Q or 1–6 while exploring | Portraits, arrows or pilot name |
 | Walk and sprint | WASD, hold Shift | Move the stick past the outer ring |
+| Slide | C or left Ctrl while moving | Keep the stick moving and tap Slide |
 | Look and zoom | Mouse, arrows, wheel or +/− | Drag or pinch |
 | Clear a gap | Sprint and press Space on the jump cue | Hold the stick and tap ↑ with another finger |
 | Open a display | E or click, [ and ] change item | Tap the hologram or its arrows |
@@ -26,11 +27,13 @@ Open http://127.0.0.1:3007. Development uses local public snapshots, demo forms 
 | Power and wave | R and V | Lightning and hand buttons |
 | Browse directly | G opens the guide, Escape releases the cursor | Guide icon, navigation and reader links |
 
-Play takes you from the studio to About. The next stops are Services, Guestbook, Work, Contact, Meeting and Assistant. Continue to Play, Publications, CV, Links and NGL, or pick a destination on the map. Move to take over from automatic walking. A fall ends at street level and returns you to the studio.
+The first visit includes a three-step studio tour. Skip it or replay it from How to play. Choose **Explore city** for About, then follow the walkways to Services, Guestbook, Work, Contact, Meeting and Assistant. Continue to Achievements, Publications, CV, Links and NGL. The map lets you walk or ride to another stop. Move to take over from automatic walking. A fall ends at street level and returns you to the studio.
+
+Choose **Enter computer** in the studio. The center terminal launches **Packet Rush**. Collect twelve cubes, change lanes to dodge gates and keep a streak for extra points. Focus the track and press Space to start or pause a run. Use arrow keys, touch controls or tap either half of the track to steer. The other terminals open Publications and the AI assistant. Play also has a direct link for visitors who prefer the reader. CV opens the current PDF in its own tab.
 
 Multiverse Radio plays Overpass FM from the menu if your browser allows it. Otherwise the first game interaction starts the track. Pause, mute or change the volume on the radio. Each pilot has a voice and introduces the places you visit. Switch off **Voice & effects** in the welcome screen or controls to keep the captions without the calls.
 
-The [guestbook](https://3d.naufalrf.net/guestbook) displays public notes and portraits without a login. Walk up to the projection to see the messages rotate. Use the arrows to choose a message, pause the rotation, or open the reader for the full list. The wall is read-only, including in chat. To send Naufal a private message, open Contact or Anonymous Notes.
+The [guestbook](https://3d.naufalrf.net/guestbook) displays public notes and portraits without a login. Walk up to the projection to see the messages rotate. Use the arrows to choose a message, pause the rotation, or open the reader for the full list. To leave a public note on the live site, sign in with Google from the wall, check the visible profile and post up to 500 characters. The assistant links to the composer. Previews allow reading only. To send Naufal a private message, open Contact or Anonymous Notes.
 
 Low-power devices start with reduced effects. The gear menu includes Light graphics and Reduced motion. Save-Data waits for an explicit 3D request. Direct links open a readable page with a lightweight scene still. Play also has an interactive knot with an SVG fallback. Disabling JavaScript leaves regular links and static content.
 

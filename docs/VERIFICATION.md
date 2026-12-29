@@ -1,48 +1,52 @@
 # Release verification · 29 December 2026 WIB
 
-The [tested source](https://github.com/naufalrf4/portfolio-3d/commit/da9ed159b8244922b8e0fe94fbbc222aac5481ee) runs as a standalone Astro and Cloudflare Pages application. See the [runtime and data map](ARCHITECTURE.md), [asset sources](ASSETS.md) and [release and rollback procedure](OPERATIONS.md). The main site keeps its original Public pin at `eb9e9c6`. The separate prototype passed 133 Bun tests and 3,971 Chromium assertions before the standalone build. No production files import that prototype.
+[Runtime source](https://github.com/naufalrf4/portfolio-3d/commit/7b13954186f5cfb792ab7af7b48ac39be8feef93) · [Architecture](ARCHITECTURE.md) · [Media](ASSETS.md) · [Release and rollback](OPERATIONS.md)
+
+The game is a standalone Astro app and Cloudflare Pages Worker. The main portfolio keeps its own release. Build output contains no dependencies on the original prototype.
 
 ## Walkthrough
 
-| Surface | What to verify |
+| Surface | What was checked |
 | --- | --- |
-| [Studio on desktop](review/home-1440.png) and [phone](review/home-390.png) | Pilot selection changes the Earth number, environment, role, outfit, voice and power. The exterior stays visible when returning from About. |
-| [First visit](review/welcome-390.png) and [map](review/map-390.png) | The first bridge leads to About. Services, Guestbook, Work, Contact, Meeting and Assistant follow. The map connects all thirteen stops over fourteen spans. |
-| [Visitor wall on desktop](review/hologram-1440.png) and [phone](review/hologram-390.png) | The 3D projection displays six notes with public portraits or initials. Three stay in the centre of the phone camera. Pages advance every 8.2 seconds. Reduced motion, pause and the arrow controls allow reading at a chosen pace. |
-| [Radio and operator](review/radio-390.png) | Overpass FM starts in the menu when permitted. Tested the first game gesture after autoplay denial, manual pause, mute, level changes, page transitions and music ducking during speech. Chromium decoded 90 voice clips and 23 effects. Every pilot has an English greeting, a call for each stop and a computer call. |
-| [Computer](review/computer-390.png) and [Ink Knot](review/playground-390.png) | Touching the terminals opens the knot, publications or assistant. Leaving the reader returns to the same scene. |
-| [Experience](review/journey-390.png), [CV](review/cv-390.png), [services](review/services-390.png) and [projects](review/grid-1440.png) | About uses grouped experience and organization marks. The résumé has a separate print view. Services use original SVG illustrations. The grid uses published covers. |
+| [First visit](review/tour-390.png) and [pilot selection](review/home-1440.png) | The three steps support Next, Back, Skip and replay. A fresh direct reader bypasses the tour. Visitors without WebGL get directions to Work, About and Play. Data saver visitors can opt into the city. |
+| [Studio on mobile](review/home-390.png) and [pilot greeting](review/welcome-390.png) | All six choices have their own set dressing, outfit, voice, movement power, role and Earth ID. The furnished studio has a visible exterior on the return trip. |
+| [Map](review/map-390.png) and [radio](review/radio-390.png) | Sixteen paths connect thirteen stops. The first bridge goes to About. Services, Guestbook, Work, Contact, Meeting and Assistant follow. Browser autoplay denial falls back to a gesture. An explicit pause survives route changes. |
+| [Visitor wall on desktop](review/hologram-1440.png) and [phone](review/hologram-390.png) | The 3D projection shows six notes at a time with public portraits or initials. Three stay in the phone camera. The wall turns every 8.2 seconds, with pause, previous, next and reduced motion. |
+| [Sign-in](review/anonymous-568.png) and [composer](review/composer-390.png) | The signed-out landscape view keeps the first entry and a touch target of at least 44 pixels visible. A verified visitor can review their display identity, post a note, retry a failure or sign out. |
+| [Computer](review/computer-390.png), [Packet Rush](review/rush-go-390.png) and [Ink Knot](review/playground-390.png) | The central terminal opens Play. Left and right lead to Publications and the assistant. A full desktop run collected twelve cubes for 4,200 points. A touch run ended on the third impact. Both kept their high score on restart and paused when focus left the game. A blocked WebGL context leaves Packet Rush and an SVG knot accessible. |
+| [Timeline](review/journey-390.png), [awards](review/awards-390.png), [services](review/services-390.png) and [projects](review/grid-1440.png) | Reader checks cover profile logos and timelines, six competition records, service illustrations, project covers, filters and a separate CV tab. |
 
-Screenshots use the offline portfolio snapshot and six labelled pilot notes. No visitor names, portraits, messages or private résumé files are stored in this evidence.
+Images use the public portfolio snapshot, labelled demo notes and synthetic sign-in fixtures. No real visitor data or private résumé files are included.
 
-## Regression coverage
+## Verification
 
-Run the [local verification commands](../README.md#verify) with Node 22.23.4 and Bun 1.4.5. The offline preview keeps Admin access, writes and production WebSockets off.
+Run the [local commands](../README.md#verify) with Node 22.23.4 and Bun 1.4.5. The preview runs on loopback with offline content and no external writes.
 
-- `bun run verify` passed formatting, Astro checks with zero diagnostics, 164 Bun tests, the build of 47 pages, four Worker tests, one Astro development routing check and the transfer limits. The same 164 unit tests passed with Node.
-- `bun run test:journeys` passed 12 visits and 14 privacy checkpoints per viewport at 1280 × 800 and 390 × 844. A local Admin and Turnstile fixture exercised session outages, filtering of guestbook fields, contact, booking conflicts, NGL, RAG confirmations and rejection of guestbook writes.
-- `bun run test:browser` passed 6,169 interaction assertions in Chromium 159 across 1440 × 900, 1280 × 800, 768 × 1024, 390 × 844, 360 × 800, 844 × 390 and 320 × 640. Coverage includes keyboard, touch, map travel, two simultaneous players, missing scripts, WebGL denial, loss of the GPU context and delayed loading. Two jumps per input method cleared the Work gap. Failed jumps triggered impact at street level 13 metres below the decks before respawn.
-- The catalog test checks the content revision for all 15 fallback posters. An earlier deployment served 14 older images under unversioned paths on the custom domain. The 42 direct visits skipped the city and music. Only Play and Ink Knot loaded the standalone Three.js experiment. Guestbook and both legacy sign-in pages passed five additional viewport checks for overflow and removal of sign-in and posting controls.
-- Firefox 151 and WebKitGTK 2.54.3 on Linux passed 736 checks across 32 visits with WebGL on and off. WebKitGTK used pointer input with media playback disabled. Chromium covered audio and two-finger input.
-- An axe-core 4.14.1 scan across 59 states reported no automated violations. The intentional missing-page checks returned 404. Image contrast and accessible names also need visual review. These tests use simulated viewports. A formal accessibility audit and physical-device measurements remain open.
+- `bun run verify` passed formatting, zero Astro diagnostics, 192 unit tests, the build of 48 static pages, five edge and development tests and transfer budgets. All 192 unit tests passed separately on Node.
+- `bun run test:journeys` ran 15 visits and 22 privacy checks per viewport on 1280 × 800 and 390 × 844. A synthetic Admin and Turnstile exercised guestbook redirects, cookie binding, identity verification, form failures, rate limits, fresh verification, feed refresh, logout, replay, meetings, contact, anonymous notes and assistant confirmation.
+- `bun run test:browser` passed 6,537 interaction assertions in Chromium 159 across 1440 × 900, 1280 × 800, 768 × 1024, 390 × 844, 360 × 800, 844 × 390 and 320 × 640. The signed-out guestbook also ran at 568 × 320. Checks cover tours, pilot selection, touch and keyboard, audio decoding, multiplayer, graphic fallback, context loss, missing scripts, camera control and the arcade.
+- Direct entry tests covered 22 URLs at both desktop and mobile sizes. No direct reader loaded the city engine. Only the interactive knot needed Three.js. Keyboard and pointer input interrupt the entry effect. Reduced motion and data saver skip it.
+- Work to Contact spans 4 metres. Keyboard and two-finger jumps landed without a power. The following fall triggered impact only at street level, 13 metres below the roof, then one respawn. Both input modes produced sustained ground slides.
+- Firefox 151 and WebKitGTK 2.54.3 on Linux passed 736 checks across 32 visits with WebGL on and off. WebKitGTK used pointer input with media disabled. Chromium covered two-finger input and audio.
+- Axe-core 4.14.1 reported zero violations in 61 states after correcting the Wave button name. Both deliberate missing-page requests returned 404. Automated checks and laptop viewport emulation do not establish physical device performance or replace an accessibility audit.
 
 ## Performance
 
-`bun run measure` recorded [five cold visits per page and size](review/measure.json) using local Pages, Chromium 159 and an AMD Ryzen 5 5600U. The cold-load profile uses a 4× CPU slowdown, 1.6 Mbps down and 150 ms latency. The medians met the targets of 2.5 seconds for LCP and 0.1 for CLS.
+[Cold samples](review/measure.json) cover five loads per page and size, including the first-visit tour. Chromium 159 ran on an AMD Ryzen 5 5600U with 4× CPU slowdown, 1.6 Mbps down and 150 ms latency. Median targets are 2.5 seconds for LCP and 0.1 for CLS.
 
 | Page | Viewport | LCP | CLS | Initial bytes | Deferred scene bytes |
 | --- | --- | ---: | ---: | ---: | ---: |
-| Home | 390 × 844 | 1,140 ms | 0 | 195,894 | 511,012 |
-| MonevHub | 390 × 844 | 1,356 ms | 0 | 229,405 | 0 |
-| Home | 1440 × 900 | 1,236 ms | 0 | 298,064 | 635,187 |
-| MonevHub | 1440 × 900 | 1,368 ms | 0 | 229,405 | 0 |
+| Home | 390 × 844 | 1,244 ms | 0 | 210,896 | 517,494 |
+| MonevHub | 390 × 844 | 1,484 ms | 0 | 271,910 | 0 |
+| Home | 1440 × 900 | 1,372 ms | 0 | 317,383 | 641,354 |
+| MonevHub | 1440 × 900 | 1,484 ms | 0 | 271,847 | 0 |
 
-The build budget uses gzip level 9 or raw size when smaller. Initial JavaScript used 53,094 bytes against a 150 KiB Home limit and a 100 KiB reader limit. Home used 267,934 bytes against 1 MiB. Deferred scene files used 539,560 bytes against 2 MiB. Save-Data made zero initial scene requests. The 1,153,193-byte radio track streams separately when playback is permitted. Speech and effects decode on demand.
+At gzip level 9, JavaScript starts at 56,865 bytes against limits of 153,600 on Home and 102,400 on a reader. The home shell uses 282,891 of 1,048,576 bytes and the scene uses 548,460 of 2,097,152 bytes. Network transfer above includes transport overhead and the preview server’s compression. Save-Data on a 390 px viewport transferred 210,948 bytes with no scene or sound downloads after declining the radio.
 
-The phone viewport responded in 25 ms for menu opening, 134 ms for navigation and 50 ms for filtering. Desktop navigation took 147 ms and filtering 51 ms. These scripted timings do not measure field p75 INP.
-
-The first unthrottled journey to About ran at 52.9 FPS on the desktop viewport and 59.0 FPS on the phone viewport. The [five additional trips per size](review/trips.json) alternated between desktop and phone using the same frame sampler. Desktop had a median of 54.7 FPS (47.7–55.5). The phone viewport had a median of 60.3 FPS (59.4–60.6). All twelve trips reached About and recorded zero extra frames while hidden. The motion suite also recorded zero frames during idle checks in the studio and on a roof. Both sizes used the same laptop GPU.
+The first unthrottled trips to About ran at 46.7 FPS on desktop and 58.7 FPS in the phone viewport. [Five repeats per size](review/trips.json) had medians of 53.5 FPS on desktop and 60.1 FPS in the phone viewport. All twelve trips reached About and rendered no further frames after a simulated visibility change. Both sizes used the same Radeon laptop GPU. Idle checks also recorded zero frames in the studio and on a roof.
 
 ## Release boundary
 
-The owner chose read-only access to the 3D guestbook. The existing Admin callback can expose credentials and profile data in the redirect. The game never initiates login, sets a guestbook session or accepts an assistant request to publish. The Worker returns 405 and `Allow: GET` for other guestbook methods. Private anonymous messages retain a separate Turnstile-protected endpoint. Tests did not submit production forms, sign in to an identity provider, reserve a meeting or invoke a live assistant.
+The owner approved Admin login and posting from 3D. [Admin b81a711](https://github.com/naufalrf4/portfolio-admin/commit/b81a7111da74aea7ec057e76c7c00f1653de2f58) issued one grant across twelve concurrent attempts in an isolated PostgreSQL test. The local Worker and a production-mode Next server completed a synthetic sign-in. The tests rejected a reused code, a changed cookie and a callback without the original binding. The legacy Public return path remained available only to Public.
+
+Only the live 3D host can exchange a code and post with the server-held session and a new Turnstile proof. Assistant proposals lead to the guestbook form. No test posted a live note, used a real Google account, sent a live contact or anonymous message, reserved a meeting or executed a live AI action.

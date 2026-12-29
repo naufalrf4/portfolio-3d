@@ -15,115 +15,115 @@
       "height": 844,
       "path": "/",
       "median": {
-        "lcpMs": 1140,
+        "lcpMs": 1244,
         "cls": 0,
-        "initialJS": 66133,
-        "initial": 195894,
-        "total": 706906,
+        "initialJS": 71246,
+        "initial": 210896,
+        "total": 728437,
         "bytes": {
-          "html": 7212,
-          "js": 66433,
-          "css": 35932,
+          "html": 10081,
+          "js": 71546,
+          "css": 42105,
           "font": 34508,
-          "images": 51418,
+          "images": 52242,
           "other": 391,
-          "scene": 511012
+          "scene": 517494
         }
       },
       "samples": [
         {
-          "lcpMs": 1284,
+          "lcpMs": 1424,
           "cls": 0,
           "lcpElement": "H1",
           "devicePixelRatio": 2,
           "bytes": {
-            "html": 7220,
-            "js": 66642,
-            "css": 36090,
+            "html": 10220,
+            "js": 71755,
+            "css": 42213,
             "font": 34508,
-            "images": 51418,
+            "images": 52242,
             "other": 391,
-            "scene": 511071
+            "scene": 517928
           },
-          "total": 707340,
-          "initial": 196269,
-          "initialJS": 66342,
+          "total": 729257,
+          "initial": 211329,
+          "initialJS": 71455,
           "sceneRequests": 5
         },
         {
-          "lcpMs": 1148,
+          "lcpMs": 1236,
           "cls": 0,
           "lcpElement": "H1",
           "devicePixelRatio": 2,
           "bytes": {
-            "html": 7212,
-            "js": 66659,
-            "css": 35932,
+            "html": 10081,
+            "js": 71569,
+            "css": 42105,
             "font": 34508,
-            "images": 51418,
+            "images": 52242,
             "other": 391,
-            "scene": 510785
+            "scene": 517312
           },
-          "total": 706905,
-          "initial": 196120,
-          "initialJS": 66359,
+          "total": 728208,
+          "initial": 210896,
+          "initialJS": 71269,
           "sceneRequests": 5
         },
         {
-          "lcpMs": 1140,
+          "lcpMs": 1240,
           "cls": 0,
           "lcpElement": "H1",
           "devicePixelRatio": 2,
           "bytes": {
-            "html": 7212,
-            "js": 66433,
-            "css": 35932,
+            "html": 10081,
+            "js": 71546,
+            "css": 42105,
             "font": 34508,
-            "images": 51418,
+            "images": 52242,
             "other": 391,
-            "scene": 511012
+            "scene": 518161
           },
-          "total": 706906,
-          "initial": 195894,
-          "initialJS": 66133,
+          "total": 729034,
+          "initial": 210873,
+          "initialJS": 71246,
           "sceneRequests": 5
         },
         {
-          "lcpMs": 1136,
+          "lcpMs": 1244,
           "cls": 0,
           "lcpElement": "H1",
           "devicePixelRatio": 2,
           "bytes": {
-            "html": 7212,
-            "js": 66433,
-            "css": 35932,
+            "html": 10081,
+            "js": 71546,
+            "css": 42105,
             "font": 34508,
-            "images": 51418,
+            "images": 52242,
             "other": 391,
-            "scene": 510942
+            "scene": 517471
           },
-          "total": 706836,
-          "initial": 195894,
-          "initialJS": 66133,
+          "total": 728344,
+          "initial": 210873,
+          "initialJS": 71246,
           "sceneRequests": 5
         },
         {
-          "lcpMs": 1140,
+          "lcpMs": 1252,
           "cls": 0,
           "lcpElement": "H1",
           "devicePixelRatio": 2,
           "bytes": {
-            "html": 7212,
-            "js": 66433,
-            "css": 35932,
+            "html": 10081,
+            "js": 71546,
+            "css": 42175,
             "font": 34508,
-            "images": 51418,
+            "images": 52242,
             "other": 391,
-            "scene": 511862
+            "scene": 517494
           },
-          "total": 707756,
-          "initial": 195894,
-          "initialJS": 66133,
+          "total": 728437,
+          "initial": 210943,
+          "initialJS": 71246,
           "sceneRequests": 5
         }
       ]
@@ -133,144 +133,144 @@
       "height": 844,
       "path": "/projects/monevhub",
       "median": {
-        "lcpMs": 1356,
+        "lcpMs": 1484,
         "cls": 0,
-        "initialJS": 66194,
-        "initial": 229405,
-        "total": 229405,
+        "initialJS": 71525,
+        "initial": 271910,
+        "total": 271910,
         "responseMs": {
-          "menu": 25,
-          "navigation": 134,
-          "filter": 50
+          "menu": 27,
+          "navigation": 167,
+          "filter": 34
         },
         "bytes": {
-          "html": 7654,
-          "js": 66494,
-          "css": 35932,
+          "html": 10557,
+          "js": 71825,
+          "css": 42105,
           "font": 34508,
-          "images": 84426,
+          "images": 112524,
           "other": 391,
           "scene": 0
         }
       },
       "samples": [
         {
-          "lcpMs": 1368,
+          "lcpMs": 1508,
           "cls": 0,
           "lcpElement": "IMG",
           "devicePixelRatio": 2,
           "bytes": {
-            "html": 7654,
-            "js": 66494,
-            "css": 35932,
+            "html": 10557,
+            "js": 71546,
+            "css": 42105,
             "font": 34508,
-            "images": 84426,
+            "images": 112524,
             "other": 391,
             "scene": 0
           },
-          "total": 229405,
-          "initial": 229405,
-          "initialJS": 66194,
+          "total": 271631,
+          "initial": 271631,
+          "initialJS": 71246,
+          "responseMs": {
+            "menu": 33,
+            "navigation": 185,
+            "filter": 48
+          },
+          "sceneRequests": 0
+        },
+        {
+          "lcpMs": 1488,
+          "cls": 0,
+          "lcpElement": "IMG",
+          "devicePixelRatio": 2,
+          "bytes": {
+            "html": 10557,
+            "js": 71857,
+            "css": 42105,
+            "font": 34508,
+            "images": 112524,
+            "other": 391,
+            "scene": 0
+          },
+          "total": 271942,
+          "initial": 271942,
+          "initialJS": 71557,
+          "responseMs": {
+            "menu": 32,
+            "navigation": 150,
+            "filter": 34
+          },
+          "sceneRequests": 0
+        },
+        {
+          "lcpMs": 1484,
+          "cls": 0,
+          "lcpElement": "IMG",
+          "devicePixelRatio": 2,
+          "bytes": {
+            "html": 10557,
+            "js": 71825,
+            "css": 42105,
+            "font": 34508,
+            "images": 112524,
+            "other": 391,
+            "scene": 0
+          },
+          "total": 271910,
+          "initial": 271910,
+          "initialJS": 71525,
+          "responseMs": {
+            "menu": 20,
+            "navigation": 167,
+            "filter": 33
+          },
+          "sceneRequests": 0
+        },
+        {
+          "lcpMs": 1480,
+          "cls": 0,
+          "lcpElement": "IMG",
+          "devicePixelRatio": 2,
+          "bytes": {
+            "html": 10557,
+            "js": 71825,
+            "css": 42105,
+            "font": 34508,
+            "images": 112524,
+            "other": 391,
+            "scene": 0
+          },
+          "total": 271910,
+          "initial": 271910,
+          "initialJS": 71525,
+          "responseMs": {
+            "menu": 27,
+            "navigation": 168,
+            "filter": 35
+          },
+          "sceneRequests": 0
+        },
+        {
+          "lcpMs": 1484,
+          "cls": 0,
+          "lcpElement": "IMG",
+          "devicePixelRatio": 2,
+          "bytes": {
+            "html": 10557,
+            "js": 71625,
+            "css": 42042,
+            "font": 34508,
+            "images": 112524,
+            "other": 391,
+            "scene": 0
+          },
+          "total": 271647,
+          "initial": 271647,
+          "initialJS": 71325,
           "responseMs": {
             "menu": 24,
-            "navigation": 153,
-            "filter": 51
-          },
-          "sceneRequests": 0
-        },
-        {
-          "lcpMs": 1356,
-          "cls": 0,
-          "lcpElement": "IMG",
-          "devicePixelRatio": 2,
-          "bytes": {
-            "html": 7654,
-            "js": 66433,
-            "css": 35932,
-            "font": 34508,
-            "images": 84426,
-            "other": 391,
-            "scene": 0
-          },
-          "total": 229344,
-          "initial": 229344,
-          "initialJS": 66133,
-          "responseMs": {
-            "menu": 25,
-            "navigation": 134,
-            "filter": 50
-          },
-          "sceneRequests": 0
-        },
-        {
-          "lcpMs": 1356,
-          "cls": 0,
-          "lcpElement": "IMG",
-          "devicePixelRatio": 2,
-          "bytes": {
-            "html": 7654,
-            "js": 66433,
-            "css": 35932,
-            "font": 34508,
-            "images": 84426,
-            "other": 391,
-            "scene": 0
-          },
-          "total": 229344,
-          "initial": 229344,
-          "initialJS": 66133,
-          "responseMs": {
-            "menu": 36,
-            "navigation": 184,
-            "filter": 50
-          },
-          "sceneRequests": 0
-        },
-        {
-          "lcpMs": 1344,
-          "cls": 0,
-          "lcpElement": "IMG",
-          "devicePixelRatio": 2,
-          "bytes": {
-            "html": 7654,
-            "js": 66494,
-            "css": 36215,
-            "font": 34508,
-            "images": 84426,
-            "other": 391,
-            "scene": 0
-          },
-          "total": 229688,
-          "initial": 229688,
-          "initialJS": 66194,
-          "responseMs": {
-            "menu": 25,
-            "navigation": 133,
-            "filter": 50
-          },
-          "sceneRequests": 0
-        },
-        {
-          "lcpMs": 1348,
-          "cls": 0,
-          "lcpElement": "IMG",
-          "devicePixelRatio": 2,
-          "bytes": {
-            "html": 7654,
-            "js": 66637,
-            "css": 35932,
-            "font": 34508,
-            "images": 84426,
-            "other": 391,
-            "scene": 0
-          },
-          "total": 229548,
-          "initial": 229548,
-          "initialJS": 66337,
-          "responseMs": {
-            "menu": 29,
-            "navigation": 133,
-            "filter": 50
+            "navigation": 167,
+            "filter": 34
           },
           "sceneRequests": 0
         }
@@ -281,115 +281,115 @@
       "height": 900,
       "path": "/",
       "median": {
-        "lcpMs": 1236,
+        "lcpMs": 1372,
         "cls": 0,
-        "initialJS": 66317,
-        "initial": 298064,
-        "total": 933251,
+        "initialJS": 71325,
+        "initial": 317383,
+        "total": 958870,
         "bytes": {
-          "html": 7212,
-          "js": 66617,
-          "css": 35932,
+          "html": 10081,
+          "js": 71625,
+          "css": 42105,
           "font": 34508,
-          "images": 153404,
+          "images": 158602,
           "other": 391,
-          "scene": 635187
+          "scene": 641354
         }
       },
       "samples": [
         {
-          "lcpMs": 1252,
+          "lcpMs": 1384,
           "cls": 0,
           "lcpElement": "H1",
           "devicePixelRatio": 1,
           "bytes": {
-            "html": 7212,
-            "js": 66494,
-            "css": 35932,
+            "html": 10081,
+            "js": 71625,
+            "css": 42105,
             "font": 34508,
-            "images": 153404,
+            "images": 158602,
             "other": 391,
-            "scene": 634865
+            "scene": 641145
           },
-          "total": 932806,
-          "initial": 297941,
-          "initialJS": 66194,
+          "total": 958457,
+          "initial": 317312,
+          "initialJS": 71325,
           "sceneRequests": 9
         },
         {
-          "lcpMs": 1232,
+          "lcpMs": 1372,
           "cls": 0,
           "lcpElement": "H1",
           "devicePixelRatio": 1,
           "bytes": {
-            "html": 7212,
-            "js": 66433,
-            "css": 36049,
+            "html": 10081,
+            "js": 71546,
+            "css": 42255,
             "font": 34508,
-            "images": 153404,
+            "images": 158602,
             "other": 391,
-            "scene": 635090
+            "scene": 642233
           },
-          "total": 933087,
-          "initial": 297997,
-          "initialJS": 66133,
+          "total": 959616,
+          "initial": 317383,
+          "initialJS": 71246,
           "sceneRequests": 9
         },
         {
-          "lcpMs": 1232,
+          "lcpMs": 1356,
           "cls": 0,
           "lcpElement": "H1",
           "devicePixelRatio": 1,
           "bytes": {
-            "html": 7212,
-            "js": 66617,
-            "css": 36083,
+            "html": 10081,
+            "js": 71762,
+            "css": 42172,
             "font": 34508,
-            "images": 153404,
+            "images": 158602,
             "other": 391,
-            "scene": 635369
+            "scene": 641354
           },
-          "total": 933584,
-          "initial": 298215,
-          "initialJS": 66317,
+          "total": 958870,
+          "initial": 317516,
+          "initialJS": 71462,
           "sceneRequests": 9
         },
         {
-          "lcpMs": 1244,
+          "lcpMs": 1372,
           "cls": 0,
           "lcpElement": "H1",
           "devicePixelRatio": 1,
           "bytes": {
-            "html": 7212,
-            "js": 66617,
-            "css": 35932,
+            "html": 10081,
+            "js": 71546,
+            "css": 42105,
             "font": 34508,
-            "images": 153404,
+            "images": 158602,
             "other": 391,
-            "scene": 635187
+            "scene": 641913
           },
-          "total": 933251,
-          "initial": 298064,
-          "initialJS": 66317,
+          "total": 959146,
+          "initial": 317233,
+          "initialJS": 71246,
           "sceneRequests": 9
         },
         {
-          "lcpMs": 1236,
+          "lcpMs": 1388,
           "cls": 0,
           "lcpElement": "H1",
           "devicePixelRatio": 1,
           "bytes": {
-            "html": 7212,
-            "js": 66617,
-            "css": 35932,
+            "html": 10081,
+            "js": 71870,
+            "css": 42105,
             "font": 34508,
-            "images": 153404,
+            "images": 158602,
             "other": 391,
-            "scene": 635187
+            "scene": 640961
           },
-          "total": 933251,
-          "initial": 298064,
-          "initialJS": 66317,
+          "total": 958518,
+          "initial": 317557,
+          "initialJS": 71570,
           "sceneRequests": 9
         }
       ]
@@ -399,137 +399,137 @@
       "height": 900,
       "path": "/projects/monevhub",
       "median": {
-        "lcpMs": 1368,
+        "lcpMs": 1484,
         "cls": 0,
-        "initialJS": 66168,
-        "initial": 229405,
-        "total": 229405,
+        "initialJS": 71455,
+        "initial": 271847,
+        "total": 271847,
         "responseMs": {
-          "navigation": 147,
-          "filter": 51
+          "navigation": 162,
+          "filter": 50
         },
         "bytes": {
-          "html": 7654,
-          "js": 66468,
-          "css": 35932,
+          "html": 10557,
+          "js": 71755,
+          "css": 42105,
           "font": 34508,
-          "images": 84426,
+          "images": 112524,
           "other": 391,
           "scene": 0
         }
       },
       "samples": [
         {
-          "lcpMs": 1368,
+          "lcpMs": 1484,
           "cls": 0,
           "lcpElement": "IMG",
           "devicePixelRatio": 1,
           "bytes": {
-            "html": 7654,
-            "js": 66433,
-            "css": 36049,
+            "html": 10557,
+            "js": 71546,
+            "css": 42091,
             "font": 34508,
-            "images": 84426,
+            "images": 112524,
             "other": 391,
             "scene": 0
           },
-          "total": 229461,
-          "initial": 229461,
-          "initialJS": 66133,
+          "total": 271617,
+          "initial": 271617,
+          "initialJS": 71246,
           "responseMs": {
-            "navigation": 147,
-            "filter": 51
+            "navigation": 174,
+            "filter": 35
           },
           "sceneRequests": 0
         },
         {
-          "lcpMs": 1380,
+          "lcpMs": 1496,
           "cls": 0,
           "lcpElement": "IMG",
           "devicePixelRatio": 1,
           "bytes": {
-            "html": 7654,
-            "js": 66637,
-            "css": 35932,
+            "html": 10557,
+            "js": 71762,
+            "css": 42105,
             "font": 34508,
-            "images": 84426,
+            "images": 112524,
             "other": 391,
             "scene": 0
           },
-          "total": 229548,
-          "initial": 229548,
-          "initialJS": 66337,
+          "total": 271847,
+          "initial": 271847,
+          "initialJS": 71462,
           "responseMs": {
-            "navigation": 150,
-            "filter": 51
+            "navigation": 178,
+            "filter": 50
           },
           "sceneRequests": 0
         },
         {
-          "lcpMs": 1364,
+          "lcpMs": 1484,
           "cls": 0,
           "lcpElement": "IMG",
           "devicePixelRatio": 1,
           "bytes": {
-            "html": 7654,
-            "js": 66468,
-            "css": 35932,
+            "html": 10557,
+            "js": 71755,
+            "css": 42245,
             "font": 34508,
-            "images": 84426,
+            "images": 112524,
             "other": 391,
             "scene": 0
           },
-          "total": 229379,
-          "initial": 229379,
-          "initialJS": 66168,
+          "total": 271980,
+          "initial": 271980,
+          "initialJS": 71455,
           "responseMs": {
-            "navigation": 182,
-            "filter": 52
+            "navigation": 162,
+            "filter": 34
           },
           "sceneRequests": 0
         },
         {
-          "lcpMs": 1364,
+          "lcpMs": 1464,
           "cls": 0,
           "lcpElement": "IMG",
           "devicePixelRatio": 1,
           "bytes": {
-            "html": 7654,
-            "js": 66494,
-            "css": 35932,
+            "html": 10557,
+            "js": 71755,
+            "css": 42042,
             "font": 34508,
-            "images": 84426,
+            "images": 112524,
             "other": 391,
             "scene": 0
           },
-          "total": 229405,
-          "initial": 229405,
-          "initialJS": 66194,
+          "total": 271777,
+          "initial": 271777,
+          "initialJS": 71455,
           "responseMs": {
-            "navigation": 136,
-            "filter": 51
+            "navigation": 146,
+            "filter": 50
           },
           "sceneRequests": 0
         },
         {
-          "lcpMs": 1384,
+          "lcpMs": 1476,
           "cls": 0,
           "lcpElement": "IMG",
           "devicePixelRatio": 1,
           "bytes": {
-            "html": 7654,
-            "js": 66433,
-            "css": 35932,
+            "html": 10557,
+            "js": 71966,
+            "css": 42213,
             "font": 34508,
-            "images": 84426,
+            "images": 112524,
             "other": 391,
             "scene": 0
           },
-          "total": 229344,
-          "initial": 229344,
-          "initialJS": 66133,
+          "total": 272159,
+          "initial": 272159,
+          "initialJS": 71666,
           "responseMs": {
-            "navigation": 132,
+            "navigation": 152,
             "filter": 50
           },
           "sceneRequests": 0
@@ -539,22 +539,22 @@
   ],
   "failures": [],
   "saveData": {
-    "lcpMs": 1148,
+    "lcpMs": 1220,
     "cls": 0,
     "lcpElement": "H1",
     "devicePixelRatio": 2,
     "bytes": {
-      "html": 7212,
-      "js": 66775,
-      "css": 36090,
+      "html": 10081,
+      "js": 71755,
+      "css": 41971,
       "font": 34508,
-      "images": 51418,
+      "images": 52242,
       "other": 391,
       "scene": 0
     },
-    "total": 196394,
-    "initial": 196394,
-    "initialJS": 66475,
+    "total": 210948,
+    "initial": 210948,
+    "initialJS": 71455,
     "sceneRequests": 0
   },
   "frames": {
@@ -563,8 +563,8 @@
       "full"
     ],
     "reachedAbout": true,
-    "tripMs": 2173,
-    "tripFrames": 115,
+    "tripMs": 2162,
+    "tripFrames": 101,
     "viewport": [
       1440,
       900
@@ -573,7 +573,7 @@
       1440,
       900
     ],
-    "tripFps": 52.9,
+    "tripFps": 46.7,
     "simulatedHiddenFrames": 0
   },
   "mobileFrames": {
@@ -582,7 +582,7 @@
       "lite"
     ],
     "reachedAbout": true,
-    "tripMs": 2153,
+    "tripMs": 2164,
     "tripFrames": 127,
     "viewport": [
       390,
@@ -592,7 +592,7 @@
       427,
       924
     ],
-    "tripFps": 59,
+    "tripFps": 58.7,
     "simulatedHiddenFrames": 0
   }
 }
