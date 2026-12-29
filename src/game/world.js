@@ -813,7 +813,8 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     syncMode(station);
     if (continuous && !journey && !hero.classList.contains('mapping')) {
       const before = budget.windows;
-      if (budget.sample(wallStep * 1000, performance.now() - started)) {
+      const changed = budget.sample(wallStep * 1000, performance.now() - started);
+      if (changed) {
         // Resizing a WebGL canvas clears it. Reallocate just before drawing
         // the next frame, keeping the current one intact while idle.
         resizePending = true;
@@ -824,14 +825,16 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
         monitor.report();
         if (
           !suggested2D &&
+          !changed &&
           budget.mode === 'economy' &&
           budget.frameMs > 65 &&
-          state.travelling &&
+          (input.x || input.z) &&
+          state.speed > 0.3 &&
           !state.flight &&
           !ui.busy()
         ) {
           suggested2D = true;
-          ui.notify('Low frame rate. Try Settings → Browse in 2D.', 5200);
+          ui.notify('Low FPS? Try Settings → Browse in 2D.', 3400);
         }
       }
     } else budget.reset();

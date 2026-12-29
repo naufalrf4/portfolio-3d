@@ -85,7 +85,9 @@ export function createRenderBudget({
     samples++;
     const capped = fpsLimit() === 30;
     if (cost > (capped ? 40 : 22)) late++;
-    if (samples < 12 || accrued < 750) return false;
+    // At single-digit FPS, twelve frames can cost several seconds per tier.
+    const stalled = level < modes.length - 1 && samples >= 6 && accrued >= 100 * samples;
+    if (!stalled && (samples < 12 || accrued < 750)) return false;
     // Clamp spikes only for adaptive detail. The HUD measures actual presents.
     const load = accrued / samples;
     frameMs = elapsed / samples;

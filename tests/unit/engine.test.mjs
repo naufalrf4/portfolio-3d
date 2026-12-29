@@ -56,6 +56,16 @@ test('Auto treats missing hardware hints conservatively and honors low memory an
   }
 });
 
+test('sustained single-digit FPS sheds a tier in six frames without reacting to startup spikes', () => {
+  const b = createRenderBudget({ automatic: 'balanced' });
+  assert.deepEqual(sample(b, 5, 275), []);
+  assert.deepEqual(sample(b, 28, 16), []);
+  b.reset();
+  assert.deepEqual(sample(b, 6, 275), ['lite']);
+  assert.deepEqual(sample(b, 6, 200), ['economy']);
+  assert.equal(b.fpsLimit, 30);
+});
+
 test('a 30 FPS cap is not load, and identical slow samples still refresh the meter', () => {
   const b = createRenderBudget({ automatic: 'balanced' });
   b.setLimit('30');
