@@ -23,7 +23,7 @@ function studio(t, compact) {
   });
   const room = createRoom({ compact, invalidate() {} });
   const releases = new Map();
-  room.root.getObjectByName('Studio exterior').traverse(({ geometry, material }) => {
+  function track({ geometry, material }) {
     for (const resource of [geometry, material, material?.map]) {
       if (!resource || releases.has(resource)) continue;
       releases.set(resource, 0);
@@ -31,6 +31,10 @@ function studio(t, compact) {
         releases.set(resource, releases.get(resource) + 1)
       );
     }
+  }
+  room.root.getObjectByName('Studio exterior').traverse(track);
+  room.root.traverse((node) => {
+    if (node.name === 'Sliding panel') track(node);
   });
   t.after(() => {
     room.dispose();
@@ -40,6 +44,84 @@ function studio(t, compact) {
 }
 
 for (const compact of [true, false]) {
+  test(`${compact ? 'compact' : 'full'} studio swaps a single set, preserving terminals and the open crossing`, (t) => {
+    const room = studio(t, compact);
+    const material = room.root.getObjectByName('Sliding panel').material;
+    const openings = new Set(),
+      facades = new Set();
+    const { width } = paths.find((edge) => edge.from === 0);
+    const atDoor = new Raycaster(new Vector3(), new Vector3(0, 0, -1), 0, 2);
+    const position = room.terminal.position.clone();
+    const obstacles = structuredClone(room.obstacles);
+    let releases = new Map();
+    for (const role of pilots) {
+      room.setRole(role);
+      for (const count of releases.values()) assert.equal(count, 1, 'previous set released once');
+      releases = new Map();
+      const pieces = [];
+      room.root.traverse((node) => {
+        if (node.material === material) pieces.push(node);
+      });
+      const doors = pieces.filter((mesh) => mesh.name === 'Sliding panel');
+      assert.equal(doors.length, 2);
+      assert.equal(doors[0].geometry, doors[1].geometry);
+      assert.ok(pieces.length >= 3 && pieces.length <= 4);
+      const triangles = pieces.reduce((count, item) => count + item.geometry.index.count / 3, 0);
+      assert.ok(triangles <= (compact ? 2500 : 3200), role.name + ' ' + triangles);
+      openings.add(triangles);
+      const facade = room.root.getObjectByName('Studio exterior');
+      facade.geometry.computeBoundingBox();
+      facades.add(facade.geometry.boundingBox.max.y);
+      for (const piece of [...pieces, facade]) {
+        const geo = piece.geometry;
+        if (releases.has(geo)) continue;
+        releases.set(geo, 0);
+        const watched = releases;
+        geo.addEventListener('dispose', () => watched.set(geo, watched.get(geo) + 1));
+      }
+      room.setRole(role);
+      assert.equal(room.root.getObjectByName('Sliding panel'), doors[0]);
+      assert.ok([...releases.values()].every((count) => count === 0));
+      room.updateVisibility(new Vector3(0, 2, 3), new Vector3());
+      room.update(1, 0, 0, true, 1 / 60, true);
+      room.root.updateMatrixWorld(true);
+      for (const x of [-width / 2, 0, width / 2]) {
+        for (const y of [0.04, 0.86, 1.4, 2.22, 2.5]) {
+          atDoor.ray.origin.set(x, y, -3.36);
+          assert.equal(
+            atDoor.intersectObjects(pieces).length,
+            0,
+            role.name + ' at ' + x + ', ' + y
+          );
+        }
+      }
+      assert.deepEqual(room.terminal.position, position);
+      assert.deepEqual(room.obstacles, obstacles);
+      assert.ok(room.notes.position.equals(room.noteCenter));
+      // Both destinations on the board must stay visible as a leaf slides
+      // beneath it. Check the center and the pinned edge of each paper.
+      for (const eye of [new Vector3(0, 1.6, 0), new Vector3(3.1, 2.1, -9)]) {
+        for (const x of [-0.604, 0, 0.604]) {
+          for (const y of [-0.274, -0.11, 0.274, 0.44]) {
+            const direction = room.noteCenter
+              .clone()
+              .add(new Vector3(x, y, 0))
+              .sub(eye)
+              .normalize();
+            const ray = new Raycaster(eye, direction);
+            const [note] = ray.intersectObject(room.notes);
+            const [cover] = ray.intersectObjects(pieces);
+            assert.ok(
+              note && (!cover || note.distance < cover.distance),
+              role.name + ' note ' + x + ', ' + y
+            );
+          }
+        }
+      }
+    }
+    assert.equal(openings.size, pilots.length);
+    assert.equal(facades.size, pilots.length);
+  });
   test(`${compact ? 'compact' : 'full'} studio stays visible from the skyways and cuts away on return`, (t) => {
     const room = studio(t, compact);
     const facade = room.root.getObjectByName('Studio exterior');

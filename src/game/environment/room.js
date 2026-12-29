@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { assembly, createTerminal } from './terminal-model.js';
 import { outsideStudio, studioExterior } from './room-exterior.js';
+import { studioSets } from './studio-sets.js';
 
 const halfPi = Math.PI / 2;
 const ink = '#141121';
@@ -169,8 +170,8 @@ function corkboard(rear, m, center) {
   panel.group.position.copy(center);
   panel.box(m.ink, [2.019, 1.313, 0.082], [0, 0, -0.105], 0.028);
   panel.box(m.wood, [1.934, 1.23, 0.067], [0, 0, -0.061], 0.018);
-  // The field notes are also readable through the window on the return walk.
-  panel.add(m.sheets, new T.PlaneGeometry(1.87, 1.16), [0, 0, -0.151], [0, Math.PI, 0]);
+  // The return-facing copy hangs on the far side of the sliding glass track.
+  panel.add(m.sheets, new T.PlaneGeometry(1.87, 1.16), [0, 0, -0.224], [0, Math.PI, 0]);
   for (const x of [-0.72, 0.72]) {
     rear.cable(m.ink, 0.014, [
       [center.x + x, center.y + 0.58, center.z - 0.11],
@@ -238,11 +239,6 @@ function loftFrame(rear, left, right, front, ceiling, m) {
     rear.add(m.glass, new T.PlaneGeometry(3.925, 3.04), [side * 3.4125, 2.36, -4.68]);
     const door = assembly(rear.group, false, true);
     const x = side * 0.725;
-    door.box(paint, [1.45, 0.82, 0.16], [x, 0.41, -4.49]);
-    door.box(ink, [1.46, 0.1, 0.18], [x, 0.86, -4.49]);
-    door.box(wood, [1.46, 0.045, 0.18], [x, 0.935, -4.49]);
-    door.box(led, [1.4, 0.024, 0.025], [x, 0.78, -4.394]);
-    door.box(steel, [0.04, 2.98, 0.075], [side * 0.032, 1.5, -4.49]);
     door.add(m.glass, new T.PlaneGeometry(1.45, 2.195), [x, 1.94, -4.49]);
     door.build();
     return door.group;
@@ -582,15 +578,18 @@ export function createRoom({ invalidate, compact }) {
     right = assembly(interior),
     front = assembly(interior),
     ceiling = assembly(interior),
-    furniture = assembly(interior);
+    furniture = assembly(interior, false, compact),
+    sleeping = assembly(interior, false, compact);
   const doors = loftFrame(rear, left, right, front, ceiling, m);
   let opening = 0;
   const noteCenter = new T.Vector3(3.1, 2.23, -4.35);
   const notes = corkboard(rear, m, noteCenter);
   workbench(furniture, left, m);
   skateboard(left.group, m);
-  sleepingArea(furniture, right, m);
-  for (const section of [rear, left, right, front, ceiling, furniture]) section.build();
+  sleepingArea(sleeping, right, m);
+  for (const section of [rear, left, right, front, ceiling, furniture, sleeping]) section.build();
+  const studio = studioSets(rear.group, doors, sleeping.group, m, compact);
+  studio.setRole(0);
   const machine = createTerminal({ invalidate, compact });
   const terminal = machine.root;
   terminal.scale.setScalar(0.48);
@@ -628,6 +627,8 @@ export function createRoom({ invalidate, compact }) {
       return !outside;
     },
     setRole(role) {
+      studio.setRole(role.id);
+      root.name = role.city + ' studio';
       exterior.setRole(role);
       m.accent.color.set(role.primary);
       m.led.emissive.set(role.secondary);
@@ -647,6 +648,7 @@ export function createRoom({ invalidate, compact }) {
       machine.update(seconds, pulse, inspect);
     },
     dispose() {
+      studio.dispose();
       interior.remove(terminal);
       machine.dispose();
       root.traverse((mesh) => mesh.geometry?.dispose());

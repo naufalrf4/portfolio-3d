@@ -15,7 +15,7 @@ export function outsideStudio(eye, pilot) {
 
 // The roof, service walls and doorway are a single draw with the same ink
 // shader as the city. Leave the entrance open to the actual furnished room.
-export function studioExterior() {
+function shellGeometry(id) {
   const batch = createInkBatch();
   const { block, quad } = batch;
   const skin = [0.43, 0.023, 0.019, 0.016];
@@ -89,8 +89,78 @@ export function studioExterior() {
     quad([-1.15, y, 4.4], [-0.72, y, 4.4], [0.16, 2.22, 4.4], [-0.27, 2.22, 4.4], lit);
   }
   block(0.65, 1.37, 4.42, 1.19, 0.23, 0.04, tube);
+  // The studio can be recognised on the return walk, even beyond the range
+  // where furniture is drawn. All equipment sits over the roof collectors.
+  for (const side of [-1, 1]) {
+    const x = side * 3.51;
+    if (id === 0) {
+      // A pair of terraced skylights.
+      for (let i = 0; i < 3; i++) {
+        block(x, 4.86 + i * 0.21, 2.76 - i * 0.31, 2.41, 0.21, 2.46 - i * 0.62, skin);
+        block(x, 5.03 + i * 0.21, 2.77 - i * 0.31, 2.42, 0.035, 2.48 - i * 0.62, tube);
+      }
+    } else if (id === 1) {
+      // A convex observation dome, open on its long axis.
+      const point = (a, z) => [x + Math.cos(a) * 1.26, 4.85 + Math.sin(a) * 1.34, z];
+      for (let i = 0; i < 12; i++) {
+        const a = (i * Math.PI) / 12,
+          b = ((i + 1) * Math.PI) / 12;
+        quad(
+          point(a, -0.39),
+          point(b, -0.39),
+          point(b, 2.99),
+          point(a, 2.99),
+          i % 3 === 0 ? tube : steel
+        );
+      }
+    } else if (id === 2) {
+      for (let i = 0; i < 2; i++) {
+        const chimney = x + side * (i - 0.5) * 1.18;
+        const height = i === 0 ? 1.57 : 2.36;
+        block(chimney, 4.85, 1.79, 0.83, height, 0.83, skin);
+        block(chimney, 4.85 + height, 1.91, 1.07, 0.16, 1.07, stripe);
+        block(chimney, 4.54 + height, 1.83, 0.91, 0.08, 0.91, lit);
+      }
+    } else if (id === 3) {
+      block(x, 4.85, 1.51, 0.12, 2.68, 0.12, steel);
+      for (let i = 0; i < 4; i++)
+        block(x, 5.41 + i * 0.46, 1.59, 2.15 - i * 0.48, 0.071, 0.28, i % 2 ? tube : stripe);
+      block(x, 7.53, 1.52, 0.14, 0.19, 0.14, lit);
+    } else if (id === 4) {
+      // Twin ridged glasshouses.
+      for (const s of [-1, 1]) {
+        const edge = x + s * 1.35;
+        block(edge, 4.85, 3.02, 0.09, 0.68, 3.44, steel);
+        quad([edge, 5.53, -0.42], [edge, 5.53, 3.02], [x, 6.47, 3.02], [x, 6.47, -0.42], stripe);
+      }
+      block(x, 6.47, 3.06, 0.095, 0.08, 3.52, tube);
+    } else {
+      // Three offset folded sails over the island atelier.
+      for (let i = 0; i < 3; i++) {
+        const a = x + side * (i - 1) * 0.84;
+        const tip = [a + side * 0.84, 7.39 - i * 0.74, 0.87];
+        quad([a, 4.87, -0.27], [a, 4.87, 2.93], tip, tip, i === 1 ? tube : stripe);
+        quad([a, 4.87, 2.93], [a + 0.64 * side, 4.87, 1.81], tip, tip, steel);
+      }
+    }
+  }
+  return batch.build();
+}
+
+export function studioExterior() {
   const style = createInkMaterial();
-  const shell = new T.Mesh(batch.build(), style.material);
+  let current = 0;
+  const shell = new T.Mesh(shellGeometry(current), style.material);
   shell.name = 'Studio exterior';
-  return { shell, setRole: style.setRole };
+  return {
+    shell,
+    setRole(role) {
+      style.setRole(role);
+      if (role.id === current) return;
+      const previous = shell.geometry;
+      shell.geometry = shellGeometry(role.id);
+      previous.dispose();
+      current = role.id;
+    },
+  };
 }
