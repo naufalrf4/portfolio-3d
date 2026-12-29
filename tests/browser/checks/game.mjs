@@ -67,6 +67,10 @@ export default async function game() {
     click('#expand');
     $$('.travel button,.online,.radio button,.chat,#stick').forEach((b) => inspect(b));
     check($('.screen-controls small').textContent.startsWith('01'), 'first profile item');
+    check(
+      $('.frame-count small').getBoundingClientRect().height < 20,
+      'single-line hologram count'
+    );
     click('[data-command=later]');
     check($('.screen-controls small').textContent.startsWith('02'), 'second profile item');
     key('BracketLeft');
@@ -98,7 +102,7 @@ export default async function game() {
       'Publications',
       'CV',
       'Links',
-      'NGL',
+      'Anonymous Message',
     ];
     const destinations = $$('.destinations button');
     check(
@@ -124,7 +128,8 @@ export default async function game() {
       const call = $('#operator');
       check(
         visible(call) &&
-          call.dataset.clip === names[i].toLowerCase() &&
+          call.dataset.clip ===
+            (names[i] === 'Anonymous Message' ? 'ngl' : names[i].toLowerCase()) &&
           call.querySelector('strong').textContent === $('#world').dataset.pilot &&
           call.querySelector('p').textContent.length > 0,
         'pilot introduction at ' + names[i]
@@ -171,6 +176,27 @@ export default async function game() {
     );
     click('#guide-close');
     check(!$('#guide').open, 'close directory');
+    const slot = $('.place').getBoundingClientRect();
+    click('.loadout');
+    await tick();
+    check($('.notice').hidden && visible($('.earth.show')), 'switch replaces the last pilot hint');
+    if (innerWidth <= 530 && innerWidth < innerHeight) {
+      const tag = $('.earth.show').getBoundingClientRect();
+      const bar = $('.position-hud').getBoundingClientRect();
+      check(
+        Number(getComputedStyle($('.earth')).zIndex) >
+          Number(getComputedStyle($('.travel')).zIndex),
+        'universe tag is on top of the location label'
+      );
+      check(
+        Math.abs(tag.x - slot.x) <= 1 &&
+          tag.width === slot.width &&
+          tag.top >= bar.top &&
+          tag.bottom <= bar.bottom,
+        'universe tag fits the location slot above the holograms'
+      );
+      inspect($('.loadout'));
+    }
     key('Home');
     await tick();
     check(!$('#world.roaming'), 'selector reset');

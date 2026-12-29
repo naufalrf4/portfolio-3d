@@ -164,22 +164,28 @@ export function createPowers(actor, platforms) {
   root.add(scan, trail, jet);
   const pen = new T.Object3D();
   let pilot = 0;
-  function update(state, time, reduced) {
+  function update(state, time, reduced, selection = 1) {
     const { x, y, z, heading, flight, power, leap } = state;
     shadow.update(state, pilot);
     const riding = flight && flight.via !== 'gate';
     const jumping = leap && power <= 0;
-    const mode = riding ? flight.pilot : jumping ? leap.pilot : state.powerPilot;
-    const phase = riding ? flight.t : jumping ? leap.t : power;
-    const intensity = reduced ? 0 : Math.sin(Math.PI * phase) * (jumping ? 0.52 : 1);
+    // Preview the selected pilot's ability on the studio clock. No input,
+    // physics or cooldown is triggered, and the same trail buffer is reused.
+    const preview = !state.travelling && selection < 1;
+    const mode = riding ? flight.pilot : jumping || preview ? pilot : state.powerPilot;
+    const phase = riding ? flight.t : jumping ? leap.t : preview ? selection : power;
+    const intensity = reduced ? 0 : Math.sin(Math.PI * phase) * (jumping || preview ? 0.52 : 1);
     const casting = intensity > 0.01;
     const gliding = casting && mode === 5;
-    const flying = !!(riding || jumping);
+    const flying = !!(riding || jumping || preview);
     wings.visible = gliding && flying;
     if (wings.visible) {
       wings.position.set(x, 1.46 + y, z);
       wings.rotation.set(-0.15, heading, 0.12 * Math.sin(time * 3.4), 'YXZ');
-      wings.scale.setScalar(Math.min(1, intensity * 2.65) * (jumping ? 0.69 : 1));
+      // Open with the tracking camera and fold back before the landing shot.
+      wings.scale.setScalar(
+        riding ? T.MathUtils.smoothstep(intensity, 0, 0.82) : Math.min(1, intensity * 2.65) * 0.69
+      );
     }
     if (gliding && !flying && !copies.length) {
       echo(0, 0xff498d);
@@ -193,20 +199,24 @@ export function createPowers(actor, platforms) {
       offset.value.set(gap * Math.cos(heading), 0.095 * intensity, -gap * Math.sin(heading));
       ink.opacity = intensity * 0.52;
     });
-    const scanRadius = jumping ? 0.36 + 0.66 * leap.t : 0.35 + (1 - power) * 5.5;
+    const scanRadius = preview
+      ? 0.38 + 1.22 * phase
+      : jumping
+        ? 0.36 + 0.66 * leap.t
+        : 0.35 + (1 - power) * 5.5;
     scan.visible = casting && mode === 0;
     if (scan.visible) {
       scan.position.set(x, 0.043 + y, z);
       scan.scale.setScalar(scanRadius);
       scan.material.opacity = 0.88 * intensity;
     }
-    jet.visible = casting && mode === 2;
+    jet.visible = casting && mode === 2 && !preview;
     if (jet.visible) {
       jet.position.set(x, y + 0.17, z);
       jet.rotation.y = heading;
       jet.scale.y = (1.21 + 0.28 * Math.sin(time * 26)) * intensity;
     }
-    trail.visible = casting && (!riding || ![1, 3].includes(mode));
+    trail.visible = casting && (!riding || (mode !== 1 && mode !== 3));
     if (!trail.visible) return;
     accent.opacity = 0.88 * intensity;
     trail.position.set(x, y, z);
@@ -216,10 +226,27 @@ export function createPowers(actor, platforms) {
       const side = i % 2 ? 1 : -1;
       const a = i * 2.4 + time * 1.74;
       const r = 0.39 + 0.33 * Math.sin(i * 7.1);
-      if (mode === 4) {
+      if (preview && mode === 1) {
+        // Photon Bay. A wake fans away from the two boot rails.
+        pen.position.set(side * (0.44 + f * 0.66), 0.08 + r * 1.24, -1.52 + f * 2.3);
+        pen.scale.set(0.016, 0.014, 0.43 * (1 - f));
+        pen.rotation.set(-0.08, side * 0.38, 0);
+      } else if (preview && mode === 2) {
+        // Sparks rise from the Foundry deck.
+        pen.position.set(side * (0.44 + f * r), 0.12 + f * (1.55 - r), 0.42 * Math.sin(a));
+        pen.scale.set(0.02, 0.13 * (1 - f), 0.02);
+        pen.rotation.set(0, 0, -side * (0.24 + f * 0.48));
+      } else if (preview && mode === 3) {
+        // Switchyard. Pairs of horizontal markers lock onto the rail.
+        pen.position.set(side * (0.64 + 0.48 * (1 - phase)), 0.1 + 0.079 * (i >> 1), -0.14);
+        pen.scale.set(0.04 + 0.18 * r, 0.017, 0.015);
+        pen.rotation.set(0, 0, 0);
+      } else if (mode === 4) {
         const radius = 0.56 + 0.53 * f + r;
-        pen.position.set(Math.cos(a) * radius, 2.9 * f - 0.27, Math.sin(a) * radius);
+        const height = preview ? 0.12 + 1.33 * f : 2.9 * f - 0.27;
+        pen.position.set(Math.cos(a) * radius, height, Math.sin(a) * radius);
         pen.scale.set(0.034, 0.14, 0.052);
+        if (preview) pen.scale.multiplyScalar(0.65);
         pen.rotation.set(f, a, a * 0.6);
       } else if (mode === 2) {
         pen.position.set(

@@ -65,7 +65,7 @@ test('every travel mode waits for landing, including the halfway portal handover
   }
   assert.deepEqual(
     sfx.filter((name) => name !== 'arrival'),
-    ['phase', 'ride', 'boost', 'dash', 'float', 'rush']
+    ['phase', 'ride', 'boost', 'dash', 'float', 'echo']
   );
 });
 

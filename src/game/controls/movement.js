@@ -159,8 +159,12 @@ export function createMovement(platforms, obstacles) {
     state.paths = true;
   }
   function setPilot(index) {
-    if (Number.isInteger(index) && modes[index]) pilot = index;
+    // The HUD can receive another key before the launch frame is drawn.
+    if (state.flight || !Number.isInteger(index) || !modes[index]) return false;
+    if (pilot !== index) state.power = 0;
+    pilot = index;
     state.jumpHint = null;
+    return true;
   }
   function enterComputer() {
     const pathsOpen = state.paths;
@@ -228,7 +232,7 @@ export function createMovement(platforms, obstacles) {
     }
     return true;
   }
-  function fly(index, instant = false, activePilot = 0) {
+  function fly(index, instant = false, activePilot = pilot) {
     if (state.flight || !Number.isInteger(index) || !stops[index] || !decks[index]) return;
     const { x, z } = stops[index];
     const dx = x - state.x,
@@ -246,16 +250,16 @@ export function createMovement(platforms, obstacles) {
       state.landing = 1;
       return;
     }
-    const pilot = Number.isInteger(activePilot) && modes[activePilot] ? activePilot : 0;
+    const rider = Number.isInteger(activePilot) && modes[activePilot] ? activePilot : pilot;
     // The circuit is not in city space. Use its portal to exit in any suit.
-    const [via, altitude, rate] = modes[state.cyber ? 0 : pilot];
+    const [via, altitude, rate] = modes[state.cyber ? 0 : rider];
     const distance = Math.hypot(dx, dz);
     const height = via === 'gate' ? 0 : altitude + Math.min(1.6, distance * 0.026);
     const curve = via === 'glide' ? 0.082 : via === 'aircar' ? -0.037 : 0;
     state.landing = 0;
     state.flight = {
       index,
-      pilot,
+      pilot: rider,
       via,
       height,
       curve,

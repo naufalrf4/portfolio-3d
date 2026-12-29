@@ -64,14 +64,15 @@
     transform: rotate(0) scale(1);
   }
 }
-.roaming .earth {
-  left: 50%;
+.hero.roaming .earth {
+  top: calc(var(--hud-top) + 64px);
+  left: calc(var(--edge) + 10px);
   right: auto;
-  top: 26%;
-  translate: -50% 0;
-  transform-origin: center;
+  bottom: auto;
+  transform-origin: left center;
 }
 .roaming .earth:not(.show),
+.roaming:has(.notice:not([hidden])) .earth,
 .mapping .earth,
 .reading .earth,
 .inspecting .earth {
@@ -122,6 +123,26 @@
     font-size: 9px;
   }
 }
+@media (orientation: portrait) and (max-width: 530px) {
+  .hero.roaming .earth {
+    z-index: 4;
+    top: calc(var(--hud-top) + 1px);
+    left: calc(var(--edge) + var(--home-button) + 3px);
+    width: var(--location-width);
+    height: 44px;
+    justify-content: center;
+    text-align: center;
+    padding: 0;
+  }
+  .hero.roaming .earth::before {
+    transform: none;
+    background: var(--ink);
+    border-right: none;
+  }
+  .hero.roaming .earth small {
+    margin-top: 1px;
+  }
+}
 @media (max-height: 580px) and (orientation: landscape) {
   .earth {
     top: auto;
@@ -134,10 +155,6 @@
   }
   .earth small {
     font-size: 9px;
-  }
-  .roaming .earth {
-    top: 25%;
-    bottom: auto;
   }
 }
 #welcome {

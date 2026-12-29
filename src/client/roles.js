@@ -84,7 +84,10 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
   const $ = (selector) => hero.querySelector(selector);
 
   function select(i, restore = false) {
-    if (active === i || hero.matches('.flying')) return;
+    if (active === i || (stage?.available && !stage.switchTo(i))) return;
+    sounds.stop('power');
+    clearTimeout(noticeTimer);
+    $('.notice').hidden = true;
     active = i;
     const pilot = pilots[i];
     hero.dataset.pilot = pilot.name;
@@ -112,7 +115,6 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
       void hero.offsetWidth;
       hero.classList.add('impact');
     }
-    stage?.switchTo(i);
   }
   try {
     const id = Number(sessionStorage.getItem('nau:pilot'));

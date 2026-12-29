@@ -8,7 +8,7 @@ const transport = {
   boost: 'boost',
   rail: 'dash',
   levitate: 'float',
-  glide: 'rush',
+  glide: 'echo',
 };
 
 // Read motion edges from the single game clock. Passing an island in flight

@@ -29,6 +29,13 @@ export function welcome(hero, signal, sound, comms) {
     badge.classList.add('show');
     hide = setTimeout(() => badge.classList.remove('show'), 1850);
     if (!animate) return;
+    if (hero.classList.contains('roaming')) {
+      transition = badge.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0)' }], {
+        duration: 210,
+        easing: 'ease-out',
+      });
+      return;
+    }
     transition = badge.animate(
       [
         { transform: 'translateX(50%) skew(-18deg)', opacity: 0 },

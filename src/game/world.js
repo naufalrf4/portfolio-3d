@@ -232,6 +232,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     // destination before the caller resumes input, without issuing a GPU draw.
     journey.skip = true;
     advanceJourney(performance.now());
+    if (state.flight && journey.shot.roof) movement.tick(0);
     resolveJourney();
   }
   function resume(home) {
@@ -300,9 +301,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     target.distance = 0;
     walker.cancel();
     movement.openPaths();
-    // The default pilot borrows local transit when visiting other parts of the world.
-    const travel = active || [0, 0, 2, 3, 5, 4, 3, 2, 3, 0, 5, 4, 2][index];
-    movement.fly(index, reduced.matches, travel);
+    movement.fly(index, reduced.matches);
     const f = state.flight;
     state.heading = f && f.via !== 'gate' ? Math.atan2(f.dx, f.dz) : Math.PI;
     invalidate((f?.duration || 0) + 1.65);
@@ -470,7 +469,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     controls.unlock();
     const inStudio = state.area === 0 && !state.flight;
     const atDesk = inspecting && inStudio;
-    if (!shot.stay && (state.flight || state.cyber || (!shot.roof && !inStudio))) reset();
+    if (!shot.stay && (state.flight || (!shot.roof && !inStudio))) reset();
     if (shot.portal && !cyber) {
       try {
         cyber = own(createCyberspace({ compact }));
@@ -587,7 +586,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       aim.x -= 0.04 * inspect;
     }
     if (state.flight && state.flight.via !== 'gate')
-      frameRide(view.position, aim, state, flight, portrait);
+      frameRide(view.position, aim, state, flight, portrait, w / h);
     view.lookAt(aim);
     if (!reduced.matches)
       view.rotateZ(
@@ -717,7 +716,8 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     if ((input.x || input.z) && inspecting) inspect(false);
     const walking = state.travelling;
     const transfer = state.flight;
-    if (transfer && !journey) transfer.elapsed += wallStep;
+    if (transfer && !journey)
+      transfer.elapsed = reduced.matches ? transfer.duration : transfer.elapsed + wallStep;
     if (input.x || input.z || state.flight || inspecting) walker.cancel();
     if (walker.active) {
       const arrived = walker.advance(dt);
@@ -766,7 +766,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     report('players', String(players.update(state, dt, t, reduced.matches)));
     gear.update(actor, state, t, pulse, journey || inspecting);
     effects.update(view, state, t, reduced.matches);
-    powers.update(state, t, reduced.matches);
+    powers.update(state, t, reduced.matches, inspecting || journey ? 1 : phase);
     vehicles.root.visible = !state.cyber;
     if (vehicles.root.visible) vehicles.update(state, t, reduced.matches);
     if (!budget.direct) {
@@ -908,15 +908,15 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       else invalidate(0.5);
     },
     switchTo(index) {
-      if (disposed) return;
+      if (disposed || !movement.setPilot(index)) return false;
       active = index;
-      movement.setPilot(index);
       const role = pilots[index];
       cyber?.setRole(role);
       if (frames && !reduced.matches) changedAt = elapsed;
       for (const piece of themed) piece.setRole(role);
       if (!state.travelling && !inspecting) orient(...shots[index]);
       invalidate(1.45);
+      return true;
     },
   };
 }

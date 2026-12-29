@@ -41,7 +41,7 @@
   inset: 0;
   margin: auto;
   perspective: 600px;
-  transform: rotate(-12deg) skew(-10deg);
+  transform: var(--tilt, rotate(-12deg) skew(-10deg));
   z-index: -1;
 }
 #route-gate .tunnel i {
@@ -50,7 +50,7 @@
   border: 5px solid var(--cyan);
   outline: 2px dashed var(--red);
   outline-offset: 9px;
-  border-radius: 50%;
+  border-radius: var(--shape, 50%);
   box-shadow:
     -9px 10px var(--red),
     10px -6px #111321;
@@ -62,13 +62,35 @@
 #route-gate .tunnel i:last-child {
   animation-delay: 0.16s;
 }
-#route-gate[data-skill='Boost'] .tunnel i,
-#route-gate[data-skill='Dash'] .tunnel i {
-  border-radius: 12% 7%;
+#route-gate[data-skill='Rush'] {
+  --tilt: skew(-26deg) scaleY(0.53);
+  --shape: 12% 54%;
+  --arrival: translateX(-92%) skew(-14deg);
+  --twist: 0deg;
 }
-#route-gate[data-skill='Rush'] .tunnel i,
-#route-gate[data-skill='Echo'] .tunnel i {
-  border-radius: 25% 70%;
+#route-gate[data-skill='Boost'] {
+  --tilt: scaleX(0.82);
+  --shape: 48% 48% 7% 7%;
+  --arrival: translateY(75%) rotate(12deg);
+  --twist: 4deg;
+}
+#route-gate[data-skill='Dash'] {
+  --tilt: skew(-16deg) scaleY(0.66);
+  --shape: 2%;
+  --arrival: translate(74%, -36%) rotate(-15deg);
+  --twist: 0deg;
+}
+#route-gate[data-skill='Float'] {
+  --tilt: rotate(-40deg) scaleX(0.73);
+  --shape: 74% 9%;
+  --arrival: translate(-23%, 36%) rotate(-17deg);
+  --twist: -39deg;
+}
+#route-gate[data-skill='Echo'] {
+  --tilt: rotate(38deg);
+  --shape: 5% 29%;
+  --arrival: translate(41%, 32%) rotate(37deg);
+  --twist: 61deg;
 }
 #route-gate .pilot-cut {
   width: min(27vw, 20vh, 135px);
@@ -82,12 +104,16 @@
   animation: pilot-snap 0.42s cubic-bezier(0.2, 0.8, 0.2, 1.1) both;
 }
 #route-gate strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   max-width: min(91vw, 28ch);
   margin-top: -0.1em;
-  padding: 0.08em 0.29em;
+  padding: 0.1em 0.29em 0.12em;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  text-align: center;
+  text-wrap: balance;
   font: inherit;
   font-family: Cover, sans-serif;
   font-size: clamp(34px, min(10vw, 11vh), 100px);
@@ -106,6 +132,9 @@
   background: var(--cyan);
   color: #090718;
   padding: 0.3em 0.8em;
+  max-width: 90vw;
+  text-align: center;
+  text-wrap: balance;
   transform: rotate(-4deg);
 }
 @keyframes route-gate {
@@ -129,20 +158,20 @@
 }
 @keyframes tunnel-flight {
   from {
-    transform: translateZ(-900px) rotate(-20deg);
+    transform: translateZ(-900px) rotate(calc(var(--twist, 28deg) * -0.7));
     opacity: 0;
   }
   32% {
     opacity: 0.68;
   }
   to {
-    transform: translateZ(480px) rotate(28deg);
+    transform: translateZ(480px) rotate(var(--twist, 28deg));
     opacity: 0;
   }
 }
 @keyframes pilot-snap {
   from {
-    transform: translateY(-22%) scale(0.62) rotate(-6deg);
+    transform: var(--arrival, translateY(-22%) rotate(-6deg)) scale(0.62);
   }
 }
 @media (prefers-reduced-motion: reduce) {

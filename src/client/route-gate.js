@@ -17,7 +17,7 @@ export function openGate(pilot, path, signal) {
   gate.style.setProperty('--face', pilot.id * 20 + '%');
   gate.querySelector('strong').textContent = metadata(path).label;
   gate.querySelector('small').textContent =
-    pilot.name + ' / ' + pilot.ability + ' · EARTH-' + pilot.earth;
+    pilot.name + ' / ' + pilot.ability + ' · ' + pilot.city + ' / EARTH-' + pilot.earth;
   gate.hidden = false;
   gate.addEventListener(
     'animationend',

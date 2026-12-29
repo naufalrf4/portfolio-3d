@@ -401,7 +401,8 @@ export function createAnimator(actor) {
     const launch = 1 - impactCurve(travel, 0.015, 0.32);
     const reach = impactCurve(travel, 0.48, 0.92);
     const peak = Math.sin(travel * Math.PI);
-    const jump = jumps[state.leap?.pilot ?? role];
+    // The takeoff determines the arc even if the player changes suit in mid-air.
+    const jump = jumps[role];
     const flair = jumping ? peak * peak * (reduced ? 0.36 : state.leap ? 1 : 0.59) : 0;
 
     const hipShift = ease(

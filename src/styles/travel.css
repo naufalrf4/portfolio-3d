@@ -238,6 +238,8 @@
 }
 .screen-controls {
   bottom: calc(var(--dock) + 58px);
+  width: max-content;
+  white-space: nowrap;
 }
 .screen-controls .frame-count {
   display: grid;
@@ -686,5 +688,37 @@
   }
   .travel .position-hud button span {
     display: none;
+  }
+}
+
+/* The location and the short universe announcement share the same slot.
+   The pilot and map buttons must stay put during a switch. */
+@media (orientation: portrait) and (max-width: 530px) {
+  .roaming {
+    --home-button: 78px;
+    --location-width: 104px;
+  }
+  .travel .position-hud {
+    max-width: none;
+  }
+  .travel .position-hud [data-command='reset'] {
+    width: var(--home-button);
+    padding: 0;
+  }
+  .travel .position-hud .place {
+    width: var(--location-width);
+    flex: none;
+    padding-inline: 4px;
+  }
+}
+@media (orientation: portrait) and (max-width: 389px) {
+  .roaming {
+    --home-button: 44px;
+  }
+  .travel .position-hud [data-command='reset'] span {
+    display: none;
+  }
+  .travel .position-hud [data-command='reset'] svg {
+    display: block;
   }
 }

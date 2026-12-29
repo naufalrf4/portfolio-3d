@@ -54,7 +54,7 @@ function move(v, coords, amount) {
 
 const rideOffsets = [0, -0.59, 0.27, 0.59, -0.33, 0.53];
 
-export function frameRide(eye, aim, state, lift, portrait) {
+export function frameRide(eye, aim, state, lift, portrait, aspect = 1) {
   const {
     x,
     y,
@@ -67,13 +67,18 @@ export function frameRide(eye, aim, state, lift, portrait) {
   // when a return trip heads toward the camera.
   const sweep = 0.68 * Math.atan2(-dx, Math.abs(dz)) + rideOffsets[pilot] * lift;
   const turn = Math.atan2(eye.x - x, eye.z - z) + sweep * weight;
-  const range = T.MathUtils.lerp(Math.hypot(eye.x - x, eye.z - z), portrait ? 6.2 : 4.75, weight);
+  // Let the aircar and glider clear both edges on narrow phones. Ease the
+  // look-ahead back in as the viewport widens, including during rotation.
+  const wideRide = portrait && (pilot === 1 || pilot === 5);
+  const fit = wideRide ? 1 - T.MathUtils.smoothstep(aspect, 0.58, 0.9) : 0;
+  const distance = wideRide ? clamp(3.95 / aspect, 6.2, 10) : portrait ? 6.2 : 4.75;
+  const range = T.MathUtils.lerp(Math.hypot(eye.x - x, eye.z - z), distance, weight);
   eye.set(
     x + Math.sin(turn) * range,
     T.MathUtils.lerp(eye.y, y + 2.12 + lift * 1.17, weight),
     z + Math.cos(turn) * range
   );
-  const ahead = 0.91 / (Math.hypot(dx, dz) || 1);
+  const ahead = (0.91 - 0.75 * fit) / (Math.hypot(dx, dz) || 1);
   aim.lerp(vector.set(x + dx * ahead, y + 0.95, z + dz * ahead), weight);
 }
 
