@@ -33,7 +33,11 @@ export function gameAudio(hero, signal, radio) {
       return clip;
     }
     // Two existing paths have new recordings. Avoid a day of stale guidance after deploy.
-    const revision = /\/(?:guestbook|computer)\.mp3$/.test(path) ? '?v=2' : '';
+    const revision = /\/(?:cv|computer)\.mp3$/.test(path)
+      ? '?v=3'
+      : path.endsWith('/guestbook.mp3')
+        ? '?v=2'
+        : '';
     const request = fetch(asset(path) + revision, { signal })
       .then((response) => {
         if (!response.ok) throw new Error('Missing sound');

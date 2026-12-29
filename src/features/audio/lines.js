@@ -40,12 +40,15 @@ export const briefings = {
     clip: 'publications',
     text: 'Publications. Explore articles and technical field notes.',
   },
-  '/cv': { clip: 'cv', text: 'The résumé. Review Naufal’s experience or download a copy.' },
+  '/cv': {
+    clip: 'cv',
+    text: 'Here’s Naufal’s résumé. Use the arrows to turn the page, or zoom in for a closer look.',
+  },
   '/links': { clip: 'links', text: 'The link hub. Find Naufal’s profiles and other sites.' },
   '/ngl': { clip: 'ngl', text: 'Anonymous messages. Leave a private note without your name.' },
   '/computer': {
     clip: 'computer',
-    text: 'You’re inside the computer. Open Play for Packet Rush, or try a terminal.',
+    text: 'Welcome to the arcade. Pick a game, explore publications, or talk to the assistant.',
   },
 };
 
