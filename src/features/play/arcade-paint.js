@@ -1,29 +1,19 @@
+import { drawCourse, drawRunner } from './sprint-paint.js';
+import { face } from './track-ink.js';
+
 const cyan = '#65fff2';
 const ink = '#090820';
 const danger = '#ff4260';
 
-function face(ctx, color, points, edge) {
-  ctx.beginPath();
-  ctx.moveTo(points[0], points[1]);
-  for (let i = 2; i < points.length; i += 2) ctx.lineTo(points[i], points[i + 1]);
-  ctx.closePath();
-  ctx.fillStyle = color;
-  ctx.fill();
-  if (edge) {
-    ctx.strokeStyle = edge;
-    ctx.stroke();
-  }
-}
-
 // The same dusk skyline stays in memory for the whole run. Only the road
 // markings, traffic and the ship change from frame to frame.
-function skyline(ctx, width, height, lane) {
+function skyline(ctx, width, height, lane, sprint) {
   const x = width / 2,
     y = height * 0.29;
   const sky = ctx.createLinearGradient(0, 0, 0, height);
-  sky.addColorStop(0, '#150e49');
-  sky.addColorStop(0.22, '#883aab');
-  sky.addColorStop(0.36, '#ff6270');
+  sky.addColorStop(0, sprint ? '#081735' : '#150e49');
+  sky.addColorStop(0.22, sprint ? '#07638b' : '#883aab');
+  sky.addColorStop(0.36, sprint ? '#8fe9ff' : '#ff6270');
   sky.addColorStop(0.68, '#39256b');
   sky.addColorStop(1, '#191533');
   ctx.fillStyle = sky;
@@ -34,13 +24,20 @@ function skyline(ctx, width, height, lane) {
   ctx.arc(x, y - radius * 0.44, radius, 0, 2 * Math.PI);
   ctx.clip();
   const sun = ctx.createLinearGradient(0, y - radius * 1.44, 0, y);
-  sun.addColorStop(0, '#fff2a4');
-  sun.addColorStop(1, '#ff744d');
+  sun.addColorStop(0, sprint ? '#ebfffd' : '#fff2a4');
+  sun.addColorStop(1, sprint ? '#6cfbda' : '#ff744d');
   ctx.fillStyle = sun;
   ctx.fillRect(x - radius, 0, radius * 2, y);
-  ctx.fillStyle = '#9c397a';
-  for (let i = 0; i < 7; i++)
-    ctx.fillRect(x - radius, y - radius * (0.86 - i * 0.145), radius * 2, 1 + i * 0.35);
+  if (sprint) {
+    ctx.beginPath();
+    ctx.arc(x + radius * 0.45, y - radius * 0.84, radius * 0.91, 0, Math.PI * 2);
+    ctx.fillStyle = sky;
+    ctx.fill();
+  } else {
+    ctx.fillStyle = '#9c397a';
+    for (let i = 0; i < 7; i++)
+      ctx.fillRect(x - radius, y - radius * (0.86 - i * 0.145), radius * 2, 1 + i * 0.35);
+  }
   ctx.restore();
 
   for (const side of [-1, 1]) {
@@ -54,7 +51,9 @@ function skyline(ctx, width, height, lane) {
         const v = Math.abs(Math.sin((i + 16 * layer + 4 * side) * 43.1));
         const top = -(0.5 + v * 2.15) * size;
         const tone = i % 3 ? '#8264e5' : side === 1 ? '#fb5689' : '#43bedb';
-        ctx.fillStyle = ['#793e90', '#37256a', '#131130'][layer];
+        ctx.fillStyle = (
+          sprint ? ['#295977', '#183456', '#08142b'] : ['#793e90', '#37256a', '#131130']
+        )[layer];
         ctx.fillRect(px, top, size, height);
         ctx.fillRect(px + size * 0.57, top - size * 0.25, size * 0.29, size * 0.3);
         ctx.fillStyle = tone;
@@ -142,7 +141,7 @@ function ship(ctx, primary, secondary, bank) {
   ctx.fillRect(-6, 12, 12, 3);
 }
 
-export function makeTrack(ctx) {
+export function makeTrack(ctx, sprint) {
   const canvas = ctx.canvas;
   const backdrop = document.createElement('canvas');
   const paint = backdrop.getContext('2d', { alpha: false });
@@ -169,7 +168,7 @@ export function makeTrack(ctx) {
     canvas.height = backdrop.height = Math.round(height * ratio);
     for (const c of [ctx, paint])
       c.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
-    skyline(paint, width, height, lane);
+    skyline(paint, width, height, lane, sprint);
     return true;
   }
 
@@ -179,7 +178,7 @@ export function makeTrack(ctx) {
     ctx.save();
     ctx.translate(width / 2, horizon);
     const reach = height * 0.5;
-    const offset = still ? 0 : run.progress;
+    const offset = still ? 0 : sprint ? (run.progress * 3) % 1 : run.progress;
     for (let i = 0; i < 11; i++) {
       const s = 1 / (0.5 + (i - offset) * 0.48);
       if (s > 1.46) continue;
@@ -194,6 +193,32 @@ export function makeTrack(ctx) {
         ctx.fillRect(side * 0.5 * w - 1.5 * s, y - 14 * s, 3 * s, 12 * s);
       }
     }
+    if (sprint) drawCourse(ctx, run, lane, reach);
+    else packets(run, reach);
+    if (burst && !still) {
+      const t = burst.age / 0.35;
+      ctx.save();
+      ctx.translate((burst.lane - 1) * lane, reach);
+      ctx.globalAlpha = 1 - t;
+      ctx.fillStyle = burst.event === 'caught' ? cyan : danger;
+      for (let i = 0; i < 12; i++) {
+        ctx.rotate(Math.PI / 6);
+        ctx.fillRect(lane * (0.37 + t * 0.42), 0, lane * 0.19 * (1 - t), 3);
+      }
+      ctx.restore();
+    }
+    const offsetLane = still ? run.lane : position;
+    ctx.translate((offsetLane - 1) * lane, reach);
+    if (sprint)
+      drawRunner(ctx, run, burst, lane, reach, primary, secondary, run.lane - offsetLane, still);
+    else {
+      ctx.translate(0, height * 0.047);
+      ctx.scale(lane / 98, lane / 98);
+      ship(ctx, primary, secondary, run.lane - offsetLane);
+    }
+    ctx.restore();
+  }
+  function packets(run, reach) {
     const first = run.moves.length;
     for (let i = run.turn.board.length - 1; i >= first && !run.finished; i--) {
       const target = Number(run.turn.board[i]);
@@ -230,22 +255,6 @@ export function makeTrack(ctx) {
         ctx.restore();
       }
     }
-    if (burst && !still) {
-      const t = burst.age / 0.35;
-      ctx.save();
-      ctx.translate((burst.lane - 1) * lane, reach);
-      ctx.globalAlpha = 1 - t;
-      ctx.fillStyle = burst.event === 'caught' ? cyan : danger;
-      for (let i = 0; i < 12; i++) {
-        ctx.rotate(Math.PI / 6);
-        ctx.fillRect(lane * (0.37 + t * 0.42), 0, lane * 0.19 * (1 - t), 3);
-      }
-      ctx.restore();
-    }
-    ctx.translate(((still ? run.lane : position) - 1) * lane, reach + height * 0.047);
-    ctx.scale(lane / 98, lane / 98);
-    ship(ctx, primary, secondary, still ? 0 : run.lane - position);
-    ctx.restore();
   }
   return { resize, draw };
 }

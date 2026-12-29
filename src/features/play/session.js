@@ -7,9 +7,9 @@ import {
 } from '../../../packages/contracts/src/arcade.ts';
 import { challenge, read, send } from '../../services/api.js';
 import { instructions } from './arcade.js';
-import { mountRush } from './arcade-run.js';
+import { mountRace } from './arcade-run.js';
 import { mountGrid } from './grid.js';
-import { interrupted } from './interruptions.js';
+import { alignBoard, interrupted } from './interruptions.js';
 
 const practiceBoard = (game, round) =>
   boardFor(game, round, (max) => Math.floor(Math.random() * max));
@@ -75,7 +75,8 @@ export function startArcade(root, signal, cue, config) {
       cue?.('select');
       game = root.dataset.game = button.dataset.pick;
       for (const b of buttons) b.setAttribute('aria-pressed', String(b === button));
-      get('.arc-instructions').textContent = instructions[game];
+      get('.arc-instructions strong').textContent = instructions[game].goal;
+      get('.arc-instructions span').textContent = instructions[game].controls;
       notice.value = '';
       scoreboard();
     };
@@ -88,7 +89,7 @@ export function startArcade(root, signal, cue, config) {
     notice.value = message;
     if (!interrupted()) {
       nickname.focus({ preventScroll: true });
-      root.scrollIntoView({ block: 'start', behavior: 'instant' });
+      alignBoard(root);
     }
     scoreboard();
   }
@@ -115,6 +116,10 @@ export function startArcade(root, signal, cue, config) {
     get('[data-round]').textContent = Math.min(turn.round + 1, rounds) + ' / ' + rounds;
     get('[data-score]').textContent = format(turn.score);
     get('[data-lives]').textContent = turn.lives;
+    for (const [i, mark] of root.querySelectorAll('.arc-rounds i').entries()) {
+      mark.classList.toggle('complete', i < turn.round);
+      mark.classList.toggle('current', i === turn.round && !turn.done);
+    }
     if (turn.done) {
       const info = ranked
         ? turn.score
@@ -131,15 +136,21 @@ export function startArcade(root, signal, cue, config) {
       return;
     }
     const play = () => {
-      const mount = game === 'rush' ? mountRush : mountGrid;
-      mount(stage, turn, active, cue, (moves) => finish(turn, moves));
-      root.scrollIntoView({ block: 'start', behavior: 'instant' });
+      const submit = (moves) => finish(turn, moves);
+      if (game === 'rush' || game === 'sprint')
+        mountRace(stage, turn, active, cue, submit, (lives) => {
+          get('[data-lives]').textContent = lives;
+        });
+      else mountGrid(stage, turn, active, cue, submit, !ranked);
+      alignBoard(root);
     };
     if (previous) {
       const points = turn.score - previous.score;
+      const lost = previous.lives - turn.lives;
+      const penalty = lost ? `${lost} ${lost === 1 ? 'life' : 'lives'} lost. ` : '';
       message(
-        points ? '+' + format(points) + ' points' : 'One life lost',
-        'Round ' + (turn.round + 1) + ' of ' + rounds + ' · ' + (ranked ? 'Ranked' : 'Practice'),
+        points ? '+' + format(points) + ' points' : 'Try the next round',
+        `${penalty}Round ${turn.round + 1} of ${rounds} · ${ranked ? 'Ranked' : 'Practice'}`,
         'Next round',
         play
       );
@@ -215,7 +226,6 @@ export function startArcade(root, signal, cue, config) {
       lock(false);
     }
   };
-  if (!rankedReady)
-    get('#arc-hint').textContent = '2 to 18 characters. Practice runs stay on this device.';
+  if (!rankedReady) get('#arc-hint').textContent = 'Use 2 to 18 characters.';
   scoreboard();
 }

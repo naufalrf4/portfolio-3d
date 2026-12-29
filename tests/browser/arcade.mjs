@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { checkSession, launch, localContext, origin, sizes } from './browser.mjs';
 import arcade, { checkView } from './checks/arcade.mjs';
+import { checkSprint } from './checks/sprint.mjs';
 
 async function recoverModule(page) {
   await page.route(
@@ -47,6 +48,11 @@ async function checkInterruptions(page) {
   );
   await root.locator('#arc-name').press('Enter');
   assert.equal(await form.getAttribute('data-choice'), 'practice');
+  const tiles = () =>
+    stage
+      .locator('.arc-pads button')
+      .evaluateAll((buttons) => buttons.map((button) => button.getAttribute('aria-pressed')));
+  const original = await tiles();
   await page.keyboard.press('1');
   assert.equal(await progress(), '11 taps left');
   await activate('#help');
@@ -59,6 +65,10 @@ async function checkInterruptions(page) {
   await activate(resume);
   assert.equal(await progress(), '11 taps left');
   assert.equal(await stage.locator('.arc-pads :focus').count(), 1);
+  await activate('[data-grid-aid]');
+  assert.deepEqual(await tiles(), original);
+  assert.equal(await progress(), '12 taps left');
+  assert.ok(await stage.locator('[data-grid-aid]').isDisabled());
   await activate('[data-quit]');
 
   await activate('[data-pick=echo]');
@@ -77,6 +87,13 @@ async function checkInterruptions(page) {
     first,
     'An interrupted sequence must start at the first note'
   );
+  await stage.locator('[data-grid-aid]:enabled').waitFor();
+  await page.keyboard.press('1');
+  assert.equal(await progress(), '1 / 3');
+  await activate('[data-grid-aid]');
+  assert.equal(await stage.getAttribute('data-state'), 'watching');
+  await note.waitFor();
+  assert.equal(await note.innerText(), first);
   await activate('[data-quit]');
 
   await activate('[data-pick=rush]');
@@ -113,14 +130,15 @@ async function checkRotation(page) {
     await checkView(root);
   };
 
-  for (const game of ['rush', 'echo', 'circuit']) {
+  for (const game of ['rush', 'echo', 'circuit', 'sprint']) {
     await root.locator('[data-pick=' + game + ']').tap();
     await root.locator('[value=practice]').tap();
     await root.locator('[data-match]:visible').waitFor();
     if (game === 'echo') await stage.locator('.arc-pads .lit').waitFor();
     if (game === 'circuit') await stage.locator('.arc-pads button').first().tap();
     await page.setViewportSize({ width: portrait.height, height: portrait.width });
-    if (game !== 'rush') await stage.locator('[data-grid-resume]:focus').waitFor({ timeout: 3000 });
+    if (game === 'circuit' || game === 'echo')
+      await stage.locator('[data-grid-resume]:focus').waitFor({ timeout: 3000 });
     await resume();
     // Shorter display, same orientation. Browser chrome must not pause play.
     await page.setViewportSize({ width: 640, height: 320 });
@@ -193,8 +211,9 @@ try {
       const results = await arcade(page, true);
       await checkInterruptions(page);
       if (width === 390 || width === 360) await checkRotation(page);
+      const sprint = await checkSprint(page, process.argv.includes('--full-sprint'));
       assert.deepEqual(issues, []);
-      console.log(JSON.stringify({ width, height, ...results }));
+      console.log(JSON.stringify({ width, height, ...results, sprint }));
     } finally {
       await context.close();
     }

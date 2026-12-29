@@ -1,14 +1,16 @@
 import { circuitLimit, flip, noteMs, solved } from '../../../packages/contracts/src/arcade.ts';
-import { interrupted, onInterruption } from './interruptions.js';
+import { alignBoard, interrupted, onInterruption } from './interruptions.js';
 
-export function mountGrid(host, turn, signal, cue, submit) {
+export function mountGrid(host, turn, signal, cue, submit, practice) {
   if (signal.aborted) return;
   const echo = turn.game === 'echo';
   const limit = echo ? turn.board.length : circuitLimit;
   const help = echo
-    ? 'Repeat the sequence using the pad numbers.'
-    : 'Light every tile. Taps switch adjacent tiles too.';
-  host.innerHTML = `<div class="grid-call"><strong role="status"></strong><span></span></div>
+    ? 'Wait for your turn. Repeat the gold pads in order.'
+    : 'Each press flips a cross of tiles. Light all nine.';
+  host.innerHTML = `<div class="grid-call"><strong role="status"></strong><span></span>
+      ${practice ? `<button type="button" data-grid-aid disabled>${echo ? 'Replay' : 'Undo'}</button>` : ''}
+    </div>
     <div class="arc-pads" role="group" aria-label="${echo ? 'Echo pads' : 'Circuit switches'}"></div>
     <button type="button" data-grid-resume hidden>Resume</button>
     <p class="arc-tip">${help} Tap or use keys 1 to 9.</p>`;
@@ -16,6 +18,7 @@ export function mountGrid(host, turn, signal, cue, submit) {
   const status = host.querySelector('[role=status]');
   const progress = host.querySelector('.grid-call span');
   const resume = host.querySelector('[data-grid-resume]');
+  const aid = host.querySelector('[data-grid-aid]');
   let replayOnResume = false;
   let board = turn.board,
     moves = '',
@@ -35,6 +38,7 @@ export function mountGrid(host, turn, signal, cue, submit) {
       pad.setAttribute('aria-pressed', String(board[i] === '1'));
   }
   function count() {
+    if (aid) aid.disabled = !ready || (!echo && moves.length === 0);
     progress.textContent = echo
       ? moves.length + ' / ' + limit
       : limit - moves.length + ' taps left';
@@ -46,11 +50,20 @@ export function mountGrid(host, turn, signal, cue, submit) {
     status.textContent = echo ? 'Your turn' : 'Light every tile';
     count();
   }
+  const flashes = new Map();
+  function clearFlashes() {
+    for (const id of flashes.values()) clearTimeout(id);
+    flashes.clear();
+    for (const pad of pads) pad.classList.remove('lit');
+  }
   function flash(index) {
     const pad = pads[index];
+    clearTimeout(flashes.get(pad));
     pad.classList.add('lit');
-    const off = setTimeout(() => pad.classList.remove('lit'), 180);
-    signal.addEventListener('abort', () => clearTimeout(off), { once: true });
+    flashes.set(
+      pad,
+      setTimeout(() => pad.classList.remove('lit'), 180)
+    );
   }
   function press(i) {
     if (!ready || signal.aborted || interrupted()) return;
@@ -64,6 +77,7 @@ export function mountGrid(host, turn, signal, cue, submit) {
     count();
     if (moves.length === limit || (!echo && board === solved)) {
       ready = false;
+      if (aid) aid.disabled = true;
       host.dataset.state = 'submitted';
       tray.setAttribute('aria-disabled', 'true');
       timer = setTimeout(() => submit(moves), 180);
@@ -87,7 +101,9 @@ export function mountGrid(host, turn, signal, cue, submit) {
   }
   function watch() {
     clearTimeout(timer);
-    for (const pad of pads) pad.classList.remove('lit');
+    ready = false;
+    if (aid) aid.disabled = true;
+    clearFlashes();
     progress.textContent = '0 / ' + limit;
     status.textContent = 'Watch the sequence';
     host.dataset.state = 'watching';
@@ -100,7 +116,8 @@ export function mountGrid(host, turn, signal, cue, submit) {
     replayOnResume = host.dataset.state === 'watching';
     clearTimeout(timer);
     ready = false;
-    for (const pad of pads) pad.classList.remove('lit');
+    if (aid) aid.disabled = true;
+    clearFlashes();
     tray.inert = true;
     host.dataset.state = 'paused';
     status.textContent = 'Paused';
@@ -108,6 +125,25 @@ export function mountGrid(host, turn, signal, cue, submit) {
     resume.hidden = false;
     if (padFocused && document.hasFocus() && !interrupted()) resume.focus({ preventScroll: true });
   }
+  if (aid)
+    aid.addEventListener(
+      'click',
+      () => {
+        if (!ready || interrupted()) return;
+        if (echo) {
+          moves = '';
+          watch();
+        } else if (moves.length) {
+          // Flipping a switch twice restores the original cross.
+          board = flip(board, Number(moves.at(-1)));
+          moves = moves.slice(0, -1);
+          display();
+          count();
+        }
+        pads[0].focus({ preventScroll: true });
+      },
+      { signal }
+    );
   resume.addEventListener(
     'click',
     () => {
@@ -117,6 +153,7 @@ export function mountGrid(host, turn, signal, cue, submit) {
       if (replayOnResume) watch();
       else arm();
       pads[0].focus({ preventScroll: true });
+      alignBoard(host);
     },
     { signal }
   );
@@ -144,7 +181,14 @@ export function mountGrid(host, turn, signal, cue, submit) {
     },
     { signal }
   );
-  signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
+  signal.addEventListener(
+    'abort',
+    () => {
+      clearTimeout(timer);
+      clearFlashes();
+    },
+    { once: true }
+  );
   if (interrupted()) pause();
   else pads[0].focus({ preventScroll: true });
 }

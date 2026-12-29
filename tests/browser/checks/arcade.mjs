@@ -125,7 +125,7 @@ export default async function arcade(page, full = false) {
     .filter({ hasText: /offline practice/i })
     .waitFor();
   assert.equal(await game.locator('[value=ranked]').isVisible(), false);
-  assert.equal(await game.locator('[data-pick]').count(), 3);
+  assert.equal(await game.locator('[data-pick]').count(), 4);
   if (!touch) {
     await game.locator('[data-pick=rush]').focus();
     await page.keyboard.press('Tab');
@@ -188,9 +188,9 @@ export default async function arcade(page, full = false) {
   await result.waitFor();
   await score(0, 2);
   await press(result);
-  for (const i of await watch(stage, 4)) await key(i);
+  for (const i of await watch(stage, 3)) await key(i);
   await result.waitFor();
-  await score(600, 2);
+  await score(450, 2);
   await press(quit);
   await select('echo');
   assert.equal(await state(), 'watching');
@@ -222,5 +222,5 @@ export default async function arcade(page, full = false) {
   assert(await game.locator('[data-lobby]').isVisible());
   assert.equal(await game.locator('[data-leaders] li').count(), 0);
   assert.equal(await name.inputValue(), 'Test Pilot');
-  return { touch, rush: 600, echo: 600, circuit: points, moves: lengths };
+  return { touch, rush: 600, echo: 450, circuit: points, moves: lengths };
 }

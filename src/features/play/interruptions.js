@@ -8,13 +8,16 @@ export function interrupted() {
   );
 }
 
+// Mobile browsers may scroll to the focused control after rotation, leaving
+// the top row under the sticky toolbar. Realign on both rotation and resume.
+export function alignBoard(host) {
+  host.closest('[data-arcade]')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+}
+
 export function onInterruption(host, signal, pause) {
-  // Re-align the whole board when the toolbar moves. Ordinary browser bar
-  // resizes should not stop a run or steal the player's scroll position.
   const reframe = () => {
     pause();
-    if (host.dataset.state === 'paused')
-      host.closest('[data-arcade]')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    if (host.dataset.state === 'paused') alignBoard(host);
   };
   matchMedia('(orientation: landscape)').addEventListener('change', reframe, { signal });
   const native = document.documentElement.requestFullscreen && document.exitFullscreen;

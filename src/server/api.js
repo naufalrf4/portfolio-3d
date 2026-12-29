@@ -1,6 +1,6 @@
 import { cvPage } from './cv.js';
 import { articleRoute } from './publications.js';
-import { gameForms, prepareGame, gameResponse } from './arcade.js';
+import { gameForms, scoreboards, prepareGame, gameResponse } from './arcade.js';
 import {
   startGuestbook,
   finishGuestbook,
@@ -202,7 +202,7 @@ export async function api(request, url, env) {
       });
     if (route === 'auth/guestbook-start') return startGuestbook(request, settings);
     if (route === 'guestbook/session') return visitor(request, settings);
-    if (/^games\/(rush|echo|circuit)$/.test(route)) {
+    if (scoreboards.has(route)) {
       if (!admin) return error(503, 'Scoreboard unavailable.');
       const { status, payload } = await upstream(request, admin, route, '/playground');
       return gameResponse(route, status, payload);

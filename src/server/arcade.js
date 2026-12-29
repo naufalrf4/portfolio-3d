@@ -5,6 +5,9 @@ import {
   runLifetimeMs,
   evaluateTurn,
   boardFor,
+  circuitDepth,
+  echoLength,
+  sprintLength,
   solved,
 } from '../../packages/contracts/src/arcade.ts';
 import { error, getCookie, json, setCookie } from './proxy.js';
@@ -12,6 +15,7 @@ import { error, getCookie, json, setCookie } from './proxy.js';
 const sessionName = '__Host-nau-arcade';
 const validToken = /^[A-Za-z0-9_-]{43}$/;
 const id = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+export const scoreboards = new Set(Object.keys(games).map((game) => 'games/' + game));
 export const gameForms = [
   [
     'games/start',
@@ -42,7 +46,9 @@ function ceilings(game) {
   let turn = { game, score: 0, streak: 0, lives: 3 };
   for (let round = 0; round < rounds; round++) {
     const board = boardFor(game, round, () => 0);
-    const moves = game === 'circuit' ? '012345678'.slice(0, round + 2) : board;
+    let moves = board;
+    if (game === 'circuit') moves = '012345678'.slice(0, circuitDepth(round));
+    if (game === 'sprint') moves = board.replaceAll('4', '6');
     turn = { game, ...evaluateTurn({ ...turn, board, round }, moves) };
     cap.push(turn.score);
   }
@@ -53,8 +59,16 @@ function validBoard({ board, game, round, done }) {
   if (typeof board !== 'string') return false;
   if (done) return board === '';
   if (game === 'rush') return round === 0 ? /^1[02]1$/.test(board) : /^[02]1[02]$/.test(board);
+  if (game === 'sprint')
+    return (
+      board.length === sprintLength(round) &&
+      /^1[0-4]+$/.test(board) &&
+      board.includes('3') &&
+      board.includes('4') &&
+      !/02|20/.test(board.replace(/[34]/g, ''))
+    );
   if (game === 'echo')
-    return /^[0-8]+$/.test(board) && board.length === 3 + round && !/(.)\1/.test(board);
+    return /^[0-8]+$/.test(board) && board.length === echoLength(round) && !/(.)\1/.test(board);
   return /^[01]{9}$/.test(board) && board !== solved;
 }
 function validTurn(t, start, body) {
@@ -71,7 +85,7 @@ function validTurn(t, start, body) {
     ![score, round, streak, lives].every((n) => Number.isSafeInteger(n) && n >= 0) ||
     round > rounds ||
     lives > 3 ||
-    streak > (game === 'rush' ? 4 : 0) ||
+    streak > (game === 'rush' || game === 'sprint' ? 4 : 0) ||
     score > limits[game][round] ||
     done !== (round === rounds || lives === 0) ||
     !validBoard(t)

@@ -69,7 +69,12 @@ async function denied(response, status) {
 check(
   'scoreboards expose only canonical aliases and bounded scores for each game',
   async (mock, call) => {
-    for (const [game, max] of Object.entries({ rush: 4200, echo: 2700, circuit: 3300 })) {
+    for (const [game, max] of Object.entries({
+      rush: 9000,
+      echo: 5400,
+      circuit: 6600,
+      sprint: 21800,
+    })) {
       mock.reply = () =>
         ok({
           leaders: [
@@ -187,7 +192,7 @@ check(
     }
     for (const changes of [
       { id: 'bad' },
-      { round: '4' },
+      { round: '8' },
       { round: 0 },
       { moves: '9' },
       { moves: '1'.repeat(13) },
@@ -251,7 +256,8 @@ check('malformed start responses cannot issue a browser session', async (mock, c
 check(
   'a turn must match the submitted run, next round, game board and terminal state',
   async (mock, call) => {
-    const echo = { ...next, game: 'echo', board: '0123', score: 450, streak: 0 };
+    const echo = { ...next, game: 'echo', board: '012', score: 450, streak: 0 };
+    const sprint = { ...next, game: 'sprint', board: '130412', score: 1400, streak: 4 };
     const circuit = { ...next, game: 'circuit', board: '101001101', score: 900, streak: 0 };
     async function submit(turn, round = '0') {
       mock.reply = () => ok({ turn });
@@ -261,6 +267,7 @@ check(
       next,
       echo,
       circuit,
+      sprint,
       { ...next, lives: 0, score: 0, streak: 0, done: true, board: '' },
     ]) {
       assert.deepEqual(await (await submit(turn)).json(), { turn });
@@ -274,23 +281,32 @@ check(
       { ...next, board: '101' },
       { ...next, lives: 0 },
       { ...next, done: true, board: '' },
-      { ...echo, board: '123' },
-      { ...echo, board: '1221' },
+      { ...echo, board: '1234' },
+      { ...echo, board: '122' },
       { ...echo, streak: 1 },
+      { ...sprint, score: 1401 },
+      { ...sprint, board: '10314' },
+      { ...sprint, board: '103146' },
+      { ...sprint, board: '103186' },
+      { ...sprint, board: '202140' },
+      { ...sprint, board: '103421' },
+      { ...sprint, board: '130312' },
+      { ...sprint, streak: 5 },
       { ...circuit, board: '111111111' },
       { ...circuit, board: '012345678' },
       { ...circuit, board: '010' },
     ])
       await denied(await submit(turn), 503);
     for (const [template, score] of [
-      [next, 4200],
-      [echo, 2700],
-      [circuit, 3300],
+      [next, 9000],
+      [echo, 5400],
+      [circuit, 6600],
+      [sprint, 21800],
     ]) {
-      const final = { ...template, round: 4, score, board: '', done: true };
-      assert.deepEqual(await (await submit(final, '3')).json(), { turn: final });
-      await denied(await submit({ ...final, score: score + 1 }, '3'), 503);
-      await denied(await submit({ ...final, done: false, board: template.board }, '3'), 503);
+      const final = { ...template, round: 8, score, board: '', done: true };
+      assert.deepEqual(await (await submit(final, '7')).json(), { turn: final });
+      await denied(await submit({ ...final, score: score + 1 }, '7'), 503);
+      await denied(await submit({ ...final, done: false, board: template.board }, '7'), 503);
     }
   }
 );
@@ -353,7 +369,7 @@ check(
         return response;
       };
       const { read, send } = await import('../../src/services/api.js?arcade-client');
-      for (const game of ['rush', 'echo', 'circuit'])
+      for (const game of ['rush', 'echo', 'circuit', 'sprint'])
         assert.deepEqual(await read('/games/' + game), { leaders: [] });
       assert.deepEqual(await send('/games/start', start), { turn: first });
       assert.deepEqual(await send('/games/turn', input), { turn: next });
@@ -366,6 +382,7 @@ check(
           '/api/games/rush',
           '/api/games/echo',
           '/api/games/circuit',
+          '/api/games/sprint',
           '/api/games/start',
           '/api/games/turn',
         ]
@@ -380,7 +397,7 @@ check(
         ...input,
         timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
-      assert.equal(mock.calls.length, 5);
+      assert.equal(mock.calls.length, 6);
       assert.deepEqual(await mock.calls.at(-1).json(), { ...input, token });
     } finally {
       if (location) Object.defineProperty(globalThis, 'location', location);

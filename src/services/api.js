@@ -1,4 +1,6 @@
 // Browser-only transport. Server URLs and secrets never cross this boundary.
+import { games } from '../../packages/contracts/src/arcade.ts';
+
 const preview = {
   guestbookReady: false,
   live: false,
@@ -7,9 +9,7 @@ const preview = {
   socket: '',
 };
 const reads = new Set([
-  '/games/rush',
-  '/games/circuit',
-  '/games/echo',
+  ...Object.keys(games).map((game) => '/games/' + game),
   '/projects',
   '/about',
   '/guestbook',

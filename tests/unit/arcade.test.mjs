@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { boardFor, evaluateTurn, gateMs, rounds } from '../../packages/contracts/src/arcade.ts';
 import { move, newRun, step } from '../../src/features/play/arcade-lanes.js';
-import { mountRush } from '../../src/features/play/arcade-run.js';
+import { mountRace } from '../../src/features/play/arcade-run.js';
 import { mountGrid } from '../../src/features/play/grid.js';
 
 const initial = { game: 'rush', board: '101', round: 0, lives: 3, score: 0, streak: 0 };
@@ -14,7 +14,7 @@ function cross(run) {
   return step(run, 1);
 }
 
-test('all four sectors offer a reachable pickup on every gate and preserve the server streak', () => {
+test('all sectors offer a reachable pickup on every gate and preserve the server streak', () => {
   for (const side of [0, 1]) {
     for (const alternate of [0, 1]) {
       let turn = initial;
@@ -37,7 +37,7 @@ test('all four sectors offer a reachable pickup on every gate and preserve the s
         assert.equal(result.done, i === rounds - 1);
         turn = { ...turn, ...result };
       }
-      assert.equal(turn.score, 4200);
+      assert.equal(turn.score, 9000);
     }
   }
 });
@@ -75,7 +75,8 @@ test('irregular frames preserve gate timing and a last-moment lane change counts
   assert.equal(step(run, 10000), undefined);
   assert.equal(run.moves, '');
   assert.equal(run.progress, 125 / gateMs(3));
-  for (let i = 0; i < 7; i++) assert.equal(step(run, 100), undefined);
+  for (let left = gateMs(3) - 125 - 20; left > 0; left -= 100)
+    assert.equal(step(run, Math.min(100, left)), undefined);
   assert.equal(move(run, -1), true);
   assert.equal(move(run, -1), false);
   assert.equal(step(run, 32), 'caught');
@@ -94,10 +95,10 @@ test('abandoned launches leave the host alone and unsupported canvas restores re
     querySelector: () => ({ getContext: () => null }),
   };
   const submitted = () => assert.fail('An unavailable game cannot submit');
-  mountRush(host, initial, AbortSignal.abort(), null, submitted);
+  mountRace(host, initial, AbortSignal.abort(), null, submitted);
   mountGrid(host, { ...initial, game: 'echo' }, AbortSignal.abort(), null, submitted);
   assert.equal(host.innerHTML, '');
-  mountRush(host, initial, new AbortController().signal, null, submitted);
+  mountRace(host, initial, new AbortController().signal, null, submitted);
   assert.equal(host.dataset.state, 'unavailable');
   assert.match(host.innerHTML, /role="status".*Canvas/);
   assert.doesNotMatch(host.innerHTML, /<button/);
