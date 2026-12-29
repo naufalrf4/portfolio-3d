@@ -70,7 +70,7 @@ const homeMedia = ['/favicon.svg', font, '/assets/pilots.webp'];
 const poster = Math.max(size('/assets/studio.webp'), size('/assets/studio-touch.webp'));
 const lazy = chunks.filter((path) => !shell.has(path));
 const sceneMedia = files.filter((p) =>
-  /^\/assets\/(?:face\.webp|avatar\.webp|asphalt.*\.webp|rooftop\.hdr|.*\.(?:glb|ktx2))$/.test(p)
+  /^\/assets\/(?:face\.webp|portrait\.webp|asphalt.*\.webp|rooftop\.hdr|.*\.(?:glb|ktx2))$/.test(p)
 );
 export const sceneFiles = new Set([...lazy, ...sceneMedia]);
 const values = {
