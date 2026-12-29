@@ -148,7 +148,6 @@ async function post(request, route, form, settings) {
 }
 export async function api(request, url, env) {
   const route = url.pathname.slice(5);
-  const query = url.searchParams;
   const settings = config(url, env);
   if (route === 'guestbook' && request.method !== 'GET') {
     const response = error(405, 'The guestbook is read-only.');
