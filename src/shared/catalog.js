@@ -1,4 +1,5 @@
 import { work } from '../features/portfolio/projects.js';
+import { scenePoster, studio } from './assets.js';
 
 export const site = 'https://3d.naufalrf.net';
 export const owner = 'Naufal Rizqullah Firdaus';
@@ -128,7 +129,7 @@ export const catalog = new Map(
       path,
       label,
       description,
-      poster: view ? '/assets/views/' + view + '.webp' : '/assets/studio.webp',
+      poster: view ? scenePoster('views/' + view) : studio,
       indexable: !path.startsWith('/auth/') && !['/404', '/chat', '/ngl'].includes(path),
     },
   ])
@@ -139,7 +140,7 @@ for (const [slug, label, , description] of work) {
     path,
     label,
     description,
-    poster: '/assets/views/work.webp',
+    poster: scenePoster('views/work'),
     indexable: true,
   });
 }
@@ -151,7 +152,7 @@ export function metadata(path, project) {
         path,
         label: project.title,
         description: project.description || project.sub,
-        poster: '/assets/views/work.webp',
+        poster: scenePoster('views/work'),
         indexable: true,
       }
     : catalog.get(path) || catalog.get('/404');

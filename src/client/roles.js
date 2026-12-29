@@ -2,6 +2,7 @@ import { gameAudio } from '../features/audio/game.js';
 import { operator } from '../features/audio/operator.js';
 import { welcome } from '../features/onboarding/welcome.js';
 import { session } from '../services/api.js';
+import { studio, studioTouch } from '../shared/assets.js';
 import { metadata } from '../shared/catalog.js';
 import { stops as destinations, nextStop, paths, tour } from '../shared/paths.js';
 import { pilots } from '../shared/pilots.js';
@@ -422,11 +423,9 @@ export function setupHero(hero, reduced, go, markLocation, enterArea, player) {
       pendingStop = null;
       if (!stage?.available) {
         const source = $('.print source');
-        if (source.getAttribute('srcset') !== '/assets/studio-touch.webp')
-          source.srcset = '/assets/studio-touch.webp';
+        if (source.getAttribute('srcset') !== studioTouch) source.srcset = studioTouch;
         const poster = $('.print img');
-        if (poster.getAttribute('src') !== '/assets/studio.webp')
-          poster.src = '/assets/studio.webp';
+        if (poster.getAttribute('src') !== studio) poster.src = studio;
         poster.alt = 'Naufal in his studio above the city at night';
         if (!saveData) ready ??= start();
         await ready;

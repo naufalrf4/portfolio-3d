@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
+import { studioTouch } from '../../src/shared/assets.js';
 import { catalog, metadata, owner, site, structuredData } from '../../src/shared/catalog.js';
 import { work } from '../../src/features/portfolio/projects.js';
 import { stops } from '../../src/shared/paths.js';
@@ -35,7 +37,7 @@ test('destinations, project covers and entry metadata resolve without a CMS', ()
           ? 'CreativeWork'
           : 'WebPage'
     );
-    assert.match(entry.poster, /^\/assets\/(?:views\/)?[a-z-]+\.webp$/);
+    assert.match(new URL(entry.poster, site).pathname, /^\/assets\/(?:views\/)?[a-z-]+\.webp$/);
     for (const image of [entry.image, site + entry.poster]) {
       assert.equal(new URL(image).origin, site);
       assert(
@@ -46,6 +48,23 @@ test('destinations, project covers and entry metadata resolve without a CMS', ()
     titles.add(entry.title);
   }
   assert.equal(titles.size, catalog.size);
+});
+
+test('every fallback and Open Graph poster tracks the current artwork', () => {
+  const urls = [studioTouch, ...Array.from(catalog.values(), (entry) => entry.poster)];
+  const posters = new Set(urls.map((url) => new URL(url, site).pathname));
+  const hash = createHash('sha256');
+  for (const path of [...posters].sort()) {
+    hash.update(readFileSync(new URL('../../public' + path, import.meta.url)));
+  }
+  const revision = hash.digest('hex').slice(0, 10);
+  for (const url of urls) {
+    assert.equal(
+      new URL(url, site).searchParams.get('v'),
+      revision,
+      'Update the revision in src/shared/assets.js to ' + revision
+    );
+  }
 });
 
 test('private surfaces and unknown destinations stay out of the public index', () => {

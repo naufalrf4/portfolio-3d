@@ -1,6 +1,7 @@
 ---
 import PilotPicker from './PilotPicker.astro';
 import TravelHUD from './TravelHUD.astro';
+import { studioTouch } from '../shared/assets.js';
 import { pilots } from '../shared/pilots.js';
 interface Props {
   poster: string;
@@ -13,10 +14,7 @@ const { poster, home } = Astro.props;
   <div class="plate">
     <div class="print">
       <picture>
-        <source
-          media="(max-aspect-ratio:97/100)"
-          srcset={home ? '/assets/studio-touch.webp' : poster}
-        />
+        <source media="(max-aspect-ratio:97/100)" srcset={home ? studioTouch : poster} />
         <img
           src={poster}
           alt={home ? 'Naufal in his studio above the city at night' : ''}
