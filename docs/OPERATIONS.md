@@ -15,7 +15,9 @@ Use project `naufalrf-3d`, branch `main`, repository root, build command `bun in
 
 ## API prerequisites
 
-Publish Admin and its matching migrator, promote both image tags and confirm migration 0019 before enabling the new arcade client. Smoke-test GET requests for all three leaderboards and the first preview page. Log only status, page count and size. Admin owns the private resume, database and Turnstile verification. Never put those credentials in the Pages project.
+Publish Admin and its matching migrator, promote both image tags and confirm migration 0019 before enabling the new arcade client. The existing game column accepts Sprint. No extra migration is needed. Check all four leaderboard reads and the first CV page. Log only status, page count and size. Admin owns the private resume, database and Turnstile verification. Never put those credentials in the Pages project.
+
+Release matching game rules close together. A ranked session started with an earlier set of rules may need a refresh and a fresh start. Keep historical completed rounds and scores. Never rescore an old run from a browser payload.
 
 If the game is rolled back, leave the additive table and Admin endpoints in place. Roll forward with a correction for any server issue. Coordinate a server rollback with the earlier Pages version so ranked submissions and preview requests are not sent to an unsupported API.
 

@@ -1,5 +1,7 @@
 # Media sources
 
+The [article covers](../src/features/portfolio/article-art.js), [service illustrations](../src/features/portfolio/reader-art.js) and [Skyline Sprint course](../src/features/play/sprint-paint.js) are original SVG and Canvas drawings. The sign-in button reuses the Google identity mark from the Admin sign-in view. The game loads no third-party illustration or icon scripts.
+
 | Media in public/assets | Source and use |
 |---|---|
 | app-192.png and app-512.png | Home Screen icons rendered from the original [~/nau mark](../public/favicon.svg). The web app manifest allows either orientation. |

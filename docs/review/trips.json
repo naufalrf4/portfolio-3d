@@ -6,8 +6,8 @@
         "balanced"
       ],
       "reachedAbout": true,
-      "tripMs": 2168,
-      "tripFrames": 126,
+      "tripMs": 2167,
+      "tripFrames": 125,
       "viewport": [
         1440,
         900
@@ -16,13 +16,13 @@
         1308,
         817
       ],
-      "tripFps": 58.1,
+      "tripFps": 57.7,
       "active": {
         "walkMs": 6015,
         "draws": 361,
         "fps": 60,
         "medianMs": 16.7,
-        "p95Ms": 17.3
+        "p95Ms": 18.1
       },
       "simulatedHiddenFrames": 0
     },
@@ -58,111 +58,7 @@
         "balanced"
       ],
       "reachedAbout": true,
-      "tripMs": 2170,
-      "tripFrames": 129,
-      "viewport": [
-        1440,
-        900
-      ],
-      "buffer": [
-        1308,
-        817
-      ],
-      "tripFps": 59.4,
-      "active": {
-        "walkMs": 6016,
-        "draws": 361,
-        "fps": 60,
-        "medianMs": 16.7,
-        "p95Ms": 17.3
-      },
-      "simulatedHiddenFrames": 0
-    },
-    {
-      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
-      "modes": [
-        "lite"
-      ],
-      "reachedAbout": true,
-      "tripMs": 2159,
-      "tripFrames": 129,
-      "viewport": [
-        390,
-        844
-      ],
-      "buffer": [
-        427,
-        924
-      ],
-      "tripFps": 59.7,
-      "active": {
-        "walkMs": 6016,
-        "draws": 361,
-        "fps": 60,
-        "medianMs": 16.7,
-        "p95Ms": 17.3
-      },
-      "simulatedHiddenFrames": 0
-    },
-    {
-      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
-      "modes": [
-        "balanced"
-      ],
-      "reachedAbout": true,
-      "tripMs": 2162,
-      "tripFrames": 128,
-      "viewport": [
-        1440,
-        900
-      ],
-      "buffer": [
-        1308,
-        817
-      ],
-      "tripFps": 59.2,
-      "active": {
-        "walkMs": 6016,
-        "draws": 361,
-        "fps": 60,
-        "medianMs": 16.7,
-        "p95Ms": 17.4
-      },
-      "simulatedHiddenFrames": 0
-    },
-    {
-      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
-      "modes": [
-        "lite"
-      ],
-      "reachedAbout": true,
-      "tripMs": 2164,
-      "tripFrames": 129,
-      "viewport": [
-        390,
-        844
-      ],
-      "buffer": [
-        427,
-        924
-      ],
-      "tripFps": 59.6,
-      "active": {
-        "walkMs": 6015,
-        "draws": 361,
-        "fps": 60,
-        "medianMs": 16.7,
-        "p95Ms": 17.2
-      },
-      "simulatedHiddenFrames": 0
-    },
-    {
-      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
-      "modes": [
-        "balanced"
-      ],
-      "reachedAbout": true,
-      "tripMs": 2168,
+      "tripMs": 2169,
       "tripFrames": 128,
       "viewport": [
         1440,
@@ -178,7 +74,7 @@
         "draws": 361,
         "fps": 60,
         "medianMs": 16.7,
-        "p95Ms": 17.5
+        "p95Ms": 17.7
       },
       "simulatedHiddenFrames": 0
     },
@@ -188,7 +84,7 @@
         "lite"
       ],
       "reachedAbout": true,
-      "tripMs": 2170,
+      "tripMs": 2155,
       "tripFrames": 129,
       "viewport": [
         390,
@@ -198,13 +94,13 @@
         427,
         924
       ],
-      "tripFps": 59.4,
+      "tripFps": 59.9,
       "active": {
         "walkMs": 6016,
         "draws": 361,
         "fps": 60,
-        "medianMs": 16.7,
-        "p95Ms": 17
+        "medianMs": 16.6,
+        "p95Ms": 17.2
       },
       "simulatedHiddenFrames": 0
     },
@@ -226,7 +122,59 @@
       ],
       "tripFps": 58.8,
       "active": {
+        "walkMs": 6015,
+        "draws": 361,
+        "fps": 60,
+        "medianMs": 16.7,
+        "p95Ms": 17.1
+      },
+      "simulatedHiddenFrames": 0
+    },
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "lite"
+      ],
+      "reachedAbout": true,
+      "tripMs": 2168,
+      "tripFrames": 130,
+      "viewport": [
+        390,
+        844
+      ],
+      "buffer": [
+        427,
+        924
+      ],
+      "tripFps": 60,
+      "active": {
         "walkMs": 6016,
+        "draws": 361,
+        "fps": 60,
+        "medianMs": 16.6,
+        "p95Ms": 17.1
+      },
+      "simulatedHiddenFrames": 0
+    },
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "balanced"
+      ],
+      "reachedAbout": true,
+      "tripMs": 2161,
+      "tripFrames": 127,
+      "viewport": [
+        1440,
+        900
+      ],
+      "buffer": [
+        1308,
+        817
+      ],
+      "tripFps": 58.8,
+      "active": {
+        "walkMs": 6014,
         "draws": 361,
         "fps": 60,
         "medianMs": 16.7,
@@ -240,8 +188,8 @@
         "lite"
       ],
       "reachedAbout": true,
-      "tripMs": 2157,
-      "tripFrames": 129,
+      "tripMs": 2163,
+      "tripFrames": 130,
       "viewport": [
         390,
         844
@@ -250,13 +198,65 @@
         427,
         924
       ],
-      "tripFps": 59.8,
+      "tripFps": 60.1,
+      "active": {
+        "walkMs": 6016,
+        "draws": 361,
+        "fps": 60,
+        "medianMs": 16.6,
+        "p95Ms": 17.1
+      },
+      "simulatedHiddenFrames": 0
+    },
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "balanced"
+      ],
+      "reachedAbout": true,
+      "tripMs": 2158,
+      "tripFrames": 128,
+      "viewport": [
+        1440,
+        900
+      ],
+      "buffer": [
+        1308,
+        817
+      ],
+      "tripFps": 59.3,
+      "active": {
+        "walkMs": 6015,
+        "draws": 361,
+        "fps": 60,
+        "medianMs": 16.7,
+        "p95Ms": 17.2
+      },
+      "simulatedHiddenFrames": 0
+    },
+    {
+      "renderer": "ANGLE (AMD, AMD Radeon Graphics (radeonsi renoir ACO), OpenGL ES 3.2)",
+      "modes": [
+        "lite"
+      ],
+      "reachedAbout": true,
+      "tripMs": 2164,
+      "tripFrames": 128,
+      "viewport": [
+        390,
+        844
+      ],
+      "buffer": [
+        427,
+        924
+      ],
+      "tripFps": 59.1,
       "active": {
         "walkMs": 6016,
         "draws": 361,
         "fps": 60,
         "medianMs": 16.7,
-        "p95Ms": 17
+        "p95Ms": 17.1
       },
       "simulatedHiddenFrames": 0
     }
