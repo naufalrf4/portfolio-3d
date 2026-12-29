@@ -23,7 +23,15 @@ const ok = (data) => Response.json({ success: true, data });
 let sequence = 0;
 function client(name, run) {
   test(name, async () => {
-    const names = ['fetch', 'location', 'document', 'turnstile'];
+    const names = [
+      'fetch',
+      'location',
+      'document',
+      'turnstile',
+      'getComputedStyle',
+      'innerWidth',
+      'innerHeight',
+    ];
     const saved = names.map((name) => Object.getOwnPropertyDescriptor(globalThis, name));
     const mock = { calls: [], session: active, reply: () => ok({}) };
     try {
@@ -231,7 +239,10 @@ client(
         },
       },
     };
-    const host = {};
+    const host = { parentElement: { clientWidth: 620 } };
+    globalThis.getComputedStyle = () => ({ paddingLeft: '16px', paddingRight: '16px' });
+    globalThis.innerWidth = 800;
+    globalThis.innerHeight = 320;
     await api.session();
     assert.equal(scripts.length, 0);
     const wait = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -243,17 +254,23 @@ client(
     );
     assert.equal(widgets[0].sitekey, active.siteKey);
     assert.equal(widgets[0].action, 'contact');
+    assert.equal(widgets[0].size, 'compact');
     assert.equal(widgets[0]['response-field'], false);
     await assert.rejects(api.challenge(host, 'contact'), (e) => e.code === 'VERIFICATION_PENDING');
     widgets[0].callback('verified');
     assert.equal(await token, 'verified');
+    globalThis.innerHeight = 600;
+    host.parentElement.clientWidth = 332;
     const expired = api.challenge(host, 'booking');
     await wait();
+    assert.equal(widgets[1].size, 'flexible');
     widgets[1]['expired-callback']();
     await assert.rejects(expired, denied(503));
     const controller = new AbortController();
+    host.parentElement.clientWidth = 302;
     const cancelled = api.challenge(host, 'ngl-message', controller.signal);
     await wait();
+    assert.equal(widgets[2].size, 'compact');
     controller.abort();
     await assert.rejects(cancelled, aborted);
     widgets[2].callback('too late');

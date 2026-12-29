@@ -195,6 +195,18 @@ function turnstile() {
   return loading;
 }
 const mounted = new WeakSet();
+// The empty widget is hidden. Measure its form before Turnstile inserts
+// a frame with a 300 px minimum width.
+function challengeSize(element) {
+  const form = element.parentElement;
+  if (!form) return 'compact';
+  const { paddingLeft, paddingRight } = getComputedStyle(form);
+  const width = form.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight);
+  // Keep a pending challenge usable when a small phone rotates.
+  const shortSide = Math.min(globalThis.innerWidth, globalThis.innerHeight);
+  return width < 300 || shortSide < 360 ? 'compact' : 'flexible';
+}
+
 // Resolve one fresh token per submission and always dispose the widget.
 export async function challenge(element, action, signal) {
   if (signal?.aborted) throw abort();
@@ -219,7 +231,7 @@ export async function challenge(element, action, signal) {
         action,
         sitekey: config.siteKey,
         theme: 'dark',
-        size: 'flexible',
+        size: challengeSize(element),
         retry: 'never',
         'response-field': false,
         callback: (value) => (typeof value === 'string' && value.trim() ? resolve(value) : fail()),
