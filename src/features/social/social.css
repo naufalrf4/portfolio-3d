@@ -296,6 +296,7 @@
   margin-bottom: 4px;
 }
 #ngl-count {
+  margin-inline-start: auto;
   white-space: nowrap;
   color: var(--paper);
 }

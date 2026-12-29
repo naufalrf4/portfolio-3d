@@ -9,7 +9,7 @@ export function socialPage(path, config = {}) {
     return `
     <div class="eyebrow">Naufal Rizqullah Firdaus</div><h1>Links.</h1>
     <p class="social-intro social-bio">
-      <img src="${asset('avatar.webp')}" width="48" height="48" alt="">
+      <img src="${asset('portrait.webp')}" width="48" height="48" alt="">
       <span><strong>nauatdev</strong><span data-profile-role>${headline}</span></span>
     </p>
     <div class="social-hub">
@@ -28,9 +28,9 @@ export function socialPage(path, config = {}) {
       <form id="ngl-form" autocomplete="off" method="post">
         <div class="ngl-address"><label for="ngl-text">To Naufal</label><span>No sign-in needed</span></div>
         <textarea id="ngl-text" name="content" rows="5" required maxlength="${maxMessage}" spellcheck="false"
-          aria-describedby="ngl-count ngl-privacy" placeholder="What’s on your mind?"></textarea>
-        <div class="ngl-meta">
-          <span id="ngl-privacy">${live ? 'The server records your IP address, region and browser details.' : 'Local preview · Nothing will be sent.'}</span>
+          aria-describedby="ngl-meta" placeholder="What’s on your mind?"></textarea>
+        <div class="ngl-meta" id="ngl-meta">
+          ${live ? '' : '<span>Local preview · Nothing will be sent.</span>'}
           <span id="ngl-count">0 / ${maxMessage}</span>
         </div>
         <div class="challenge" hidden></div>
@@ -156,7 +156,7 @@ function renderLinks(host, groups) {
   host.replaceChildren(...sections);
 }
 
-function mountLinks(main, signal, config) {
+function mountLinks(main, signal, config, get) {
   const hub = main.querySelector('.social-hub');
   const role = main.querySelector('[data-profile-role]');
   const lists = hub.querySelector('.social-lists');
@@ -176,10 +176,7 @@ function mountLinks(main, signal, config) {
     retry.disabled = true;
     status.textContent = 'Loading links…';
     lists.setAttribute('aria-busy', 'true');
-    const [links, about] = await Promise.allSettled([
-      read('/links', signal),
-      read('/about', signal),
-    ]);
+    const [links, about] = await Promise.allSettled([get('/links', signal), get('/about', signal)]);
     if (signal.aborted) return;
     const unavailable = links.status === 'rejected' || !Array.isArray(links.value);
     const groups = show(unavailable ? snapshot : links.value, about.value);
@@ -299,8 +296,8 @@ function mountMessage(hub, signal, config) {
   sync();
 }
 
-export function mountSocial(main, path, signal, config) {
+export function mountSocial(main, path, signal, config, get = read) {
   if (signal.aborted) return;
-  if (path === '/links') return mountLinks(main, signal, config);
+  if (path === '/links') return mountLinks(main, signal, config, get);
   if (path === '/ngl') mountMessage(main.querySelector('.ngl-hub'), signal, config);
 }

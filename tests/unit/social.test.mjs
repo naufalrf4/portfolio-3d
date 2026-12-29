@@ -310,6 +310,14 @@ function composer(config) {
   };
 }
 
+test('the live note has a character counter and the draft notice stays in preview', () => {
+  const html = socialPage('/ngl', { live: true, siteKey: 'mock' });
+  assert.match(html, /aria-describedby="ngl-meta"/);
+  assert.match(html, /id="ngl-meta">\s*<span id="ngl-count">0 \/ 500<\/span>\s*<\/div>/);
+  assert.doesNotMatch(html, /Local preview|Nothing will be sent|browser details|IP address/i);
+  assert.match(html, /class="challenge" hidden/);
+});
+
 fixture(
   'preview is editable, clears on exit, and never requests a token or transmits a draft',
   async (mock) => {
