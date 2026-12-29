@@ -22,7 +22,14 @@ export default async function firstVisit(browser) {
       };
       const step = async (number) => {
         await page.locator('#tour[open][data-step="' + number + '"]').waitFor();
-        assert.equal(await modal.locator('[data-tour-slide]:visible').count(), 1);
+        const slide = modal.locator('[data-tour-slide]:visible');
+        assert.equal(await slide.count(), 1);
+        const copy = await slide.innerText();
+        if (number === 1) assert.match(copy, /(?:arrows|pilot) to switch/);
+        if (number === 2) {
+          assert.match(copy, /(?:M|Map) to find/);
+          if (width >= 800) assert.match(copy, /press Enter/);
+        }
         assert(
           await modal.evaluate((dialog) => {
             const controls = dialog.querySelectorAll('button:not([hidden])');
@@ -71,7 +78,10 @@ export default async function firstVisit(browser) {
       await perform('[data-tour-music]');
       await perform('[data-tour-next]');
       await step(3);
-      assert.match(await modal.locator('[data-tour-slide]:visible').innerText(), /Packet Rush/i);
+      assert.match(
+        await modal.locator('[data-tour-slide]:visible').innerText(),
+        /enter computer[\s\S]*play[\s\S]*nickname[\s\S]*practice/i
+      );
       await perform('[data-tour-next]');
       await modal.waitFor({ state: 'hidden' });
       assert.equal(await page.evaluate(() => localStorage.getItem('nau:tour:v1')), 'done');

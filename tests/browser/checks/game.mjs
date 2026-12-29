@@ -117,7 +117,7 @@ export default async function game() {
       await tick();
       await tick();
       check(
-        canvas.dataset.area === names[i] && !canvas.dataset.falling.includes('true'),
+        canvas.dataset.area === names[i] && Number(canvas.dataset.position.split(',')[1]) >= 0,
         'landed ' + names[i]
       );
       check($('.place').textContent === names[i] && $('#map').hidden, 'location ' + names[i]);

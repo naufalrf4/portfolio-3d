@@ -37,7 +37,7 @@ export default async function motion() {
     hero.classList.contains('autowalk')
   ) {
     if (canvas.dataset.bridge === '0-1' && canvas.dataset.walk === 'About') crossedBridge = true;
-    if (canvas.dataset.fallPhase !== 'none' || Number(canvas.dataset.respawns) > 0)
+    if (Number(canvas.dataset.position.split(',')[1]) < 0)
       throw new Error('Opening walk left the bridge');
     if (performance.now() - start > 22000) throw new Error('About roof not reached');
     await new Promise(requestAnimationFrame);

@@ -154,7 +154,7 @@ async function sample(width, height, path, saveData = false) {
     await page.waitForTimeout(300);
     // The same portrait appears on the in-world terminal and some reader routes.
     const assets = new Set(sceneFiles);
-    if (!home) assets.delete('/assets/avatar.webp');
+    if (!home) assets.delete('/assets/portrait.webp');
     const scene = [...requested].filter((url) => assets.has(url));
     // Initial networkidle can precede the renderer's second wave of textures.
     if (scene.length)
@@ -227,10 +227,42 @@ async function frameSample(width, height) {
         await new Promise(requestAnimationFrame);
         reachedAbout = canvas.dataset.area === 'About' && !hero.matches('.flying, .autowalk');
       } while (!reachedAbout && performance.now() - start < 7000);
-      observer.disconnect();
       const tripMs = Math.round(performance.now() - start);
+      const tripFrames = frames() - first;
+      // Count completed scene draws. A 60 Hz rAF loop can present a 30 FPS scene.
+      const deltas = [];
+      const walkStart = performance.now();
+      const beforeWalk = frames();
+      let previous = walkStart;
+      let rendered = beforeWalk;
+      const key = (type, code) =>
+        canvas.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+      key('keydown', 'KeyW');
+      try {
+        let jumpAt = walkStart + 1300;
+        while (performance.now() - walkStart < 6000) {
+          await new Promise(requestAnimationFrame);
+          const now = performance.now();
+          if (now >= jumpAt) {
+            key('keydown', 'Space');
+            key('keyup', 'Space');
+            jumpAt += 2100;
+          }
+          if (frames() !== rendered) {
+            deltas.push(now - previous);
+            rendered = frames();
+            previous = now;
+          }
+        }
+      } finally {
+        key('keyup', 'KeyW');
+        observer.disconnect();
+      }
       const initial = frames();
-      const tripFrames = initial - first;
+      const walkMs = Math.round(performance.now() - walkStart);
+      deltas.sort((a, b) => a - b);
+      const percentile = (p) =>
+        deltas.length ? +deltas[Math.ceil(deltas.length * p) - 1].toFixed(1) : null;
       Object.defineProperty(document, 'hidden', { get: () => true, configurable: true });
       document.dispatchEvent(new Event('visibilitychange'));
       document.querySelector('.next').click();
@@ -244,10 +276,18 @@ async function frameSample(width, height) {
         viewport: [innerWidth, innerHeight],
         buffer: [canvas.width, canvas.height],
         tripFps: +((tripFrames * 1000) / tripMs).toFixed(1),
+        active: {
+          walkMs,
+          draws: initial - beforeWalk,
+          fps: +(((initial - beforeWalk) * 1000) / walkMs).toFixed(1),
+          medianMs: percentile(0.5),
+          p95Ms: percentile(0.95),
+        },
         simulatedHiddenFrames: frames() - initial,
       };
     });
-    if (!state.tripFrames) report.failures.push(width + ' no rendered movement');
+    if (!state.tripFrames || !state.active.draws)
+      report.failures.push(width + ' no rendered movement');
     if (state.simulatedHiddenFrames) report.failures.push(width + ' rendering while hidden');
     return state;
   } finally {

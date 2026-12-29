@@ -66,7 +66,13 @@ const font = read('/index.html')
   .toString()
   .match(/\/assets\/display\.(?:woff2|ttf)\b/)?.[0];
 assert.ok(font, 'No display font preloaded on Home');
-const homeMedia = ['/favicon.svg', font, '/assets/pilots.webp'];
+const homeMedia = [
+  '/favicon.svg',
+  font,
+  '/assets/pilots.webp',
+  '/assets/nau.webmanifest',
+  '/assets/app-192.png',
+];
 const poster = Math.max(size('/assets/studio.webp'), size('/assets/studio-touch.webp'));
 const lazy = chunks.filter((path) => !shell.has(path));
 const sceneMedia = files.filter((p) =>

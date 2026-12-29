@@ -41,5 +41,21 @@ export default async function terminals(page) {
   await room.locator('.map-toggle').tap();
   await room.locator('.travel-actions [data-command=fly]').tap();
   await page.locator('#world:not(.in-computer) canvas[data-area=Studio]').waitFor();
+  // Hide before the first frame of the portal, then return after the watchdog.
+  await page.keyboard.press('Home');
+  await page.locator('.scene-tools [data-command=computer]').waitFor();
+  await page.evaluate(() => {
+    document.querySelector('.scene-tools [data-command=computer]').click();
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await page.waitForTimeout(800);
+  await page.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await room.locator('canvas[data-area=Computer]:not([data-shot])').waitFor();
+  await room.locator('.travel-actions [data-command=fly]').tap();
+  await page.locator('#world:not(.in-computer) canvas[data-area=Studio]').waitFor();
   return opened;
 }

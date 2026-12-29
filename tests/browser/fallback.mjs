@@ -67,9 +67,22 @@ async function staticReader(width, height) {
       if (path === '/playground') {
         assert.match(
           await page.locator('#content').innerText(),
-          /Enable JavaScript to play Packet Rush/
+          /Enable JavaScript to play Packet Rush, Echo Grid or Circuit Flip/i
         );
-        assert.equal(await page.locator('#content a[href="/playground/knot"]').count(), 1);
+        assert.equal(
+          await page.locator('#content canvas, #content a[href^="/playground/"]').count(),
+          0
+        );
+      }
+      if (path === '/about') {
+        await page.locator('.profile-actions a[href="/cv"]').click();
+        await page.locator('#panel[data-route="/cv"] #cv-reader h1').waitFor();
+        await checkStatic('/cv');
+        assert.match(
+          await page.locator('#cv-reader').innerText(),
+          /enable JavaScript to read my CV/i
+        );
+        assert.equal(context.pages().length, 1);
       }
       if (path === '/projects') {
         await page.locator('.award-preview a[href="/achievements"]').click();
@@ -198,8 +211,11 @@ try {
     loading.resolve();
     await page.locator('#world.live canvas[data-frames]').waitFor({ timeout: 45000 });
     assert.equal(await page.locator('#begin').isEnabled(), true);
-    await page.locator('.cancel-start').click();
+    // Once the world is interactive, allow the pending navigation to settle.
+    // Chromium can wait for that navigation when completing a keyboard action.
     resolve();
+    await page.locator('.cancel-start').press('Enter');
+    await page.locator('#welcome').waitFor({ state: 'hidden' });
     await page.waitForLoadState('networkidle');
     await page.locator('#world.live').waitFor();
     results.push({ mode: 'slow-shell-world-and-hdr', interactive: true });
@@ -229,6 +245,10 @@ try {
       await page.goto(origin + '/');
       const prompt = mode === 'save-data' ? '.tour-light' : '.tour-static';
       await page.locator('#tour[open] [data-tour-slide]:visible ' + prompt).waitFor();
+      assert.equal(
+        await page.locator('#tour[open] [data-tour-slide]:visible p:visible').count(),
+        1
+      );
       assert.equal(await page.locator('#tour .tour-city').isVisible(), false);
       await page.locator('[data-tour-music]').tap();
       await page.locator('[data-tour-skip]').tap();
@@ -259,19 +279,47 @@ try {
       } else {
         const cv = page.locator('header .cv');
         assert.equal(await cv.getAttribute('href'), '/cv');
-        assert.equal(await cv.getAttribute('target'), '_blank');
-        assert.equal(await cv.getAttribute('rel'), 'noopener noreferrer');
-        const [pdf] = await Promise.all([page.waitForEvent('popup'), cv.tap()]);
-        try {
-          await pdf.waitForURL(origin + '/cv');
-          assert.equal(await pdf.evaluate(() => window.opener === null), true);
-          assert.equal(await pdf.evaluate(() => document.referrer), '');
-          assert.match(await pdf.locator('#content').innerText(), /PDF needs a live connection/i);
-          assert.equal(await pdf.locator('#download').count(), 0);
-          assert.equal(page.url(), origin + '/');
-        } finally {
-          await pdf.close();
-        }
+        assert.equal(await cv.getAttribute('target'), null);
+        assert.equal(await cv.getAttribute('data-path'), '/cv');
+        page.on('popup', () => issues.push('CV opened a new tab'));
+        page.on('download', () => issues.push('CV started a download'));
+        await cv.tap();
+        await page.waitForURL(origin + '/cv');
+        await page
+          .locator('#cv-reader #cv-status')
+          .filter({ hasText: /preview is offline/i })
+          .waitFor();
+        assert.equal(context.pages().length, 1);
+        assert(await page.locator('.reader').evaluate((el) => el === document.activeElement));
+        assert.equal(
+          await page.locator('#cv-reader :is(a,iframe,embed,object), [download]').count(),
+          0
+        );
+        await page.locator('.reader-toolbar [data-resume]').tap();
+        await page.locator('#world:not([inert]) .fallback-profile').waitFor();
+        await page.locator('#menu').tap();
+        await page.locator('#nav a[data-path="/playground"]').tap();
+        await page
+          .locator('[data-leaders]')
+          .filter({ hasText: /offline practice/i })
+          .waitFor();
+        await page.locator('#arc-name').fill('Test Pilot');
+        await page.locator('[value=practice]').tap();
+        const track = page.locator('.rush-track canvas');
+        assert(
+          await track.evaluate((el) => !!el.getContext('2d') && el === document.activeElement)
+        );
+        await page.keyboard.press('ArrowLeft');
+        const stage = page.locator('.arc-stage');
+        assert.equal(await stage.getAttribute('data-lane'), 'left');
+        const box = await track.boundingBox();
+        await page.touchscreen.tap(box.x + box.width * 0.75, box.y + box.height * 0.6);
+        assert.equal(await stage.getAttribute('data-lane'), 'middle');
+        await page.locator('[data-run]').tap();
+        assert.equal(await stage.getAttribute('data-state'), 'paused');
+        await page.locator('[data-quit]').tap();
+        assert.equal(await track.count(), 0);
+        assert(await page.locator('#arc-name').evaluate((el) => el === document.activeElement));
       }
       results.push({ mode, fallbackAssertions: checks.assertions });
     } finally {

@@ -64,6 +64,7 @@ async function checkPilotAudio(page) {
   for (const location of ['work', 'contact', 'meeting', 'assistant', 'achievements'])
     await take('Nau', location, () => press('.travel-actions [data-command=fly]'));
   await press('.position-hud [data-command=reset]');
+  await page.locator('#world:not(.roaming) .scene-tools [data-command=computer]').waitFor();
   await take('Nau', 'computer', () => press('.scene-tools [data-command=computer]'));
   assert.equal(await page.locator('.place').textContent(), 'Studio computer');
   assert(await track.evaluate((a) => a.paused), 'Travel restarted the paused soundtrack');
@@ -117,30 +118,58 @@ async function checkGameAudio(page) {
   return clips.length;
 }
 
-// Verify visible interaction, not just the existence of a WebGL context.
-// The media itself remains in its original local asset during the whole run.
+async function checkArcade(page) {
+  await page.locator('#nav a[data-path="/playground"]').press('Enter');
+  const lobby = page.locator('[data-arcade]');
+  const stage = lobby.locator('.arc-stage');
+  const start = lobby.locator('[value=practice]');
+  await lobby
+    .locator('[data-leaders]')
+    .filter({ hasText: /offline practice/i })
+    .waitFor();
+  await lobby.locator('#arc-name').fill('Test Pilot');
+  // Refuse only the first track context and leave the next attempt untouched.
+  await page.evaluate(() => {
+    const original = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+      if (kind === '2d' && this.closest('.rush-track')) {
+        HTMLCanvasElement.prototype.getContext = original;
+        return null;
+      }
+      return original.call(this, kind, ...args);
+    };
+  });
+  await start.press('Enter');
+  assert.match(await stage.locator('[role=status]').innerText(), /cannot draw the course/i);
+  assert.equal(await stage.locator('canvas, button').count(), 0);
+  await lobby.locator('[data-quit]').press('Enter');
+  await start.press('Enter');
+  const track = stage.locator('canvas');
+  await track.waitFor();
+  assert(await track.evaluate((el) => el === document.activeElement));
+  const frame = () => track.screenshot({ scale: 'css' });
+  const initial = await frame();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await stage.getAttribute('data-lane'), 'right');
+  const turned = await frame();
+  assert(!turned.equals(initial), 'No visible cockpit response to a lane key');
+  const box = await track.boundingBox();
+  await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.58);
+  assert.equal(await stage.getAttribute('data-lane'), 'middle');
+  assert(!(await frame()).equals(turned), 'No visible cockpit response to a pointer');
+  await page.keyboard.press('Space');
+  assert.equal(await stage.getAttribute('data-state'), 'paused');
+  await lobby.locator('[data-quit]').click();
+  assert.equal(await track.count(), 0);
+}
+
 export default async function media(page) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto(origin + '/playground/knot');
-  const knot = page.locator('.scene.ready canvas');
-  await knot.waitFor();
-  await knot.scrollIntoViewIfNeeded();
-  await knot.focus();
-  const frame = () => knot.screenshot({ scale: 'css' });
-  const initial = await frame();
-  await knot.press('ArrowRight');
-  const turned = await frame();
-  assert(!turned.equals(initial), 'Arrow key produced no visible knot rotation');
-  const box = await knot.boundingBox();
-  await page.mouse.move(box.x + box.width * 0.35, box.y + box.height * 0.52);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.72, box.y + box.height * 0.31, { steps: 8 });
-  await page.mouse.up();
-  assert(!(await frame()).equals(turned), 'Drag produced no visible knot rotation');
-  await knot.evaluate((c) =>
-    c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()
-  );
-  await page.locator('.scene:not(.ready) .fallback').waitFor();
+  await page.goto(origin + '/playground');
+  await page
+    .locator('[data-leaders]')
+    .filter({ hasText: /offline practice/i })
+    .waitFor();
   const gameClips = await checkGameAudio(page);
   const track = await page.locator('aside audio').elementHandle();
   assert(await track.evaluate((a) => a.paused && a.currentTime === 0 && !a.autoplay));
@@ -165,11 +194,12 @@ export default async function media(page) {
   await press('#toggle');
   await page.waitForFunction((a) => a.paused, track);
   await track.dispose();
+  await checkArcade(page);
   await checkPilotAudio(page);
   return {
-    knotKeyboard: true,
-    knotDrag: true,
-    knotFallback: true,
+    arcadeKeyboard: true,
+    arcadePointer: true,
+    arcadeFallback: true,
     radioPersisted: true,
     pilotAudio: true,
     gameClips,

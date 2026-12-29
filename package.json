@@ -15,7 +15,7 @@
     "test": "bun test tests/unit",
     "test:edge": "node --test tests/edge/*.test.mjs",
     "test:journeys": "node tests/browser/journeys.mjs && node tests/browser/journeys.mjs --mobile",
-    "test:browser": "node tests/browser/direct.mjs && node tests/browser/fallback.mjs && node tests/browser/suite.mjs && node tests/browser/crossing.mjs",
+    "test:browser": "node tests/browser/direct.mjs && node tests/browser/fallback.mjs && node tests/browser/suite.mjs && node tests/browser/crossing.mjs && node tests/browser/cv-viewer.mjs && node tests/browser/arcade.mjs && node tests/browser/graphics.mjs && node tests/browser/fullscreen.mjs",
     "budget": "node scripts/budget.mjs",
     "measure": "node scripts/measure.mjs",
     "verify": "bun run format:check && bun run check && bun run test && bun run build && bun run test:edge && bun run budget",

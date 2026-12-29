@@ -55,6 +55,14 @@ export default async function hero(mode = 'standard') {
     const last = $('.roles button:last-child');
     last?.click();
     check(last && active() === last, 'roles work without WebGL');
+    last?.focus();
+    last?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true })
+    );
+    check(
+      active() === $('.roles button') && document.activeElement === last,
+      'role arrow wraps without stealing focus'
+    );
     $('.roles button')?.click();
   }
   async function navigate(path) {
@@ -102,18 +110,53 @@ export default async function hero(mode = 'standard') {
       await new Promise((r) => setTimeout(r, 300));
       check(canvas.dataset.frames === frames, 'paused under reader');
       await navigate('/playground');
-      await until(() => $('[data-arcade] [data-run]:enabled'), 'Packet Rush controls mounted');
+      await until(() => $('[data-leaders]')?.textContent, 'arcade lobby mounted');
+      check(
+        all('[data-pick]').length === 3 && !$('#content canvas'),
+        'three games wait for a choice'
+      );
+      const start = (game) => {
+        $('[data-pick="' + game + '"]').click();
+        $('#arc-name').value = 'Test Pilot';
+        $('[value=practice]').click();
+      };
+      start('rush');
       const arcade = $('[data-arcade] canvas');
-      check(arcade?.getContext('2d') && !$('.scene'), 'Play uses its own 2D canvas');
-      $('[data-run]').click();
-      check($('[data-arcade]').dataset.state === 'playing', 'arcade starts');
-      await navigate('/playground/knot');
-      await until(() => $('.scene.ready canvas'), 'Knot scene mounted');
-      check(!arcade.isConnected && all('#content canvas').length === 1, 'arcade leaves with Play');
-      const play = $('.scene canvas');
+      check(
+        arcade?.getContext('2d') &&
+          document.activeElement === arcade &&
+          $('.arc-stage').dataset.state === 'playing',
+        'Packet Rush starts and focuses its own canvas'
+      );
+      $('[data-quit]').click();
+      check(
+        !arcade.isConnected && document.activeElement === $('#arc-name'),
+        'quitting releases the track and restores lobby focus'
+      );
+      start('echo');
+      const echo = $('.arc-pads');
+      check(
+        echo.children.length === 9 && $('.arc-stage').dataset.state === 'watching',
+        'Echo Grid starts with a demonstration'
+      );
+      $('[data-quit]').click();
+      start('circuit');
+      const pads = $('.arc-pads');
+      check(
+        !echo.isConnected &&
+          pads.children.length === 9 &&
+          document.activeElement === pads.firstElementChild,
+        'Circuit Flip replaces the previous pads'
+      );
+      const before = pads.firstElementChild.getAttribute('aria-pressed');
       await navigate('/');
       await until(live, 'home remounted');
-      check(!play.isConnected && all('main canvas').length === 1, 'single remounted canvas');
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '1', bubbles: true }));
+      check(
+        !pads.isConnected && pads.firstElementChild.getAttribute('aria-pressed') === before,
+        'arcade inputs stop when leaving Play'
+      );
+      check(all('main canvas').length === 1, 'single remounted canvas');
       check($('#world canvas') === canvas && !$('#world').inert, 'original playfield resumed');
       return result;
     }
@@ -145,7 +188,7 @@ export default async function hero(mode = 'standard') {
       'direct computer entry'
     );
     const controls =
-      'header a, #menu, #help,#directory,.prev,.next,.how-to, .roles button, .actions a, .enter, .orbit button, .inspect, .radio button, .chat';
+      'header a, #menu, #help, #fullscreen, #directory,.prev,.next,.how-to, .roles button, .actions a, .enter, .orbit button, .inspect, .radio button, .chat';
     all(controls)
       .filter((el) => el.getClientRects().length)
       .forEach(hitTest);
@@ -163,11 +206,8 @@ export default async function hero(mode = 'standard') {
     check($('.actions a[data-path="/projects"]'), 'direct work link');
     const cv = $('header a[href="/cv"]');
     check(
-      cv?.target === '_blank' &&
-        cv.relList.contains('noopener') &&
-        cv.relList.contains('noreferrer') &&
-        !cv.hasAttribute('data-path'),
-      'CV opens the PDF without starting a reader transition'
+      cv?.dataset.path === '/cv' && !cv.target && !cv.hasAttribute('download'),
+      'CV opens inside the portfolio reader'
     );
     const titles = new Set(),
       callsigns = new Set(),

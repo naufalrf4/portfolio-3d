@@ -10,6 +10,7 @@ import motion from './checks/motion.mjs';
 import multiplayer from './checks/multiplayer.mjs';
 import media from './checks/media.mjs';
 import terminals from './checks/terminals.mjs';
+import projections, { meetingProjection } from './checks/projections.mjs';
 
 const viewports = sizes.filter(
   ([width]) => !process.env.BROWSER_WIDTH || width === Number(process.env.BROWSER_WIDTH)
@@ -33,6 +34,11 @@ try {
       await load(page);
       result.game = await page.evaluate(game);
       if (width === 390) report.terminals = await terminals(page);
+      if (width === 390 || width === 1280) {
+        report.projections ??= {};
+        report.projections[width] = await projections(page, width === 390);
+        if (width === 1280) await meetingProjection(page);
+      }
       const checks = Object.values(result);
       for (const check of checks) assert.deepEqual([check.width, check.height], [width, height]);
       report.sizes.push(result);
