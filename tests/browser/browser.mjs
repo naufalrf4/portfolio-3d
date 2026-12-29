@@ -59,6 +59,10 @@ export async function checkSession(browser) {
 export async function localContext(browser, width, height, issues, options = {}) {
   const context = await browser.newContext({
     ...profile(width, height),
+    storageState: {
+      cookies: [],
+      origins: [{ origin, localStorage: [{ name: 'nau:tour:v1', value: 'done' }] }],
+    },
     ...options,
     serviceWorkers: 'block',
   });

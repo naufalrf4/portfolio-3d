@@ -38,6 +38,10 @@ export default async function multiplayer(browser, issues) {
     await press(b, '[data-mode=ride]');
     await press(b, '.destinations button:has-text("Guestbook")');
     await state(b, { area: 'Guestbook', transfer: '' });
+    assert.match(
+      await b.locator('.destinations [aria-pressed=true]').textContent(),
+      /^04 Guestbook$/
+    );
     await state(a, { players: '0' });
     await a.waitForFunction(() =>
       document.querySelector('#crew-list button')?.textContent.includes('Guestbook')
@@ -45,6 +49,10 @@ export default async function multiplayer(browser, issues) {
     await press(a, '.online');
     await press(a, '#crew-list button');
     await Promise.all([state(a, { area: 'Guestbook', players: '1' }), state(b, { players: '1' })]);
+    assert.match(
+      await a.locator('.destinations [aria-pressed=true]').textContent(),
+      /^04 Guestbook$/
+    );
     await b.close();
     await state(a, { players: '0' });
     return { pilots: ['Nau', 'Byte'], wave: true, power: true, join: 'Guestbook', departed: true };

@@ -82,7 +82,7 @@ export default async function game() {
     check($('#map').hidden && document.activeElement.matches('.map-toggle'), 'M restores focus');
     key('KeyM');
     check($$('.destinations button').length === 13, '13 stops');
-    check($$('.route-lines line').length === 14, '14 skywalks');
+    check($$('.route-lines line').length === 16, '16 skywalks');
     for (const el of $$('#map button')) inspect(el, true);
     click('[data-mode=ride]');
     const names = [
@@ -94,15 +94,26 @@ export default async function game() {
       'Contact',
       'Meeting',
       'Assistant',
-      'Play',
+      'Achievements',
       'Publications',
       'CV',
       'Links',
       'NGL',
     ];
+    const destinations = $$('.destinations button');
+    check(
+      destinations.every(
+        (button, i) => button.textContent.trim() === String(i + 1).padStart(2, '0') + ' ' + names[i]
+      ),
+      'map numbers match the guided route'
+    );
+    check(
+      !destinations.some((button) => button.textContent.includes('Play')),
+      'Play stays inside the computer'
+    );
     for (let i = 0; i < names.length; i++) {
       if ($('#map').hidden) click('.map-toggle');
-      $$('.destinations button')[i].click();
+      destinations[i].click();
       await tick();
       await tick();
       check(
@@ -129,7 +140,16 @@ export default async function game() {
           'comms overlaps ' + label(control) + ' at ' + names[i]
         );
       }
-      check($$('.destinations button[aria-pressed=true]').length === 1, 'active pin ' + names[i]);
+      check(
+        $$('.destinations button[aria-pressed=true]').length === 1 &&
+          destinations[i].getAttribute('aria-pressed') === 'true',
+        'active pin ' + names[i]
+      );
+      check(
+        $('.travel-actions [data-command="fly"] span').textContent ===
+          'To ' + names[(i + 1) % names.length],
+        'next destination after ' + names[i]
+      );
       inspect($('[data-command=visit]'));
       inspect($('.travel-actions [data-command=fly]'));
       inspect($('.map-toggle'));
@@ -143,7 +163,12 @@ export default async function game() {
     key('KeyG');
     check($('#guide').open, 'open directory');
     await tick();
-    check($$('#guide-links a').length === 14, 'full navigation');
+    check(
+      $$('#guide-links a').length === 15 &&
+        $('#guide-links a[href="/achievements"]') &&
+        $('#guide-links a[href="/playground"]'),
+      'full navigation'
+    );
     click('#guide-close');
     check(!$('#guide').open, 'close directory');
     key('Home');

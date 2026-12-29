@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { launch, localContext, load, sizes, checkSession } from './browser.mjs';
+import firstVisit from './checks/tour.mjs';
 import hero from './checks/hero.mjs';
 import routes from './checks/routes.mjs';
 import game from './checks/game.mjs';
@@ -22,6 +23,7 @@ const save = async () => {
 };
 try {
   await checkSession(browser);
+  report.tour = await firstVisit(browser);
   for (const [width, height] of viewports) {
     const context = await localContext(browser, width, height, report.issues);
     try {
@@ -82,6 +84,7 @@ try {
       ok: true,
       browser: report.browser,
       assertions: checks.reduce((sum, r) => sum + r.assertions, 0),
+      tour: report.tour,
       motion: report.motion,
       media: report.media,
       terminals: report.terminals,

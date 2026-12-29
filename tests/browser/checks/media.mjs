@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
+import { briefings, voicePath } from '../../../src/features/audio/lines.js';
+import { pilots } from '../../../src/shared/pilots.js';
 import { load, origin } from '../browser.mjs';
 
 async function checkPilotAudio(page) {
@@ -59,7 +61,11 @@ async function checkPilotAudio(page) {
   await visibility(false);
   await page.waitForFunction((a) => !a.paused && Math.abs(a.volume - 0.35) < 0.001, track);
   await press('#toggle');
-  await take('Nau', 'work', () => press('.travel-actions [data-command=fly]'));
+  for (const location of ['work', 'contact', 'meeting', 'assistant', 'achievements'])
+    await take('Nau', location, () => press('.travel-actions [data-command=fly]'));
+  await press('.position-hud [data-command=reset]');
+  await take('Nau', 'computer', () => press('.scene-tools [data-command=computer]'));
+  assert.equal(await page.locator('.place').textContent(), 'Studio computer');
   assert(await track.evaluate((a) => a.paused), 'Travel restarted the paused soundtrack');
   await track.dispose();
 }
@@ -91,8 +97,14 @@ async function checkGameAudio(page) {
   const clips = (
     await readdir(new URL('../../../public/assets/audio/', import.meta.url), { recursive: true })
   ).filter((file) => file.endsWith('.mp3') && file !== 'overpass-fm.mp3');
-  assert.equal(clips.filter((file) => file.startsWith('fx/')).length, 23);
-  assert.equal(clips.filter((file) => file.startsWith('voice/')).length, 90);
+  assert.equal(clips.filter((file) => file.startsWith('fx/')).length, 24);
+  assert(clips.includes('fx/skid.mp3'), 'Missing slide effect');
+  const lines = ['hello', ...Object.values(briefings).map(({ clip }) => clip)];
+  const voices = pilots.flatMap((pilot) =>
+    lines.map((line) => voicePath(pilot, line).slice('audio/'.length))
+  );
+  assert.equal(voices.length, 90);
+  assert.deepEqual(clips.filter((file) => file.startsWith('voice/')).sort(), voices.sort());
   await page.evaluate(async (files) => {
     const context = new OfflineAudioContext(1, 1, 44100);
     for (const file of files) {

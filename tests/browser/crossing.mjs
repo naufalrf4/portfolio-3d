@@ -119,6 +119,7 @@ function traceFrames() {
       respawns: d.respawns - start.respawns,
       power: d.power,
       transfer: d.transfer,
+      sliding: d.sliding === 'true',
       bridge: d.bridge,
       walk: d.walk,
       ready: d.jumpReady === 'true',
@@ -147,16 +148,18 @@ function traceFrames() {
   };
 }
 
-async function controls(page, cdp, mobile) {
+async function controls(page, cdp, mobile, north = false) {
+  const key = north ? 'w' : 's';
   if (!mobile)
     return {
       run: async () => {
         await page.keyboard.down('Shift');
-        await page.keyboard.down('s');
+        await page.keyboard.down(key);
       },
       jump: () => page.keyboard.press('Space'),
+      slide: () => page.keyboard.press('c'),
       release: async () => {
-        await page.keyboard.up('s');
+        await page.keyboard.up(key);
         await page.keyboard.up('Shift');
       },
     };
@@ -166,8 +169,9 @@ async function controls(page, cdp, mobile) {
     return { x: box.x + box.width * 0.5, y: box.y + box.height * (0.5 + dy), id };
   };
   const center = await target('#stick', 1);
-  const full = await target('#stick', 1, 0.42);
+  const full = await target('#stick', 1, north ? -0.42 : 0.42);
   const jump = await target('.jump', 2);
+  const slide = await target('[data-command=slide]', 2);
   const touch = (type, ...touchPoints) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
   return {
@@ -178,6 +182,7 @@ async function controls(page, cdp, mobile) {
     // A second simultaneous finger does not generate a compatibility click.
     // This would be missed by dispatching a JS click or a single isolated tap.
     jump: () => touch('touchStart', full, jump),
+    slide: () => touch('touchStart', full, slide),
     release: async () => {
       await touch('touchEnd');
       await page.waitForFunction(
@@ -187,27 +192,50 @@ async function controls(page, cdp, mobile) {
   };
 }
 
+// Start just inside the studio and brake towards the open doorway. Releasing
+// both inputs must let the slide finish, then leave the player at rest.
+async function slideFromStudio(page, cdp, mobile) {
+  const input = await controls(page, cdp, mobile, true);
+  await page.evaluate(traceFrames);
+  await input.run();
+  await page.waitForFunction(() => window.crossingTrace.at(-1).z < -0.6);
+  await input.slide();
+  await page.waitForFunction(() => window.crossingTrace.some((d) => d.sliding));
+  await input.release();
+  await page.waitForFunction(() => !window.crossingTrace.at(-1).sliding);
+  await page.waitForTimeout(620);
+  const frames = await page.evaluate(() => window.finishTrace());
+  const slide = frames.filter((d) => d.sliding);
+  assert(slide.length >= 3 && slide.at(-1).z < slide[0].z - 1, 'No sustained forward slide');
+  assert(frames.every((d) => d.y === 0 && !d.power && !d.transfer && !d.walk && !d.respawns));
+  const end = frames.at(-1);
+  assert.equal(end.area, 'Studio');
+  assert.equal(end.sliding, false);
+  assert.equal(end.z, frames.at(-3).z, 'Movement persisted after releasing the controls');
+  return { input: mobile ? 'two-finger' : 'Shift+W and C', frames: slide.length, stoppedAt: end.z };
+}
+
 function verify(frames, mobile) {
   assert(
     frames.every((d) => !d.power && !d.transfer && !d.walk && !d.bridge),
     'The crossing used a power or another route'
   );
-  const ready = frames.find((d) => d.target === 'Publications' && d.ready && d.guide);
+  const ready = frames.find((d) => d.target === 'Contact' && d.ready && d.guide);
   assert(ready && ready.area === 'Work', 'Missing in-viewport landing guide');
-  assert.match(ready.guide, /Publications\s*·\s*4 m/i);
+  assert.match(ready.guide, /Contact\s*·\s*4 m/i);
   assert.match(ready.guide, mobile ? /Tap ↑ now/i : /Space · Jump now/i);
   assert(ready.contrast >= 4.5, 'Jump destination or action hidden against the ready background');
   const leap = frames.filter((d) => d.leap);
   assert(
     leap.length >= 3 &&
-      leap.every((d) => d.leap === 'Publications' && d.area === 'Work' && !d.guide && !d.landed)
+      leap.every((d) => d.leap === 'Contact' && d.area === 'Work' && !d.guide && !d.landed)
   );
   assert(
     leap.some((d) => d.z > -20 && d.z < -16 && d.y > 1.4),
     'No airborne crossing above open space'
   );
   const landed = frames.find((d) => d.landed);
-  assert(landed && landed.area === 'Publications' && landed.landed === 1 && landed.y === 0);
+  assert(landed && landed.area === 'Contact' && landed.landed === 1 && landed.y === 0);
   assert(
     landed.z >= -16 && landed.z < -12 && Math.abs(landed.x - 14) < 0.35,
     'Unexpected landing coordinates'
@@ -221,7 +249,7 @@ function verify(frames, mobile) {
   assert(
     air.every(
       (d, i) =>
-        d.area === 'Publications' &&
+        d.area === 'Contact' &&
         d.y >= -13 &&
         (!i || d.y <= air[i - 1].y) &&
         !d.notice.includes('Impact')
@@ -355,7 +383,7 @@ async function test(browser, width, height) {
       await input.run();
       await page.waitForFunction(() => {
         const d = window.crossingTrace.at(-1);
-        return d.ready && d.target === 'Publications' && d.z >= -22.25;
+        return d.ready && d.target === 'Contact' && d.z >= -22.25;
       });
       await input.jump();
       await page.waitForFunction(() =>
@@ -370,16 +398,16 @@ async function test(browser, width, height) {
         await page.waitForFunction(() => window.crossingTrace.some((d) => d.leap && d.z >= -19.1));
         await page.screenshot({ path: join(scratch, 'jump-' + width + '.png'), scale: 'css' });
       }
-      await arrive('Publications');
+      await arrive('Contact');
       assert.equal(
         await page
           .locator('.place')
           .innerText()
           .then((t) => t.toLowerCase()),
-        'publications'
+        'contact'
       );
       await page.waitForTimeout(625);
-      // Follow the same line south. At x=14 there is no bridge to the CV roof.
+      // Follow the same line south. At x=14 there is no bridge to the Meeting roof.
       await input.run();
       await page.waitForFunction(() => window.crossingTrace.some((d) => d.fall === 'freefall'));
       await input.release();
@@ -408,8 +436,9 @@ async function test(browser, width, height) {
       )
     );
     assert.equal(stationary.filter((d, i) => d.y > 0 && stationary[i - 1]?.y === 0).length, 1);
+    const slide = await slideFromStudio(page, cdp, mobile);
     assert.deepEqual(issues, []);
-    return { width, height, orbitReset: true, rounds, stationaryJump: true };
+    return { width, height, orbitReset: true, rounds, stationaryJump: true, slide };
   } catch (error) {
     console.error({
       width,

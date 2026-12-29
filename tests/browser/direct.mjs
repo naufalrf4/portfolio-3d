@@ -6,6 +6,7 @@ import { checkSession, launch, localContext, origin } from './browser.mjs';
 
 const routes = [
   '/about',
+  '/achievements',
   '/projects',
   '/projects/monevhub',
   '/overview',
@@ -27,7 +28,6 @@ const routes = [
   '/playground',
   '/playground/knot',
 ];
-const interactive = new Set(['/playground', '/playground/knot']);
 const gameMedia =
   /^\/assets\/(face\.webp|asphalt(?:-normal|-rough)?\.webp|rooftop\.hdr|audio\/.*|.*\.(?:glb|ktx2))$/;
 const fullTextures = ['asphalt.webp', 'asphalt-normal.webp', 'asphalt-rough.webp'];
@@ -75,6 +75,11 @@ function requests(page) {
 async function inspect(context, path, width) {
   const page = await context.newPage();
   const measure = requests(page);
+  const wallWrites = [];
+  page.on('request', (req) => {
+    if (new URL(req.url()).pathname === '/api/guestbook' && req.method() === 'POST')
+      wallWrites.push(req.method());
+  });
   try {
     const response = await page.goto(origin + path, { waitUntil: 'load' });
     assert.equal(response.status(), 200, path);
@@ -105,9 +110,31 @@ async function inspect(context, path, width) {
       assert.equal(html[field], meta[field], path + ' ' + field);
     assert.equal(html.structured, meta.canonical, path + ' structured URL');
     await page.locator('#world picture img').evaluate((img) => img.decode());
-    if (interactive.has(path)) await page.locator('.scene.ready canvas').waitFor();
+    if (path === '/playground/knot') await page.locator('.scene.ready canvas').waitFor();
+    if (path === '/playground') {
+      await page.locator('[data-arcade] [data-run]:enabled').waitFor();
+      assert(await page.locator('[data-arcade] canvas').evaluate((el) => !!el.getContext('2d')));
+    }
+    if (path === '/achievements') {
+      const photos = page.locator('#award-list .award-photo img');
+      assert.equal(await photos.count(), 6);
+      await photos.evaluateAll((images) => Promise.all(images.map((img) => img.decode())));
+    }
+    if (path === '/cv') {
+      assert.match(await page.locator('#content').innerText(), /PDF needs a live connection/i);
+    }
+    assert(
+      await page.locator('#route-gate').isHidden(),
+      'Reduced motion skips the entry animation'
+    );
     await page.evaluate(() => document.fonts.ready);
     await page.waitForLoadState('networkidle');
+    if (path === '/guestbook') {
+      assert.match(await page.locator('#write-note').innerText(), /read only/i);
+      assert.equal(await page.locator('#note, #logout, #content form').count(), 0);
+      assert.equal(await page.locator('#notes .wall-entry').count(), 6);
+    }
+    assert.deepEqual(wallWrites, [], 'Anonymous readers must not post guestbook entries');
     assert.ok(
       await page.locator('#content').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
       path + ' reader overflows at ' + width
@@ -115,7 +142,7 @@ async function inspect(context, path, width) {
     const before = await measure();
     assert.equal(before.engine, 0, path + ' downloaded the city engine');
     assert.deepEqual(before.models, [], path + ' downloaded city media');
-    assert.equal(before.three, interactive.has(path), path + ' unexpected Three.js transfer');
+    assert.equal(before.three, path === '/playground/knot', path + ' unexpected Three.js transfer');
     assert.equal(before.radio, false, path + ' loaded audio before activation');
     assert.equal(await page.locator('#world.live').count(), 0, path + ' started a hidden city');
     assert(
@@ -174,11 +201,67 @@ async function inspect(context, path, width) {
   }
 }
 
+// A direct reader is usable during the entry animation, even on a first visit.
+async function checkEntry(browser, issues) {
+  const context = await localContext(browser, 1280, 800, issues, {
+    storageState: { cookies: [], origins: [] },
+    reducedMotion: 'no-preference',
+  });
+  try {
+    const page = await context.newPage();
+    const gate = page.locator('#route-gate');
+    async function enter() {
+      await page.goto(origin + '/achievements', { waitUntil: 'domcontentloaded' });
+      await gate.waitFor({ timeout: 2500 });
+      assert.equal(await gate.getAttribute('data-skill'), 'Scan');
+      assert.equal(await gate.locator('strong').textContent(), 'Achievements');
+      assert.match(await gate.locator('small').textContent(), /^Nau .+ EARTH-274$/);
+      assert.equal(await gate.evaluate((el) => getComputedStyle(el).pointerEvents), 'none');
+      assert(await page.locator('#tour').isHidden());
+      assert(await page.locator('#award-list').isVisible());
+    }
+    await enter();
+    await gate.waitFor({ state: 'hidden', timeout: 3000 });
+    await enter();
+    await page.keyboard.press('Tab');
+    assert(await gate.isHidden(), 'Keyboard input dismisses the gate');
+    await enter();
+    const award = page.locator('.award-result').nth(1);
+    await award.locator('summary').click();
+    assert(
+      (await gate.isHidden()) && (await award.locator('.award-report').isVisible()),
+      'First tap reaches the result'
+    );
+    await enter();
+    await page.locator('#nav a[data-path="/about"]').evaluate((link) => link.click());
+    await page.locator('#panel[data-route="/about"] .reader').waitFor();
+    assert(await gate.isHidden(), 'Navigation cancels the previous gate');
+    await enter();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await gate.waitFor({ state: 'hidden' });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    assert(await gate.isHidden(), 'No gate on a reduced motion deep link');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'connection', {
+        value: { saveData: true },
+        configurable: true,
+      });
+    });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    assert(await gate.isHidden(), 'No gate on a data saver deep link');
+    assert(await page.locator('#award-list').isVisible());
+  } finally {
+    await context.close();
+  }
+}
+
 const browser = await launch();
 const results = [],
   issues = [];
 try {
   await checkSession(browser);
+  await checkEntry(browser, issues);
   for (const [width, height] of [
     [1440, 900],
     [390, 844],
@@ -191,7 +274,7 @@ try {
     }
   }
   assert.deepEqual(issues, []);
-  console.log(JSON.stringify({ browser: browser.version(), ok: true, results }));
+  console.log(JSON.stringify({ browser: browser.version(), ok: true, entry: true, results }));
 } finally {
   await browser.close();
 }

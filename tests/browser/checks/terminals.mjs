@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { load } from '../browser.mjs';
+import arcade from './arcade.mjs';
 
 // These signs are Three.js sprites, so we need real touch coordinates. The
 // three targets must all fit the first view on a 390 × 844 phone.
@@ -7,18 +8,23 @@ export default async function terminals(page) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await load(page);
   await page.locator('.inspect').tap();
-  await page.locator('.enter-computer').tap();
   const room = page.locator('#world.in-computer:not([inert])');
   await room.waitFor();
+  assert.equal(await room.locator('canvas[data-area]').getAttribute('data-area'), 'Computer');
+  assert.equal(await room.locator('.place').textContent(), 'Studio computer');
   const opened = [];
   for (const [x, y, path] of [
-    [65, 320, '/playground/knot'],
-    [194, 280, '/publications'],
+    [65, 320, '/publications'],
+    [194, 280, '/playground'],
     [320, 320, '/chat'],
   ]) {
     await page.touchscreen.tap(x, y);
     await page.locator('#panel:visible').waitFor();
     assert.equal(new URL(page.url()).pathname, path);
+    if (path === '/playground') {
+      const result = await arcade(page);
+      assert.ok(result.touch && result.paused);
+    }
     opened.push(path);
     const frames = await page.locator('#world canvas').getAttribute('data-frames');
     await page.locator('.reader-toolbar [data-resume]').tap();
@@ -28,5 +34,12 @@ export default async function terminals(page) {
       Number(frames)
     );
   }
+  await room.locator('.map-toggle').tap();
+  await room.locator('#map:visible').waitFor();
+  assert.equal(await room.locator('.transport').isVisible(), false);
+  assert.match(await room.locator('.destinations [aria-pressed=true]').textContent(), /Studio/);
+  await room.locator('.map-toggle').tap();
+  await room.locator('.travel-actions [data-command=fly]').tap();
+  await page.locator('#world:not(.in-computer) canvas[data-area=Studio]').waitFor();
   return opened;
 }

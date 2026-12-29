@@ -13,6 +13,7 @@ export default async function routes() {
     '/',
     '/overview',
     '/projects',
+    '/achievements',
     '/playground',
     '/about',
     '/contact',
@@ -93,6 +94,47 @@ export default async function routes() {
           'illustrated case study links'
         );
       }
+      if (route === '/about' || route === '/projects') {
+        check(
+          $('#content .award-preview a[data-path="/achievements"] .award-photo img'),
+          'achievement preview links to full results'
+        );
+      }
+      if (route === '/achievements') {
+        const awards = all('#award-list .award-result');
+        check(
+          awards.length === 6 &&
+            awards[0].open &&
+            awards.every(
+              (entry) =>
+                entry.querySelector('summary img') &&
+                entry.querySelector('.award-report p')?.textContent.trim()
+            ),
+          'illustrated competition results and reports'
+        );
+        const next = awards[1];
+        next.querySelector('summary').click();
+        check(
+          next.open && next.querySelector('.award-report').getClientRects().length,
+          'read another result'
+        );
+        next.querySelector('summary').click();
+        check(!next.open, 'close result');
+      }
+      if (route === '/playground') {
+        check(
+          $('#arcade-title')?.textContent.trim() === 'Packet Rush' &&
+            $('[data-arcade] canvas') &&
+            !$('.scene'),
+          'Play opens Packet Rush'
+        );
+      }
+      if (route === '/cv') {
+        check(
+          !$('#download') && /PDF needs a live connection/i.test($('#content').textContent),
+          'offline PDF notice'
+        );
+      }
       check($('#world').inert === !home, 'inactive world');
       check(
         (heading?.textContent === 'Off the map.') === ['/404', '/outside'].includes(route),
@@ -129,6 +171,7 @@ export default async function routes() {
         '/auth/sign-in',
         '/chat',
         '/ngl',
+        '/cv',
         '/404',
         '/outside',
       ].includes(route);
@@ -173,7 +216,18 @@ export default async function routes() {
     );
     check(all('.social-lists .profile-symbol svg').length === 4, 'four public profile icons');
     check(all('.social-lists a').length === 7, 'all seven published links');
-    check(!$('#guide-links a[target]'), 'guide stays inside 3D site');
+    check(!$('#guide-links a[target]:not([href="/cv"])'), 'only the CV leaves the current tab');
+    check(
+      $('#guide-links a[href="/cv"]') &&
+        all('a[href="/cv"]').every(
+          (link) =>
+            link.target === '_blank' &&
+            link.relList.contains('noopener') &&
+            link.relList.contains('noreferrer') &&
+            !link.hasAttribute('data-path')
+        ),
+      'native PDF anchors are isolated from the opener'
+    );
     await go('/ngl');
     const anon = $('#ngl-text');
     anon.value = '     ';
@@ -198,8 +252,9 @@ export default async function routes() {
     );
     check(
       !$('#note, #logout, #content form, #content a[data-path^="/auth/"]'),
-      'wall has no write controls'
+      'anonymous preview has no write controls'
     );
+    check(/read only/i.test($('#write-note')?.textContent), 'offline guestbook is read only');
     check(all('#notes .wall-entry').length === 6, 'offline pilot notes');
     check($('#notes .pilot-portrait'), 'illustrated wall');
     if (matchMedia('(max-height: 580px) and (orientation: landscape)').matches) {

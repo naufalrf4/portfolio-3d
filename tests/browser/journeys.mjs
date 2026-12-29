@@ -7,6 +7,7 @@ import { join, extname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { launch, profile } from './browser.mjs';
 import { checkPages } from './checks/pages.mjs';
+import { guestbookAuth } from './checks/guestbook-auth.mjs';
 
 const site = 'https://3d.naufalrf.net';
 const mobile = process.argv.includes('--mobile');
@@ -14,6 +15,9 @@ const admin = 'https://admin.naufalrf.net';
 const apiRoot = admin + '/api/v1/public/';
 const turnstile = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 const avatar = 'https://lh3.googleusercontent.com/a/QA_portrait=s96-c';
+const authorPhoto = 'https://lh3.googleusercontent.com/a-/QA_author=s96-c';
+const author = 'Sam Example';
+const submittedNote = 'From my rooftop <b>hello</b> & thanks';
 const siteKey = 'synthetic-browser-test';
 const sessionId = crypto.randomUUID(),
   actionId = crypto.randomUUID(),
@@ -70,6 +74,8 @@ const entries = [
 ];
 const proofs = new Map();
 const count = (name) => (counters[name] = (counters[name] || 0) + 1);
+const auth = guestbookAuth({ site, admin, count, privateValues });
+const sensitive = [sessionId, wallText, author, submittedNote];
 const ok = (data) => Response.json({ success: true, data });
 const failure = (status) =>
   Response.json({ success: false, error: { message: serverPrivate } }, { status });
@@ -163,9 +169,18 @@ async function fakeAdmin(input, init) {
   }
   assert.equal(req.method, 'POST');
   const body = await req.json();
+  if (path.startsWith('auth/')) {
+    assert.equal(req.headers.get('x-portfolio-source-path'), '/guestbook');
+    assert(!req.headers.has('origin') && !req.headers.has('x-portfolio-timezone'));
+    if (path === 'auth/3d') return ok(auth.exchange(body));
+    assert.equal(path, 'auth/sync');
+    assert.deepEqual(Object.keys(body), ['guestbookToken']);
+    auth.verifyTicket(body);
+    return ok({ id: auth.id, email: privateUser, name: author, image: authorPhoto });
+  }
   assert.equal(req.headers.get('x-portfolio-timezone'), zone);
   if (path === 'analytics') {
-    clean(JSON.stringify([body, [...req.headers]]), 'analytics', [sessionId, wallText]);
+    clean(JSON.stringify([body, [...req.headers]]), 'analytics', sensitive);
     assert.deepEqual(Object.keys(body).sort(), ['entityType', 'eventType', 'page']);
     assert.equal(body.page, req.headers.get('x-portfolio-source-path'));
     assert(!/[?#@]/.test(body.page) && !body.page.startsWith('/auth/'));
@@ -174,6 +189,7 @@ async function fakeAdmin(input, init) {
     return ok({ success: true });
   }
   const action = {
+    guestbook: 'guestbook',
     bookings: 'booking',
     contact: 'contact',
     messages: 'ngl-message',
@@ -187,6 +203,21 @@ async function fakeAdmin(input, init) {
     proofs.delete(body.turnstileToken);
   }
   switch (path) {
+    case 'guestbook':
+      assert.equal(req.headers.get('x-portfolio-source-path'), '/guestbook');
+      assert.deepEqual(Object.keys(body).sort(), ['guestbookToken', 'message', 'turnstileToken']);
+      auth.verifyTicket(body);
+      assert(body.message === submittedNote, 'Unexpected public note');
+      if (n === 1) return failure(403);
+      if (n === 2) return failure(429);
+      assert.equal(n, 3, 'Duplicate guestbook submission');
+      entries.unshift({
+        id: 'entry-b',
+        message: body.message,
+        createdAt: '2026-12-28T03:00:00Z',
+        user: { name: author, image: authorPhoto, email: privateUser },
+      });
+      return ok({ id: 'entry-b', private: serverPrivate });
     case 'contact':
       assert.equal(body.email, visitor);
       assert.equal(body.message, contact);
@@ -287,8 +318,9 @@ async function intercept(context, page, worker, env, fail) {
     try {
       assert.equal(new URL(frame.url()).origin, site);
       assert.equal(key, siteKey);
-      assert(['booking', 'ngl-message', 'contact'].includes(action));
-      if (count('challenge ' + action) === 1 && action === 'contact') return null;
+      assert(['booking', 'ngl-message', 'contact', 'guestbook'].includes(action));
+      if (count('challenge ' + action) === 1 && ['contact', 'guestbook'].includes(action))
+        return null;
       const token = 'proof-' + crypto.randomUUID();
       proofs.set(token, action);
       return token;
@@ -303,10 +335,11 @@ async function intercept(context, page, worker, env, fail) {
   };
   async function respond(request) {
     const url = new URL(request.url);
-    clean(request.headers.get('referer') || '', 'HTTP referrer', [sessionId, wallText]);
+    clean(request.headers.get('referer') || '', 'HTTP referrer', sensitive);
+    if (url.origin === admin) return auth.adminPage(request);
     if (url.href === turnstile)
       return new Response(widgetScript, { headers: { 'content-type': 'text/javascript' } });
-    if (url.href === avatar) {
+    if (url.href === avatar || url.href === authorPhoto) {
       count('avatar');
       assert(!request.headers.has('referer') && !request.headers.has('cookie'));
       return new Response(
@@ -323,15 +356,28 @@ async function intercept(context, page, worker, env, fail) {
     if (request.method === 'POST') {
       assert.equal(request.headers.get('origin'), site, 'Native browser origin');
       const data = await request.clone().text();
-      assert(!data.includes(bearer), 'Browser received a guestbook bearer');
-      if (url.pathname === '/api/analytics')
-        clean(data, 'browser analytics payload', [sessionId, wallText]);
+      auth.assertPrivate(data);
+      assert(
+        !data.includes(bearer) && !data.includes('guestbookToken'),
+        'Browser received a guestbook bearer'
+      );
+      if (url.pathname === '/api/guestbook') {
+        assert.deepEqual(Object.keys(JSON.parse(data)).sort(), [
+          'message',
+          'timezone',
+          'turnstileToken',
+        ]);
+      }
+      if (url.pathname === '/api/analytics') clean(data, 'browser analytics payload', sensitive);
     }
     const response = await worker.fetch(request, env, execution);
-    assert.equal(response.headers.has('set-cookie'), false);
+    auth.checkResponse(url.pathname, response);
     if (response.status >= 400) {
       const expected =
         (url.pathname === '/api/bookings' && response.status === 409) ||
+        (url.pathname === '/api/guestbook' &&
+          request.method === 'POST' &&
+          [400, 429].includes(response.status)) ||
         (['/api/links', '/api/guestbook'].includes(url.pathname) && response.status === 503);
       assert(expected, 'Unexpected ' + response.status + ' at ' + url.pathname);
       count('handled failures');
@@ -340,16 +386,26 @@ async function intercept(context, page, worker, env, fail) {
       assert.match(response.headers.get('cache-control'), /no-store/);
       assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
       const payload = await response.clone().text();
+      auth.assertPrivate(payload);
       if (
         [
           '/api/session',
           '/api/guestbook',
+          '/api/guestbook/session',
+          '/api/auth/guestbook-start',
+          '/api/auth/guestbook-logout',
           '/api/messages',
           '/api/links',
           '/api/auth/callback',
         ].includes(url.pathname)
       )
         clean(payload, url.pathname + ' response');
+      if (url.pathname === '/api/guestbook/session') {
+        const identity = JSON.parse(payload);
+        if (identity.signed)
+          assert.deepEqual(identity, { signed: true, name: author, image: authorPhoto });
+        else assert.deepEqual(identity, { signed: false });
+      }
       if (url.pathname === '/api/auth/callback')
         assert(!response.headers.get('location')?.includes('?'));
     }
@@ -366,7 +422,24 @@ async function intercept(context, page, worker, env, fail) {
   cdp.on('Fetch.requestPaused', async ({ requestId, request }) => {
     try {
       assert.equal(request.method, 'GET');
-      const reply = await respond(new Request(request.url, { headers: request.headers }));
+      // Fetch pauses navigation before Chromium attaches fetch metadata or
+      // cookies. Derive the origin from the initiating page and read only
+      // cookies Chromium accepted for this exact URL, including redirect hops.
+      const outgoing = new Headers(request.headers);
+      if (request.url === site + '/api/auth/guestbook-start' && !outgoing.has('sec-fetch-site')) {
+        const from = new URL(page.url());
+        assert(from.pathname === '/guestbook', 'Login must start from the wall');
+        outgoing.set(
+          'sec-fetch-site',
+          from.origin === new URL(request.url).origin ? 'same-origin' : 'cross-site'
+        );
+      }
+      if (!outgoing.has('cookie')) {
+        const jar = await context.cookies(request.url);
+        if (jar.length)
+          outgoing.set('cookie', jar.map(({ name, value }) => name + '=' + value).join('; '));
+      }
+      const reply = await respond(new Request(request.url, { headers: outgoing }));
       const headers = [...reply.headers]
         .filter(([name]) => name !== 'set-cookie')
         .map(([name, value]) => ({ name, value }));
@@ -423,7 +496,11 @@ async function audit(page, checkChat = false) {
     navigation: performance.getEntriesByType('navigation').map((entry) => entry.name),
     resources: performance.getEntriesByType('resource').map((entry) => entry.name),
   }));
-  clean(JSON.stringify(state), 'browser state', checkChat ? [sessionId, wallText] : [wallText]);
+  clean(
+    JSON.stringify(state),
+    'browser state',
+    checkChat ? sensitive : [wallText, author, submittedNote]
+  );
   assert(!JSON.stringify(state.local).includes(sessionId), 'Chat session escaped tab storage');
   assert(!state.cookies.includes('__Host-nau-'), 'Browser JS can read a sign-in cookie');
   assert(!state.url.includes('?'), 'Reader retained a query');
@@ -464,6 +541,10 @@ async function run(context, page) {
     }),
     'The local display font did not decode'
   );
+  await at('#tour[open]').waitFor();
+  const music = '#tour [data-tour-music]';
+  if ((await at(music).getAttribute('aria-pressed')) === 'true') await click(music);
+  await click('#tour [data-tour-skip]');
   assert(
     await at('audio')
       .first()
@@ -533,7 +614,7 @@ async function run(context, page) {
   assert.equal(await at('#thread [data-decision]').count(), 0);
   await at('#ask input').fill('Sign the guestbook');
   await at('#ask input').press('Enter');
-  await contains('#thread .answer', /read-only/i);
+  await contains('#thread .answer', /sign in and post a public note/i);
   assert.equal(await at('#thread [data-decision]').count(), 0);
   await at('#thread a[href="/guestbook"]').waitFor();
   await click('.ai-flow [data-clear]');
@@ -556,7 +637,29 @@ async function run(context, page) {
   await click('#notes button');
   await contains('#notes .wall-entry p', wallText);
   assert.equal(await at('#notes em').count(), 0);
-  assert.equal(await at('#content form, #logout, #login, #content a[href^="/auth/"]').count(), 0);
+  await at('#login[href="/api/auth/guestbook-start"]').waitFor();
+  if (mobile) {
+    const original = page.viewportSize();
+    for (const [width, height] of [
+      [568, 320],
+      [844, 390],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.evaluate(() => document.fonts.ready);
+      const visible = await at('.reader').evaluate((reader) => {
+        reader.scrollTop = 0;
+        return (
+          reader.scrollWidth <= reader.clientWidth + 1 &&
+          reader.querySelector('#login').getBoundingClientRect().height >= 44 &&
+          reader.querySelector('#notes .wall-entry p').getBoundingClientRect().top <
+            reader.getBoundingClientRect().bottom
+        );
+      });
+      assert.ok(visible, 'Guestbook sign-in and first entry fit ' + width + ' x ' + height);
+    }
+    await page.setViewportSize(original);
+  }
+  assert.equal(await at('#content form, #logout, #content a[href^="/auth/"]').count(), 0);
   assert(!(await context.cookies(site)).some((item) => item.name.startsWith('__Host-nau-')));
   await audit(page, true);
   const photo = at('#notes .wall-portrait img').first();
@@ -585,6 +688,85 @@ async function run(context, page) {
   }
   for (const key of ['POST auth/sync', 'POST guestbook', 'challenge guestbook'])
     assert.equal(counters[key] ?? 0, 0, key);
+  await click('#login');
+  await reader('/guestbook');
+  await contains('#note .note-author strong', author);
+  await auth.checkSession(context, true);
+  await audit(page, true);
+  const portrait = at('#note .wall-portrait img');
+  await portrait.evaluate((image) => image.decode());
+  assert(
+    await at('#note').evaluate((form) => form.scrollWidth <= form.clientWidth + 1),
+    'Guestbook composer overflow'
+  );
+  clean(await at('#write-note').innerHTML(), 'guestbook composer');
+  assert.equal(await portrait.getAttribute('src'), authorPhoto);
+  assert.equal(await portrait.getAttribute('referrerpolicy'), 'no-referrer');
+  const field = at('#public-message');
+  const post = '#note [type=submit]';
+  assert.equal(await field.getAttribute('maxlength'), '500');
+  await field.fill('   ');
+  await click(post);
+  await contains('#note output', /up to 500/);
+  assert(!counters['challenge guestbook']);
+  await field.fill(submittedNote);
+  await contains('#note-count', submittedNote.length + ' / 500');
+  for (const [attempt, error] of [
+    /unavailable/i,
+    /verification failed/i,
+    /too many requests/i,
+  ].entries()) {
+    await click(post);
+    await contains('#note output', error);
+    assert.equal(counters['POST guestbook'] ?? 0, attempt);
+    assert((await field.inputValue()) === submittedNote, 'Draft lost on rejected submission');
+    assert(await at(post).isEnabled());
+    assert.equal(await at('#notes .wall-entry').count(), 1);
+    await audit(page, true);
+  }
+  const reads = counters['GET guestbook'];
+  await click(post);
+  await contains('#note output', /note was submitted/i);
+  await contains('#notes .wall-entry p', submittedNote);
+  assert.equal(counters['GET guestbook'], reads + 1);
+  assert.equal(await at('#notes .wall-entry').count(), 2);
+  assert.equal(await at('#notes .wall-entry p b').count(), 0);
+  assert.equal(await field.inputValue(), '');
+  await contains('#note-count', '0 / 500');
+  await audit(page, true);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await reader('/guestbook');
+  await contains('#note .note-author strong', author);
+  await contains('#notes .wall-entry p', submittedNote);
+  await auth.checkSession(context, true);
+  await audit(page, true);
+  await click('#logout');
+  await at('#login').waitFor();
+  assert.equal(await at('#note,#logout').count(), 0);
+  await auth.checkSession(context, false);
+  await audit(page, true);
+  await page
+    .goto(auth.callback(), { waitUntil: 'domcontentloaded' })
+    .catch(() => assert.fail('Code replay did not redirect safely'));
+  await reader('/auth/error');
+  await auth.checkSession(context, false);
+  await audit(page, true);
+  await click('#content a[data-path="/guestbook"]');
+  await reader('/guestbook');
+  await at('#login').waitFor();
+  await contains('#notes .wall-entry p', submittedNote);
+  for (const key of [
+    'guestbook login started',
+    'Admin sign-in',
+    'Admin code issued',
+    'POST auth/3d',
+    'guestbook session issued',
+    'guestbook logout',
+  ])
+    assert.equal(counters[key], 1, key);
+  assert.equal(counters['POST auth/sync'], 2, 'Worker must recheck the session after a reload');
+  assert.equal(counters['challenge guestbook'], 4);
+  assert.equal(counters['POST guestbook'], 3);
   for (const route of ['contact', 'messages', 'rag/chat/confirm'])
     assert.equal(counters['POST ' + route], 1, 'Unexpected count for ' + route);
   assert.equal(
@@ -597,7 +779,7 @@ async function run(context, page) {
   assert.equal(counters['challenge contact'], 2);
   assert.equal(counters['challenge booking'], 2);
   assert.equal(counters['challenge ngl-message'], 1);
-  assert.equal(counters['handled failures'], 3);
+  assert.equal(counters['handled failures'], 5);
   assert.equal(proofs.size, 0, 'Unconsumed Turnstile proof');
   for (const path of ['/contact', '/contact/meeting', '/chat', '/links', '/ngl', '/guestbook'])
     assert(
@@ -622,7 +804,7 @@ async function run(context, page) {
       await contains('#notes', 'Couldn’t load the guestbook');
       assert.equal(await at('#notes .wall-entry').count(), 0);
     } else if (path === '/auth/sign-in') {
-      await contains('#content', 'read-only');
+      await contains('#content', 'Sign in from the wall');
     } else await contains('#content', 'Reload this page to reconnect');
     assert.equal(
       await at('#content form, #login, #call-picker, .ai-flow, .demo-label').count(),
@@ -661,11 +843,18 @@ try {
     PUBLIC_SITE_URL: site,
     ADMIN_API_URL: admin,
     ENABLE_WRITES: 'true',
-    GUESTBOOK_SESSION_KEY: crypto.randomUUID(),
     PUBLIC_TURNSTILE_SITE_KEY: siteKey,
     ASSETS: await localAssets(root),
   };
   const generated = await checkPages(root, worker, env);
+  for (const headers of [{}, { 'sec-fetch-site': 'cross-site' }]) {
+    const denied = await worker.fetch(
+      new Request(site + '/api/auth/guestbook-start', { headers }),
+      env
+    );
+    assert.equal(denied.status, 403);
+    assert(!denied.headers.has('set-cookie') && !denied.headers.has('location'));
+  }
   browser = await launch();
   const context = await browser.newContext({
     ...profile(...(mobile ? [390, 844] : [1280, 800])),
@@ -678,10 +867,10 @@ try {
   page.on('pageerror', fail);
   page.on('console', (message) => {
     try {
-      clean(message.text(), 'console');
+      clean(message.text(), 'console', sensitive);
       if (message.type() === 'error')
         assert(
-          /Failed to load resource: the server responded with a status of (409|503)/i.test(
+          /Failed to load resource: the server responded with a status of (400|409|429|503)/i.test(
             message.text()
           ),
           'Unexpected Chromium console error: ' + message.text().slice(0, 175)
@@ -703,6 +892,9 @@ try {
       counters,
     })
   );
+} catch (error) {
+  clean(error?.stack ?? error, 'test failure diagnostic', sensitive);
+  throw error;
 } finally {
   await browser?.close();
   globalThis.fetch = originalFetch;

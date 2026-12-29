@@ -60,8 +60,9 @@ export default async function hero(mode = 'standard') {
   async function navigate(path) {
     const old = $('#content h1');
     const menu = $('#menu');
-    if (menu.getClientRects().length && !$('#nav').getClientRects().length) menu.click();
-    $('#nav a[data-path="' + path + '"]').click();
+    const nav = $('#nav a[data-path="' + path + '"]');
+    if (nav && menu.getClientRects().length && !$('#nav').getClientRects().length) menu.click();
+    (nav || $('#content a[data-path="' + path + '"]')).click();
     await until(
       () =>
         location.pathname === path &&
@@ -70,7 +71,8 @@ export default async function hero(mode = 'standard') {
         $('#panel').hidden === (path === '/'),
       'navigate ' + path
     );
-    check($('#nav [aria-current]')?.dataset.path === path, 'active link ' + path);
+    const section = '/' + path.split('/')[1];
+    check($('#nav [aria-current]')?.dataset.path === section, 'active link ' + path);
   }
   try {
     if (!check($('.hero') && !document.hidden, 'open Home in a visible tab')) return result;
@@ -100,7 +102,14 @@ export default async function hero(mode = 'standard') {
       await new Promise((r) => setTimeout(r, 300));
       check(canvas.dataset.frames === frames, 'paused under reader');
       await navigate('/playground');
-      await until(() => $('.scene.ready canvas'), 'Play scene mounted');
+      await until(() => $('[data-arcade] [data-run]:enabled'), 'Packet Rush controls mounted');
+      const arcade = $('[data-arcade] canvas');
+      check(arcade?.getContext('2d') && !$('.scene'), 'Play uses its own 2D canvas');
+      $('[data-run]').click();
+      check($('[data-arcade]').dataset.state === 'playing', 'arcade starts');
+      await navigate('/playground/knot');
+      await until(() => $('.scene.ready canvas'), 'Knot scene mounted');
+      check(!arcade.isConnected && all('#content canvas').length === 1, 'arcade leaves with Play');
       const play = $('.scene canvas');
       await navigate('/');
       await until(live, 'home remounted');
@@ -126,7 +135,15 @@ export default async function hero(mode = 'standard') {
     );
     const buttons = all('.roles button');
     check(buttons.length === 6, 'six roles');
-    check($('.inspect')?.getClientRects().length, 'desk control visible');
+    check(
+      $('.enter')?.textContent.trim() === 'Explore city' && !$('.enter').disabled,
+      'city entry is ready'
+    );
+    const computer = $('.scene-tools .inspect[data-command="computer"]');
+    check(
+      computer?.getClientRects().length && computer.textContent.trim() === 'Enter computer',
+      'direct computer entry'
+    );
     const controls =
       'header a, #menu, #help,#directory,.prev,.next,.how-to, .roles button, .actions a, .enter, .orbit button, .inspect, .radio button, .chat';
     all(controls)
@@ -143,9 +160,14 @@ export default async function hero(mode = 'standard') {
         .join(' ') === '/ /projects /playground /about /contact',
       'primary routes'
     );
+    check($('.actions a[data-path="/projects"]'), 'direct work link');
+    const cv = $('header a[href="/cv"]');
     check(
-      $('.actions a[data-path="/projects"]') && $('header a[data-path="/cv"]'),
-      'direct work and CV links'
+      cv?.target === '_blank' &&
+        cv.relList.contains('noopener') &&
+        cv.relList.contains('noreferrer') &&
+        !cv.hasAttribute('data-path'),
+      'CV opens the PDF without starting a reader transition'
     );
     const titles = new Set(),
       callsigns = new Set(),

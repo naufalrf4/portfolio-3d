@@ -13,6 +13,7 @@ async function staticReader(width, height) {
   try {
     const page = await context.newPage();
     async function checkStatic(path) {
+      await page.waitForLoadState('load');
       const controls = await page
         .locator('form:visible, button:visible')
         .evaluateAll((items) => items.map((el) => el.id || el.className || el.tagName));
@@ -54,17 +55,30 @@ async function staticReader(width, height) {
       '/contact',
       '/overview',
     ]);
-    for (const path of ['/projects', '/about', '/contact']) {
+    for (const path of ['/projects', '/playground', '/about', '/contact']) {
       await page.locator('.basic-nav a[href="' + path + '"]').click();
       await page.locator('#panel[data-route="' + path + '"] #content h1').waitFor();
-      await page.waitForLoadState('load');
       const layout = await page.locator('.reader').evaluate(async (el) => {
         await document.fonts.ready;
         return [el.scrollWidth, el.clientWidth];
       });
       assert(layout[0] <= layout[1] + 1, path + ' at ' + width + ': reader ' + layout.join('/'));
       await checkStatic(path);
+      if (path === '/playground') {
+        assert.match(
+          await page.locator('#content').innerText(),
+          /Enable JavaScript to play Packet Rush/
+        );
+        assert.equal(await page.locator('#content a[href="/playground/knot"]').count(), 1);
+      }
       if (path === '/projects') {
+        await page.locator('.award-preview a[href="/achievements"]').click();
+        await page.locator('#award-list .award-result summary').first().waitFor();
+        await checkStatic('/achievements');
+        const award = page.locator('.award-result').nth(1);
+        await award.locator('summary').click();
+        assert(await award.locator('.award-report').isVisible());
+        await page.goBack();
         const project = page.locator('.archive a').first();
         const href = await project.getAttribute('href');
         assert.match(href, /^\/projects\/[a-z0-9-]+$/);
@@ -73,7 +87,14 @@ async function staticReader(width, height) {
       }
     }
     assert.deepEqual(interactive, []);
-    results.push({ mode: 'no-js', width, projectLinks: true, formsHidden: true });
+    results.push({
+      mode: 'no-js',
+      width,
+      projectLinks: true,
+      awards: true,
+      arcadeNotice: true,
+      formsHidden: true,
+    });
   } finally {
     await context.close();
   }
@@ -228,12 +249,21 @@ try {
         await page.locator('.enable-3d').tap();
         await page.locator('#world.live canvas[data-frames]').waitFor({ timeout: 45000 });
       } else {
-        await page.locator('.cv').tap();
-        const download = page.waitForEvent('download');
-        await page.locator('#download').tap();
-        const file = await download;
-        assert.match(file.suggestedFilename(), /^Naufal-Rizqullah-Firdaus\.(txt|pdf)$/);
-        await file.delete();
+        const cv = page.locator('header .cv');
+        assert.equal(await cv.getAttribute('href'), '/cv');
+        assert.equal(await cv.getAttribute('target'), '_blank');
+        assert.equal(await cv.getAttribute('rel'), 'noopener noreferrer');
+        const [pdf] = await Promise.all([page.waitForEvent('popup'), cv.tap()]);
+        try {
+          await pdf.waitForURL(origin + '/cv');
+          assert.equal(await pdf.evaluate(() => window.opener === null), true);
+          assert.equal(await pdf.evaluate(() => document.referrer), '');
+          assert.match(await pdf.locator('#content').innerText(), /PDF needs a live connection/i);
+          assert.equal(await pdf.locator('#download').count(), 0);
+          assert.equal(page.url(), origin + '/');
+        } finally {
+          await pdf.close();
+        }
       }
       results.push({ mode, fallbackAssertions: checks.assertions });
     } finally {
