@@ -87,7 +87,7 @@ test('skip intermediate walkways, narrate the final rooftop and distinguish a co
   update();
   assert.deepEqual(
     calls.map(([, clip]) => clip),
-    ['services', 'computer', 'play', 'services']
+    ['services', 'computer', 'achievements', 'services']
   );
 });
 

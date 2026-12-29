@@ -36,9 +36,9 @@ function setup(t, compact = false) {
       else globalThis[name] = value;
   });
   const camera = new T.PerspectiveCamera(53, compact ? 0.46 : 1.6);
-  camera.position.set(-8.8, 2.2, -37.7);
+  camera.position.set(-6.3, 2.2, -20.7);
   displays.setRole(pilots[0]);
-  const tick = (area = 5, reduced = true, z = -42) =>
+  const tick = (area = 5, reduced = true, z = -25) =>
     displays.update({ area, z }, 2, 0.09, reduced, true, camera);
   return { displays, tick, texts, images, controls, count, camera };
 }
@@ -124,14 +124,14 @@ test('the centre of the projection folds away on approach with fixed ends and no
   const mesh = displays.root.getObjectByName('Guestbook projection');
   const before = new T.Box3().setFromObject(mesh);
   const version = mesh.material.map.version;
-  tick(5, false, -45);
+  tick(5, false, -28);
   const after = new T.Box3().setFromObject(mesh);
   assert.ok(after.min.z < before.min.z - 1);
   assert.ok(Math.abs(after.max.z - before.max.z) < 0.001);
   assert.equal(before.min.x, after.min.x);
   assert.equal(before.max.x, after.max.x);
   assert.equal(mesh.material.map.version, version);
-  tick(5, true, -45);
+  tick(5, true, -28);
   assert.equal(mesh.position.z, -0.55);
 });
 

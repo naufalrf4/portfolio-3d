@@ -456,9 +456,9 @@ test('a looped-back n1 jump keeps the same remote rig across the gap without a f
       movement.tick(0.08, { x: 0, z: 1, sprint: true }, 0);
       const visible = render(pilot);
       if (!s.leap) {
-        assert.equal(s.area, 7);
+        assert.equal(s.area, 4);
         assert.equal(visible, 0, 'peer left the local area');
-        assert.equal(renderer.update({ ...observer, area: 7 }, 0.08, 1, false), 1);
+        assert.equal(renderer.update({ ...observer, area: 4 }, 0.08, 1, false), 1);
         break;
       }
       assert.equal(visible, 1);

@@ -2,23 +2,19 @@
 // final composition. The reader covers the right of the shot on wide screens.
 import * as T from 'three';
 import { clamp } from './movement.js';
+import { stops } from '../../shared/paths.js';
+
+function roofShot(roof, place, [dx, height, dz], [u, v, w]) {
+  const { x, z } = stops[roof];
+  return { place, roof, eye: [x + dx, height, z + dz], look: [x + u, v, z + w] };
+}
 
 const screen = [-3.35, 1.668, -1.162];
 const shots = {
-  about: {
-    place: 'The mural',
-    roof: 1,
-    eye: [1.8, 1.68, -7.34],
-    look: [2.98, 1.86, -14.18],
-  },
-  projects: { place: 'Work rooftop', roof: 3, eye: [12.5, 1.9, -20.5], look: [13.97, 2, -28.32] },
-  contact: { place: 'Signal tower', roof: 4, eye: [9.8, 1.45, -37.3], look: [8.4, 2, -43.3] },
-  playground: {
-    place: 'Play rooftop',
-    roof: 2,
-    eye: [-10.55, 2.1, -20.75],
-    look: [-9, 1.95, -26.16],
-  },
+  about: roofShot(1, 'The mural', [-1.2, 1.68, 4.66], [-0.02, 1.86, -2.18]),
+  projects: roofShot(3, 'Work rooftop', [-1.5, 1.9, 5.5], [-0.03, 2, -2.32]),
+  contact: roofShot(4, 'Signal tower', [1.3, 1.45, 4.7], [-0.1, 2, -1.3]),
+  achievements: roofShot(2, 'Winners’ gallery', [-1.55, 2.1, 4.25], [0, 1.95, -1.36]),
   computer: { place: 'Inside the computer', portal: true, playable: true },
   experiment: {
     place: 'Inside the computer',
@@ -26,30 +22,15 @@ const shots = {
     eye: [0.12, 1.45, 4.36],
     look: [0, 1.25, -2.73],
   },
-  publications: {
-    place: 'Press rooftop',
-    roof: 7,
-    eye: [13.45, 2.7, -7.82],
-    look: [14.56, 1.85, -13.38],
-  },
-  auth: {
-    place: 'Guestbook access',
-    roof: 5,
-    eye: [-10.72, 1.9, -38.1],
-    look: [-9.35, 1.97, -43.18],
-  },
-  guestbook: {
-    place: 'Message board',
-    roof: 5,
-    eye: [-7.94, 2.51, -37.6],
-    look: [-9.5, 1.84, -43.18],
-  },
-  services: { place: 'Workshop', roof: 6, eye: [-13, 1.84, -7.67], look: [-11.54, 1.81, -14.16] },
-  chat: { place: 'AI station', roof: 8, eye: [-13.74, 1.59, 4.44], look: [-12.08, 1.97, -2.26] },
-  cv: { place: 'Archive', roof: 9, eye: [10.58, 2.18, 4.33], look: [11.94, 1.92, -1.38] },
-  meeting: { place: 'Observatory', roof: 10, eye: [1.06, 2.85, 15.63], look: [0.08, 1.91, 10.4] },
-  links: { place: 'Link dock', roof: 11, eye: [-13.2, 1.52, 15.55], look: [-11.9, 1.86, 10.36] },
-  ngl: { place: 'Radio tower', roof: 12, eye: [13.43, 1.25, 15.79], look: [12.11, 1.85, 10.18] },
+  publications: roofShot(7, 'Press rooftop', [-1.05, 2.7, 4.18], [0.06, 1.85, -1.38]),
+  auth: roofShot(5, 'Guestbook access', [-1.22, 1.9, 3.9], [0.15, 1.97, -1.18]),
+  guestbook: roofShot(5, 'Message board', [1.56, 2.51, 4.4], [0, 1.84, -1.18]),
+  services: roofShot(6, 'Workshop', [-1.5, 1.84, 4.33], [-0.04, 1.81, -2.16]),
+  chat: roofShot(8, 'AI station', [-1.74, 1.59, 4.44], [-0.08, 1.97, -2.26]),
+  cv: roofShot(9, 'Archive', [-1.42, 2.18, 4.33], [-0.06, 1.92, -1.38]),
+  meeting: roofShot(10, 'Observatory', [1.06, 2.85, 4.13], [0.08, 1.91, -1.1]),
+  links: roofShot(11, 'Link dock', [-1.2, 1.52, 4.05], [0.1, 1.86, -1.14]),
+  ngl: roofShot(12, 'Radio tower', [1.43, 1.25, 4.29], [0.11, 1.85, -1.32]),
   overview: { place: 'Studio', eye: [1.32, 1.41, 3.64], look: [0, 1.04, 0] },
   missing: {
     place: 'Outside city limits',
@@ -61,7 +42,7 @@ const shots = {
 
 export function destination(path) {
   if (path === '/contact/meeting') return shots.meeting;
-  if (path.startsWith('/playground/')) return shots.experiment;
+  if (path === '/playground' || path.startsWith('/playground/')) return shots.experiment;
   const area = path.split('/')[1];
   return Object.hasOwn(shots, area) ? shots[area] : shots.missing;
 }

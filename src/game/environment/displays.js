@@ -2,9 +2,8 @@ import * as T from 'three';
 import { assembly } from './terminal-model.js';
 import { createVisitorWall } from './visitor-wall.js';
 import { asset } from '../../shared/assets.js';
-import { stopNumber } from '../../shared/paths.js';
-import { stops } from '../controls/movement.js';
-import { platforms } from './district.js';
+import { stopNumber, stops, platforms } from '../../shared/paths.js';
+import { publicImage } from '../../features/portfolio/reader-elements.js';
 import { work } from '../../features/portfolio/projects.js';
 
 const ivory = '#fff5df';
@@ -13,13 +12,9 @@ const decks = {
   1: [
     { title: 'Naufal Rizqullah Firdaus', sub: 'Product & creative engineer', image: 'avatar.webp' },
     { title: 'Software to hardware', sub: 'See how I design and build.', path: '/about' },
-    { title: 'Curriculum vitae', sub: 'Read my experience and skills.', path: '/cv' },
+    { title: 'Curriculum vitae', sub: 'Open the PDF.', path: '/cv' },
   ],
-  2: [
-    { title: 'Ink knot', sub: 'Grab the mesh and twist it.', path: '/playground/knot' },
-    { title: 'Signal bench', sub: 'Change the strength of a sensor.', path: '/playground/sensor' },
-    { title: 'Print screen', sub: 'Dial in your own halftone.', path: '/playground/dots' },
-  ],
+  2: [{ title: 'Achievements', sub: 'Browse competitions and awards.', path: '/achievements' }],
   3: work.map(([slug, title, type, , tech]) => ({
     title,
     sub: tech || type,
@@ -59,7 +54,7 @@ const decks = {
   9: [
     {
       title: 'Naufal Rizqullah Firdaus',
-      sub: 'Experience · Skills · Education',
+      sub: 'Open CV · PDF',
       image: 'avatar.webp',
     },
   ],
@@ -355,8 +350,8 @@ export function createDisplays({ compact, invalidate, controls }) {
     c.lineTo(870, 510);
     c.stroke();
     map.needsUpdate = true;
-    emblem.visible = [2, 4, 6, 8, 12].includes(area);
-    knot.visible = disk.visible = area === 2 || area === 6;
+    emblem.visible = [4, 6, 8, 12].includes(area);
+    knot.visible = disk.visible = area === 6;
     for (const bar of bars) bar.visible = !knot.visible;
     focusPlane.visible = !emblem.visible;
     if (focusPlane.visible) paintTile(entry);
@@ -380,7 +375,12 @@ export function createDisplays({ compact, invalidate, controls }) {
           invalidate(0.25);
         }
       };
-      img.src = asset(url);
+      const remote = area === 2 && publicImage(url, 'achievements');
+      if (remote) {
+        img.crossOrigin = 'anonymous';
+        img.referrerPolicy = 'no-referrer';
+      }
+      img.src = remote || asset(url);
     }
     if (url && selectedImage?.complete && selectedImage.naturalWidth) {
       const img = selectedImage;

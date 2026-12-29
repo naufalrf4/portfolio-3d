@@ -3,6 +3,7 @@
 const pages = new Set([
   '/',
   '/about',
+  '/achievements',
   '/projects',
   '/projects/[slug]',
   '/playground',

@@ -20,7 +20,7 @@ export const briefings = {
   },
   '/guestbook': {
     clip: 'guestbook',
-    text: 'The guestbook. Watch the wall for notes from other visitors.',
+    text: 'Guestbook. Read the wall, or sign in to leave Naufal a note.',
   },
   '/projects': { clip: 'work', text: 'Work. Pick a project to see how it was built.' },
   '/contact': { clip: 'contact', text: 'Contact. Send Naufal a message from this rooftop.' },
@@ -32,9 +32,9 @@ export const briefings = {
     clip: 'assistant',
     text: 'The assistant. Ask about a project, a skill, or a collaboration.',
   },
-  '/playground': {
-    clip: 'play',
-    text: 'The playground. Spin the ink knot, or try a virtual sensor.',
+  '/achievements': {
+    clip: 'achievements',
+    text: 'Achievements. Browse the competition photos and see what Naufal built.',
   },
   '/publications': {
     clip: 'publications',
@@ -45,7 +45,7 @@ export const briefings = {
   '/ngl': { clip: 'ngl', text: 'Anonymous messages. Leave a private note without your name.' },
   '/computer': {
     clip: 'computer',
-    text: 'Inside the computer. Step up to a terminal for experiments, articles, or chat.',
+    text: 'You’re inside the computer. Open Play for Packet Rush, or try a terminal.',
   },
 };
 

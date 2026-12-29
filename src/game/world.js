@@ -290,13 +290,14 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     if (on) controls.unlock();
     inspecting = on;
     hero.classList.toggle('inspecting', on);
-    hero.querySelector('[data-command="inspect"]').setAttribute('aria-pressed', String(on));
     target.inspect = Number(on);
     invalidate(1.1);
   }
   function resolveJourney() {
-    journey?.finish?.();
-    if (journey) journey.finish = null;
+    if (!journey?.finish) return;
+    clearTimeout(journey.guard);
+    journey.finish();
+    journey.finish = null;
   }
   function resume(home) {
     resolveJourney();
@@ -356,7 +357,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     stopButton.textContent = 'Stop walk · ' + stops[index].name + ' ×';
     invalidate(1);
   }
-  function fly(index = nextStop(state.area)) {
+  function fly(index = state.cyber ? 0 : nextStop(state.area)) {
     if (state.flight || state.falling) return;
     inspect(false);
     controls.clear();
@@ -375,6 +376,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     if (state.flight || state.falling) return;
     const station = nearestStation(state);
     if (!inspecting && station) openStation(station);
+    else if (state.cyber) ui.go('/playground');
     else if (state.area) ui.go(stops[state.area].path);
     else if (inspecting) enterComputer();
     else inspect(true);
@@ -449,6 +451,11 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       !hero.inert &&
       !hero.classList.contains('mapping') &&
       !ui.busy(),
+    slide: () => {
+      if (inspecting || !movement.slide()) return;
+      walker.cancel();
+      invalidate(1.2);
+    },
     jump: () => {
       inspect(false);
       walker.cancel();
@@ -509,6 +516,13 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     )
       focused = null;
     const shot = focused ? stationShot(focused, state) : destination(path);
+    if (state.cyber && shot.portal && !shot.playable) {
+      // A second experiment opens at the current terminal, without replaying the room entry.
+      resolveJourney();
+      journey = null;
+      canvas.dataset.shot = shot.place;
+      return;
+    }
     if (disposed) return;
     walker.cancel();
     if (journey?.shot === shot && !journey.finish) return;
@@ -557,6 +571,8 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       journey = {
         shot,
         finish,
+        // Background tabs and suspended GPU drivers can withhold the final animation frame.
+        guard: setTimeout(resolveJourney, duration + 550),
         duration,
         start: performance.now(),
         progress: 0,
@@ -716,6 +732,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
     canvas.dataset.streetVisible = String(descent.root.visible);
     canvas.dataset.respawns = String(state.respawns);
     canvas.dataset.power = state.power > 0 ? String(state.powerPilot) : '';
+    canvas.dataset.sliding = String(state.slide > 0);
     canvas.dataset.wave = String(state.wave > 0);
     canvas.dataset.area = state.cyber ? 'Computer' : stops[state.area].name;
     canvas.dataset.position = [state.x, state.y, state.z].map((x) => x.toFixed(2)).join(',');
@@ -874,6 +891,7 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       state.flight ||
       state.falling ||
       state.power ||
+      state.slide ||
       state.wave ||
       state.landing > 0 ||
       elapsed < runUntil

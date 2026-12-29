@@ -1,23 +1,31 @@
 // Metres on the common y = 0 surface. Stable stop indices also identify routes in the HUD.
-export const nearStops = [
-  { name: 'Assistant', path: '/chat', x: -12, z: 0 },
-  { name: 'CV', path: '/cv', x: 12, z: 0 },
-  { name: 'Meeting', path: '/contact/meeting', x: 0, z: 11.5 },
-  { name: 'Links', path: '/links', x: -12, z: 11.5 },
-  { name: 'NGL', path: '/ngl', x: 12, z: 11.5 },
-];
-
 export const stops = [
   { name: 'Studio', path: '/', x: 0, z: 0 },
-  { name: 'About', path: '/about', x: 3, z: -12 },
-  { name: 'Play', path: '/playground', x: -9, z: -25 },
-  { name: 'Work', path: '/projects', x: 14, z: -26 },
-  { name: 'Contact', path: '/contact', x: 8.5, z: -42 },
-  { name: 'Guestbook', path: '/guestbook', x: -9.5, z: -42 },
-  { name: 'Services', path: '/services', x: -11.5, z: -12 },
-  { name: 'Publications', path: '/publications', x: 14.5, z: -12 },
-  ...nearStops,
+  { name: 'About', path: '/about', x: 3, z: -12, bounds: [-6, 6, -16, -9] },
+  { name: 'Achievements', path: '/achievements', x: 0, z: 11.5 },
+  { name: 'Work', path: '/projects', x: 14, z: -26, bounds: [6, 18, -31, -20] },
+  { name: 'Contact', path: '/contact', x: 14.5, z: -12, bounds: [10, 19, -16, -9] },
+  { name: 'Guestbook', path: '/guestbook', x: -7, z: -25, bounds: [-14, 0, -29, -20] },
+  { name: 'Services', path: '/services', x: -11.5, z: -12, bounds: [-16, -7, -16, -9] },
+  { name: 'Publications', path: '/publications', x: -12, z: 11.5 },
+  { name: 'Assistant', path: '/chat', x: 12, z: 11.5 },
+  { name: 'CV', path: '/cv', x: -12, z: 0 },
+  { name: 'Meeting', path: '/contact/meeting', x: 12, z: 0 },
+  { name: 'Links', path: '/links', x: -9.5, z: -42, bounds: [-16, -3, -46, -35] },
+  { name: 'NGL', path: '/ngl', x: 8.5, z: -42, bounds: [1, 16, -46, -35] },
 ];
+
+// Physics, edge lights and the printable map share one footprint per landing.
+export const platforms = stops
+  .slice(1)
+  .map(({ bounds, x, z }) => bounds ?? [x - 5, x + 5, z - 4, z + 4]);
+export const suspended = new Set([
+  '/achievements',
+  '/guestbook',
+  '/chat',
+  '/contact/meeting',
+  '/links',
+]);
 
 // The guided order is independent of physical deck IDs used by movement and Presence.
 export const tour = [0, 1, 6, 5, 3, 4, 10, 8, 2, 7, 9, 11, 12];
@@ -32,18 +40,20 @@ function span(from, to, x1, z1, x2, z2, width = 2.6) {
 export const paths = [
   span(0, 1, 0, -4.54, 0, -9.26),
   span(1, 6, -5.74, -12, -7.26, -12),
-  span(1, 7, 5.74, -12, 10.26, -12),
-  span(1, 2, -2.06, -15.74, -2.06, -20.26),
-  span(2, 3, -0.26, -25, 6.26, -25),
-  span(2, 5, -4.8, -28.74, -4.8, -35.26),
-  span(3, 4, 9.45, -30.74, 9.45, -35.26),
-  span(5, 4, -3.26, -42, 1.26, -42),
-  span(6, 8, -8.2, -9.26, -8.2, -3.74, 2),
-  span(7, 9, 15.8, -9.26, 15.8, -3.74, 2),
-  span(8, 11, -15.8, 3.74, -15.8, 7.76, 2),
-  span(9, 12, 15.8, 3.74, 15.8, 7.76, 2),
-  span(11, 10, -7.26, 11.5, -4.74, 11.5),
-  span(10, 12, 4.74, 11.5, 7.26, 11.5),
+  span(1, 4, 5.74, -12, 10.26, -12),
+  span(1, 5, -2.06, -15.74, -2.06, -20.26),
+  span(6, 5, -10.5, -15.74, -10.5, -20.26, 2),
+  span(3, 4, 16.6, -20.26, 16.6, -15.74, 2),
+  span(5, 3, -0.26, -25, 6.26, -25),
+  span(5, 11, -4.8, -28.74, -4.8, -35.26),
+  span(3, 12, 9.45, -30.74, 9.45, -35.26),
+  span(11, 12, -3.26, -42, 1.26, -42),
+  span(6, 9, -8.2, -9.26, -8.2, -3.74, 2),
+  span(4, 10, 15.8, -9.26, 15.8, -3.74, 2),
+  span(9, 7, -15.8, 3.74, -15.8, 7.76, 2),
+  span(10, 8, 15.8, 3.74, 15.8, 7.76, 2),
+  span(7, 2, -7.26, 11.5, -4.74, 11.5),
+  span(2, 8, 4.74, 11.5, 7.26, 11.5),
 ];
 
 // Travel cost includes the distance walked across the roofs. Routing only by

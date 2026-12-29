@@ -20,6 +20,7 @@ export function travelAudio(sound, transmit, clear) {
     waving = false,
     fall,
     airborne = false,
+    sliding = false,
     stride = 0,
     respawns = 0;
   function leave() {
@@ -31,10 +32,12 @@ export function travelAudio(sound, transmit, clear) {
       if (lastSite !== undefined || flight || fall) leave();
       if (flight || fall) sound.stop('travel');
       flight = fall = undefined;
-      airborne = power = waving = false;
+      sliding = airborne = power = waving = false;
       stride = 0;
       return;
     }
+    if (state.slide > 0 && !sliding) sound.cue('skid', 0.32, 'body');
+    sliding = state.slide > 0;
     if (state.flight !== flight) {
       flight = state.flight;
       if (flight) {
@@ -68,7 +71,7 @@ export function travelAudio(sound, transmit, clear) {
     }
     if (airborne) return;
     const step = Math.floor(state.cycle / Math.PI);
-    if (step !== stride && state.speed > 0.8)
+    if (!sliding && step !== stride && state.speed > 0.8)
       sound.cue('step', state.speed > 4 ? 0.12 : 0.085, 'step', step % 2 ? 0.93 : 1.06);
     stride = step;
     if (walking || state.bridge) return;

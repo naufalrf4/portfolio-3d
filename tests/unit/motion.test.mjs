@@ -129,7 +129,7 @@ test('the studio and all twelve destinations have matching safe landing centres'
     [
       '/',
       '/about',
-      '/playground',
+      '/achievements',
       '/projects',
       '/contact',
       '/guestbook',
@@ -166,7 +166,13 @@ for (const compact of [false, true]) {
     const down = new Vector3(0, -1, 0);
     const antenna = new Vector3();
     const direction = new Vector3();
-    const floating = new Set(['/playground', '/guestbook', '/chat', '/contact/meeting', '/links']);
+    const floating = new Set([
+      '/achievements',
+      '/guestbook',
+      '/chat',
+      '/contact/meeting',
+      '/links',
+    ]);
     try {
       root.updateMatrixWorld(true);
       for (let i = 1; i < stops.length; i++) {

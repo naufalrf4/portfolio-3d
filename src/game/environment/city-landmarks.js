@@ -41,7 +41,7 @@ function line(batch, from, to, r, color) {
 }
 
 function compressor(batch) {
-  // A single compressor fits beside the About–Play span. Set the fan back
+  // A single compressor fits beside the About to Guestbook span. Set the fan back
   // from the deck so the open side can still be approached on foot.
   const x = -4.89;
   const z = -16.07;
@@ -77,23 +77,6 @@ function workshop(batch) {
       line(batch, p, [x + 0.54 * side, -1.54 + dy, z + 0.05], 0.079, neon);
   }
   line(batch, [x - 0.25, -2.28, z + 0.05], [x + 0.25, -0.77, z + 0.05], 0.095, beacon);
-}
-
-function play(batch) {
-  const x = -2.41,
-    z = -29.11;
-  for (const dx of [-0.92, 0.92]) batch.block(x + dx, -1.5, z + 0.1, 0.12, 2.65, 0.12, frame);
-  const triangle = [
-    [x - 0.8, 0.44, z],
-    [x + 1.3, 1.52, z],
-    [x - 0.8, 2.6, z],
-  ];
-  for (let i = 0; i < 3; i++) {
-    const a = triangle[i],
-      b = triangle[(i + 1) % 3];
-    line(batch, a, b, 0.144, ink);
-    line(batch, [a[0], a[1], a[2] + 0.15], [b[0], b[1], b[2] + 0.15], 0.072, beacon);
-  }
 }
 
 function broadcast(batch) {
@@ -168,7 +151,6 @@ export function addLandmarks(batch, compact) {
   compressor(batch);
   alleyLights(batch, compact);
   workshop(batch);
-  play(batch);
   broadcast(batch);
 }
 
@@ -177,9 +159,8 @@ export function addLandmarks(batch, compact) {
 export function addDockLights(batch, bounds, stop, compact) {
   const [l, r, back, front] = bounds;
   const { x, path } = stop;
-  // The basket and signal rings reach toward the court. Cantilever their
-  // feet off the back so even the jump envelope clears the protruding rim.
-  const z = back - (path === '/playground' || path === '/guestbook' ? 0.41 : 0.18);
+  // Leave the bridge approaches clear for sprint jumps.
+  const z = back - (path === '/guestbook' ? 0.41 : 0.18);
   const cx = (l + r) / 2,
     cz = (front + back) / 2;
   const steps = compact ? 16 : 28;
@@ -214,9 +195,14 @@ export function addDockLights(batch, bounds, stop, compact) {
   if (path === '/contact/meeting') {
     // A split dial frames the observatory. The clock hands stop at the break.
     for (const s of [-1, 1]) {
+      const radius = s < 0 ? 4.48 : 2.12;
       const p = (i, scale = 1, offset = 0) => {
         const a = (1.355 * i) / steps;
-        return [x + s * 4.48 * scale * Math.cos(a), -0.19 + 5.87 * scale * Math.sin(a), z + offset];
+        return [
+          x + s * radius * scale * Math.cos(a),
+          -0.19 + 5.87 * scale * Math.sin(a),
+          z + offset,
+        ];
       };
       for (let i = 0; i < steps; i++) {
         batch.quad(p(i), p(i + 1), p(i + 1, 1.062), p(i, 1.062), frame);
@@ -231,16 +217,16 @@ export function addDockLights(batch, bounds, stop, compact) {
         if (i % 4 === 0) line(batch, p(i, 0.953, 0.024), p(i, 1.05, 0.024), 0.041, beacon);
       }
       line(batch, p(steps, 1.05), p(steps, 0.96), 0.064, warm);
-      batch.block(x + s * 4.55, -0.96, z + 0.26, 0.67, 1.35, 0.62, frame);
+      batch.block(x + s * (radius + 0.07), -0.96, z + 0.26, 0.67, 1.35, 0.62, frame);
     }
   } else if (path === '/chat') {
     // Two cantilevered platform canopies, with lit soffits and cut-out trusses.
     for (const side of [-1, 1]) {
-      // The east eave clears the Services landing, even during a boosted
+      // The east eave clears the Meeting landing, even during a boosted
       // jump. Its supports cantilever from the underside of the platform.
-      const rise = side > 0 ? 1.82 : 0;
+      const rise = side > 0 ? 1.82 : 1.14;
       const end = x + side * (side > 0 ? 5.42 : 4.82);
-      for (const offset of [0, 2.7]) {
+      for (const offset of [0, 2.05]) {
         if (side > 0) batch.block(x + 4.85, -0.73, z + offset + 0.43, 1.44, 0.35, 0.8, shell);
         batch.block(end, -0.88, z + offset, 0.19, 5.31 + rise, 0.24, frame);
         batch.block(end, 0.25, z + offset + 0.035, 0.068, 2.22, 0.073, neon);
@@ -321,23 +307,20 @@ export function addDockLights(batch, bounds, stop, compact) {
       drum(batch, u, 3.16 + i * 0.55, z, 0.76 - i * 0.167, 0.083, i === 1 ? beacon : neon, 12);
     line(batch, [u, 4.46, z], [u, 5.13, z], 0.054, frame);
     drum(batch, u, 5.1, z, 0.102, 0.21, beacon, 8);
-  } else if (path === '/playground') {
-    // Court backboard and basket occupy the corner opposite the game screen.
-    const u = l + 0.94;
-    batch.block(u, -0.59, back + 0.09, 0.56, 0.37, 0.95, frame);
-    batch.block(u, -0.88, z - 0.19, 0.17, 4.27, 0.26, frame);
-    batch.block(u, 2.41, z + 0.11, 1.79, 1.19, 0.15, ink);
-    for (const h of [2.44, 3.51]) batch.banner(u - 0.83, h, z + 0.119, 1.66, 0.057, neon);
-    for (const s of [-1, 1])
-      batch.banner(u + s * 0.791 - 0.034, 2.5, z + 0.119, 0.068, 1.024, neon);
-    const p = (i, h, radius) => [
-      u + radius * Math.cos((tau * i) / 12),
-      h,
-      z + 0.42 + radius * Math.sin((tau * i) / 12),
-    ];
-    for (let i = 0; i < 12; i++) {
-      line(batch, p(i, 2.57, 0.31), p(i + 1, 2.57, 0.31), 0.03, beacon);
-      if (i % 2 === 0) line(batch, p(i, 2.57, 0.31), p(i + 1, 2.17, 0.186), 0.011, warm);
+  } else if (path === '/achievements') {
+    // A pair of illuminated trophies flanks the photo projection.
+    for (const u of [l + 0.88, r - 0.88]) {
+      batch.block(u, -0.61, back + 0.07, 0.8, 0.54, 0.87, frame);
+      drum(batch, u, -0.3, z, 0.29, 1.18, frame, 8);
+      drum(batch, u, 0.88, z, 0.44, 0.13, neon, 8);
+      drum(batch, u, 1.01, z, 0.16, 0.71, warm, 8);
+      for (let i = 0; i < 5; i++)
+        drum(batch, u, 1.72 + i * 0.18, z, 0.27 + i * 0.092, 0.18, i === 4 ? beacon : warm, 10);
+      for (const side of [-1, 1]) {
+        const rim = [u + side * 0.85, 2.39, z];
+        line(batch, [u + side * 0.42, 2.39, z], rim, 0.055, beacon);
+        line(batch, rim, [u + side * 0.33, 1.82, z], 0.058, beacon);
+      }
     }
   }
 }

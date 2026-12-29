@@ -19,14 +19,20 @@ const mainPages = [
   [
     '/playground',
     'Playground',
-    'Rotate a mesh, tune a sensor signal or try a print effect in the interactive lab.',
-    'play',
+    'Play Packet Rush in the studio computer. Steer between lanes, dodge blockers and collect twelve packets.',
+    'circuit',
   ],
   [
     '/about',
     'About',
     'My path from hardware engineering to product work, and what I learned along the way.',
     'about',
+  ],
+  [
+    '/achievements',
+    'Achievements',
+    'Explore the projects, competitions and events behind my awards.',
+    'achievements',
   ],
   [
     '/services',
@@ -55,7 +61,7 @@ const mainPages = [
   [
     '/guestbook',
     'Guestbook',
-    'Read public notes from visitors to Naufal’s portfolio.',
+    'Read the rooftop wall and sign in to leave Naufal a public note.',
     'visitor-wall',
   ],
   [
@@ -64,7 +70,7 @@ const mainPages = [
     'Ask about my projects, tools or experience. Review any proposed action before it happens.',
     'assistant',
   ],
-  ['/cv', 'CV', 'Read my engineering background and download my current CV.', 'cv'],
+  ['/cv', 'CV', 'Open Naufal’s current CV as a PDF.', 'cv'],
   [
     '/overview',
     'Field notes',
@@ -111,7 +117,7 @@ const pages = [
   [
     '/auth/sign-in',
     'Visitor wall',
-    'Read public guestbook notes without an account.',
+    'Read notes on the rooftop wall or sign in to leave a public message.',
     'visitor-wall',
   ],
   ['/auth/error', 'Return to the guestbook', 'Return to the public guestbook.', 'visitor-wall'],
@@ -130,7 +136,7 @@ export const catalog = new Map(
       label,
       description,
       poster: view ? scenePoster('views/' + view) : studio,
-      indexable: !path.startsWith('/auth/') && !['/404', '/chat', '/ngl'].includes(path),
+      indexable: !path.startsWith('/auth/') && !['/404', '/chat', '/ngl', '/cv'].includes(path),
     },
   ])
 );
@@ -157,7 +163,7 @@ export function metadata(path, project) {
       }
     : catalog.get(path) || catalog.get('/404');
   if (!entry) throw new Error('Missing 404 metadata');
-  const title = path === '/' ? 'nauatdev — ' + owner : entry.label + ' — nauatdev';
+  const title = path === '/' ? 'nauatdev · ' + owner : entry.label + ' · nauatdev';
   const image =
     path.startsWith('/projects/') && catalog.has(path)
       ? '/assets/work/' + path.split('/')[2] + '.webp'

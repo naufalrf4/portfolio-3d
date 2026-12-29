@@ -3,7 +3,7 @@ import test from 'node:test';
 import { Box3, Matrix4, Raycaster, Triangle, Vector3 } from 'three';
 import { createDistrict, platforms } from '../../src/game/environment/district.js';
 import { createMovement, stops } from '../../src/game/controls/movement.js';
-import { paths, waypoints } from '../../src/shared/paths.js';
+import { paths, tour, waypoints } from '../../src/shared/paths.js';
 import { createWalk } from '../../src/game/controls/walk.js';
 import { createSkyways } from '../../src/game/environment/skyways.js';
 import { createVehicles } from '../../src/game/environment/vehicles.js';
@@ -21,6 +21,33 @@ function inside(area, x, z) {
 function nextFrame(sim, input = still) {
   return sim.tick(1 / 60, input, 0);
 }
+
+test('the tour starts with a continuous loop of direct bridges and leaves Play inside the computer', () => {
+  const first = tour.slice(0, 11);
+  assert.deepEqual(
+    first.map((id) => stops[id].path),
+    [
+      '/',
+      '/about',
+      '/services',
+      '/guestbook',
+      '/projects',
+      '/contact',
+      '/contact/meeting',
+      '/chat',
+      '/achievements',
+      '/publications',
+      '/cv',
+    ]
+  );
+  assert.ok(!stops.some(({ path }) => path === '/playground'));
+  first.slice(1).forEach((id, i) => {
+    const before = first[i];
+    assert.ok(
+      paths.some(({ from, to }) => (from === id && to === before) || (to === id && from === before))
+    );
+  });
+});
 
 function clearance({ x1, z1, x2, z2, width }) {
   const hx = x1 === x2 ? width / 2 : 0,
@@ -195,16 +222,16 @@ test('the route includes both ends of each span, chooses the shorter return lane
       assert.equal(current, to);
     }
   assert.deepEqual(
-    waypoints(0, 10)
+    waypoints(0, 2)
       .filter((_, i) => i % 2)
       .map((p) => p.area),
-    [1, 6, 8, 11, 10]
+    [1, 6, 9, 7, 2]
   );
   assert.deepEqual(
-    waypoints(0, 12)
+    waypoints(0, 8)
       .filter((_, i) => i % 2)
       .map((p) => p.area),
-    [1, 7, 9, 12]
+    [1, 4, 10, 8]
   );
   const route = waypoints(0, 1);
   route[0].x = 47;

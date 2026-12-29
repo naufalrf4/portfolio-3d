@@ -46,7 +46,7 @@ function finish(m, input = still, dt = 1 / 60, yaw = 0) {
   return { gap, height };
 }
 
-test('Shift+S and Jump from About clear the open gap to Publications on every pilot without an ability', () => {
+test('Shift+S and Jump from Work clear the open gap to Contact on every pilot without an ability', () => {
   const peaks = new Set();
   for (let pilot = 0; pilot < 6; pilot++) {
     for (const dt of [1 / 120, 1 / 60, 1 / 30, 0.09]) {
@@ -55,7 +55,7 @@ test('Shift+S and Jump from About clear the open gap to Publications on every pi
       for (let i = 0; i < 130 && s.z < -22; i++) m.tick(dt, south, 0);
       const h = s.jumpHint;
       assert.equal(h.from, 3);
-      assert.equal(h.to, 7);
+      assert.equal(h.to, 4);
       assert.equal(h.ready, true);
       assert.equal(h.sprint, true);
       near(h.gap, 4);
@@ -69,7 +69,7 @@ test('Shift+S and Jump from About clear the open gap to Publications on every pi
       if (dt === 1 / 120) peaks.add(height.toFixed(2));
       assert.ok(gap);
       assert.equal(s.falling, null);
-      assert.equal(s.area, 7);
+      assert.equal(s.area, 4);
       assert.equal(s.jumpsLanded, 1);
       assert.equal(s.grounded, true);
       assert.equal(s.power, 0);
@@ -87,21 +87,21 @@ test('Shift+S and Jump from About clear the open gap to Publications on every pi
 test('every outdoor roof has a return jump away from its bridges, including a six metre span', () => {
   // The facing edges, held at least 1.3 m off the centre of each skyway.
   const routes = [
-    [1, 2, -4.5, -16, -4.5, -20],
+    [1, 5, -4.5, -16, -4.5, -20],
     [1, 6, -6, -14.4, -7, -14.4],
-    [1, 7, 6, -14.4, 10, -14.4],
-    [2, 3, 0, -22.7, 6, -22.7],
-    [2, 5, -9, -29, -9, -35],
-    [2, 6, -11, -20, -11, -16],
-    [3, 4, 13, -31, 13, -35],
-    [3, 7, 14, -20, 14, -16],
-    [4, 5, 1, -39, -3, -39],
-    [6, 8, -12, -9, -12, -4],
-    [7, 9, 13, -9, 13, -4],
-    [8, 11, -12, 4, -12, 7.5],
-    [9, 12, 12, 4, 12, 7.5],
-    [10, 11, -5, 9, -7, 9],
-    [10, 12, 5, 9, 7, 9],
+    [1, 4, 6, -14.4, 10, -14.4],
+    [5, 3, 0, -22.7, 6, -22.7],
+    [5, 11, -9, -29, -9, -35],
+    [5, 6, -8.7, -20, -8.7, -16],
+    [3, 12, 13, -31, 13, -35],
+    [3, 4, 14, -20, 14, -16],
+    [12, 11, 1, -39, -3, -39],
+    [6, 9, -12, -9, -12, -4],
+    [4, 10, 13, -9, 13, -4],
+    [9, 7, -12, 4, -12, 7.5],
+    [10, 8, 12, 4, 12, 7.5],
+    [2, 7, -5, 9, -7, 9],
+    [2, 8, 5, 9, 7, 9],
   ];
   const visited = new Set();
   for (const [a, b, x1, z1, x2, z2] of routes)
@@ -139,7 +139,7 @@ test('a short or steered miss falls through the gap and hits the street before o
   for (const reason of ['walk', 'early', 'turn', 'miss', 'off']) {
     const m =
       reason === 'early'
-        ? start(2, -2.65, -22.7)
+        ? start(5, -2.65, -22.7)
         : reason === 'miss'
           ? start(3, 17, -26)
           : start(3, 14, -21.5);
@@ -181,11 +181,11 @@ test('a thumb release at takeoff carries momentum, powers extend the arc, and Ho
   m.tick(0.1, south, 0);
   m.jump();
   m.tick(0.01, still, 0);
-  assert.equal(s.leap.to, 7);
+  assert.equal(s.leap.to, 4);
   finish(m);
   assert.equal(s.jumpsLanded, 1);
   for (const pilot of [1, 2, 4]) {
-    const power = start(2, -2.2, -22.7, pilot),
+    const power = start(5, -2.2, -22.7, pilot),
       p = power.state;
     power.tick(0.01, east, 0);
     assert.equal(p.jumpHint.ready, false);
@@ -221,7 +221,7 @@ test('no roof assist in the Studio, circuit or occupied skyway; switching pilot 
       assert.equal(s.falling, null);
     }
   }
-  const bridge = start(2, -0.57, -25);
+  const bridge = start(5, -0.57, -25);
   bridge.tick(0.01, east, 0);
   assert.equal(bridge.state.jumpHint, null);
   bridge.jump();
@@ -291,7 +291,7 @@ test('six apex poses stay finite on both rigs, reduce motion and hide floor shad
 
 test('an oblique takeoff leaves the bridge, and steering is stable across slow and fast frames', () => {
   const launch = () => {
-    const m = start(2, -0.81, -25, 3);
+    const m = start(5, -0.81, -25, 3);
     m.jump();
     m.tick(0.03, { x: 1, z: 0.32, sprint: true }, 0);
     assert.equal(m.state.leap.to, 3);
@@ -332,7 +332,7 @@ test('Nau scans the real landing point, including clipped corners, with no cours
     m.tick(0.01, dir, 0);
     for (let i = 0; i < 100 && s.leap; i++)
       m.tick(Math.min(0.01, s.leap.duration - s.leap.elapsed), still, 0);
-    assert.equal(s.area, 2);
+    assert.equal(s.area, 5);
     near(s.x, predicted.x);
     near(s.z, predicted.z);
     assert.equal(s.jumpsLanded, 1);

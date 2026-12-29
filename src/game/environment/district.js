@@ -2,27 +2,14 @@ import { asset } from '../../shared/assets.js';
 import * as T from 'three';
 import { createInkBatch, createInkMaterial, ink, neon, beacon, randomSequence } from './city.js';
 import { addDockLights, addLandmarks } from './city-landmarks.js';
-import { nearStops, stops } from '../controls/movement.js';
-
-// The controller and the roof geometry consume these same twelve isolated
-// rectangles. All landings share y = 0. Portals transfer the visitor between them.
-export const platforms = [
-  [-6, 6, -16, -9], // About
-  [-14, 0, -29, -20], // Play
-  [6, 18, -31, -20], // Work
-  [1, 16, -46, -35], // Contact
-  [-16, -3, -46, -35], // Guestbook
-  [-16, -7, -16, -9], // Services
-  [10, 19, -16, -9], // Publications
-  ...nearStops.map(({ x, z }) => [x - 5, x + 5, z - 4, z + 4]),
-];
+import { stops, platforms, suspended } from '../../shared/paths.js';
+export { platforms };
 
 const steel = [0.4, 0.017, 0.01, 0.024];
 const concrete = [0.2, 0.01, 0.005, 0.17];
 const paper = [0, 0, 0, 0.48];
 const streetY = -13;
 const roads = [-47.85, -33, -17.9, -6.9, 5.7];
-const suspended = new Set(['/playground', '/guestbook', '/chat', '/contact/meeting', '/links']);
 
 function paintLine(batch, a, b, width, color, y = 0.008) {
   const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -55,7 +42,7 @@ function floorPrints(batch, nature = false) {
     path(points, width, color);
   }
 
-  // Work — copper traces on a board.
+  // Work. copper traces on a board.
   const workshop = stops.find((stop) => stop.path === '/projects');
   const trace = (x, z) => [workshop.x + x, workshop.z + z];
   for (let i = 0; i < 4; i++) {
@@ -83,26 +70,7 @@ function floorPrints(batch, nature = false) {
     );
   }
 
-  // Play — a painted half-court.
-  arc(-9, -25, 2.41, -Math.PI / 2, Math.PI / 2, 0.075, chalk);
-  arc(-9, -25, 2.85, Math.PI / 2, Math.PI * 1.5, 0.32, copper);
-  path(
-    [
-      [-9, -28.66],
-      [-9, -26.1],
-    ],
-    0.096,
-    chalk
-  );
-  path(
-    [
-      [-9, -23.9],
-      [-9, -20.32],
-    ],
-    0.096,
-    chalk
-  );
-  // About — corner crop marks on a contact sheet.
+  // About. corner crop marks on a contact sheet.
   const portrait = stops.find((stop) => stop.path === '/about');
   for (const sx of [-1, 1])
     for (const sz of [-1, 1]) {
@@ -113,12 +81,12 @@ function floorPrints(batch, nature = false) {
         chalk
       );
     }
-  // Contact — two broadcast lobes.
+  // Contact. two broadcast lobes.
   for (let i = 0; i < 4; i++)
     for (const a of [0, Math.PI]) {
       arc(
-        8.5,
-        -42,
+        stops[4].x,
+        stops[4].z,
         1.3 + i * 0.58,
         a - 0.68,
         a + 0.68,
@@ -127,56 +95,57 @@ function floorPrints(batch, nature = false) {
       );
     }
 
-  // Guestbook — a large stamped speech bubble.
-  path(
-    [
-      [-12.6, -44.1],
-      [-6.3, -44.1],
-      [-6.3, -39.9],
-      [-9.9, -39.9],
-      [-11.1, -38.8],
-      [-11.1, -39.9],
-      [-12.6, -39.9],
-      [-12.6, -44.1],
-    ],
-    0.09,
-    chalk
-  );
-  for (const x of [-10.43, -9.5, -8.57]) arc(x, -40.46, 0.12, 0, Math.PI * 2, 0.085, copper);
-
-  // Services — concentric wrench cut-outs. Publications — scored page edges.
-  for (let i = 0; i < 3; i++) {
-    arc(
-      -11.5,
-      -12,
-      1.93 + i * 0.29,
-      0.86,
-      Math.PI * 2 - 0.86,
-      i ? 0.079 : 0.16,
-      i ? chalk : copper
-    );
-    const x = 11.45 + i * 0.35,
-      z = -14.31 + i * 0.32;
-    path(
-      [
-        [x + 0.79, z],
-        [x, z],
-        [x, z + 3.4],
-        [x + 4.97, z + 3.4],
-        [x + 4.97, z + 2.61],
-      ],
-      0.063,
-      i === 2 ? copper : chalk
-    );
-  }
-  for (const { x, z, path: route } of nearStops) {
+  for (const { x, z, path: route } of stops) {
     const mark = (points, width, color) =>
       path(
         points.map(([u, v]) => [x + u, z + v]),
         width,
         color
       );
-    if (route === '/chat') {
+    if (route === '/guestbook') {
+      mark(
+        [
+          [-3.1, -2.1],
+          [3.1, -2.1],
+          [3.1, 2.1],
+          [-0.4, 2.1],
+          [-1.6, 3.2],
+          [-1.6, 2.1],
+          [-3.1, 2.1],
+          [-3.1, -2.1],
+        ],
+        0.09,
+        chalk
+      );
+      for (const dx of [-0.93, 0, 0.93]) arc(x + dx, z + 1.54, 0.12, 0, 2 * Math.PI, 0.085, copper);
+    } else if (route === '/services') {
+      for (let i = 0; i < 3; i++)
+        arc(x, z, 1.93 + i * 0.29, 0.86, Math.PI * 2 - 0.86, i ? 0.079 : 0.16, i ? chalk : copper);
+    } else if (route === '/publications') {
+      for (let i = 0; i < 3; i++) {
+        const u = -3.05 + i * 0.35,
+          v = -2.31 + i * 0.32;
+        mark(
+          [
+            [u + 0.79, v],
+            [u, v],
+            [u, v + 3.4],
+            [u + 4.97, v + 3.4],
+            [u + 4.97, v + 2.61],
+          ],
+          0.063,
+          i === 2 ? copper : chalk
+        );
+      }
+    } else if (route === '/achievements') {
+      const star = Array.from({ length: 11 }, (_, i) => {
+        const angle = (i * Math.PI) / 5,
+          r = i % 2 ? 1.47 : 2.64;
+        return [Math.sin(angle) * r, -Math.cos(angle) * r];
+      });
+      mark(star, 0.104, copper);
+      arc(x, z, 2.9, 0, Math.PI * 2, 0.061, chalk);
+    } else if (route === '/chat') {
       // Interrupted boarding lines and sequential chevrons lead to the screen.
       for (const side of [-1, 1]) {
         const rail = side * 3.65;
@@ -254,7 +223,7 @@ function floorPrints(batch, nature = false) {
           side < 0 ? chalk : copper
         );
       }
-    } else {
+    } else if (route === '/ngl') {
       mark(
         [
           [-3, -2.04],

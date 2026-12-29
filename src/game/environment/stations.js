@@ -6,15 +6,15 @@ import { catalog } from '../../shared/catalog.js';
 const locations = [
   [0, '/chat', -2.22, 0.35],
   [0, '/overview', 2.9, 1.66],
-  [-1, '/playground/knot', -2.15, -2.18],
+  [-1, '/publications', -2.15, -2.18],
   [-1, '/chat', 2.18, -2.23],
-  [-1, '/publications', 0, -4.18],
+  [-1, '/playground', 0, -4.18],
 ].map(([area, path, x, z]) => ({
   area,
   path,
   x,
   z,
-  name: catalog.get(path).label,
+  name: path === '/playground' ? 'Play' : catalog.get(path).label,
 }));
 
 export function nearestStation(state) {
@@ -177,7 +177,7 @@ export function createStations() {
         const scale = chosen ? 1.16 : 0.86;
         hologram.scale.setScalar(scale);
         sign.position.y =
-          (state.cyber ? (station.path === '/publications' ? 2.52 : 2.06) : 1.75) + rise;
+          (state.cyber ? (station.path === '/playground' ? 2.52 : 2.06) : 1.75) + rise;
         let width = Math.min(
           state.cyber && view.aspect < 0.97 && station.x !== 0 ? 1.8 : 2.42,
           Math.max(1.16, view.position.distanceTo(group.position) * 0.32)
