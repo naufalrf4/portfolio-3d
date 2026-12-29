@@ -87,3 +87,18 @@ export async function upstream(request, admin, path, source, body, zone) {
     cleanup();
   }
 }
+
+export function getCookie(request, name) {
+  const entries = (request.headers.get('cookie') || '')
+    .split(';')
+    .map((part) => part.trim())
+    .filter((part) => part.startsWith(name + '='));
+  return entries.length === 1 ? entries[0].slice(name.length + 1) : '';
+}
+export function setCookie(response, name, value = '', age = 0) {
+  response.headers.append(
+    'Set-Cookie',
+    name + '=' + value + '; Path=/; Max-Age=' + age + '; Secure; HttpOnly; SameSite=Lax'
+  );
+  return response;
+}

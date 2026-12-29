@@ -1,3 +1,4 @@
+import { gameForms, prepareGame, gameResponse } from './arcade.js';
 import {
   startGuestbook,
   finishGuestbook,
@@ -30,6 +31,7 @@ const readRoutes = new Set([
   'bookings/available',
 ]);
 const forms = new Map([
+  ...gameForms,
   ['messages', messageForm],
   ['guestbook', { source: '/guestbook', required: ['message', 'turnstileToken'] }],
   ['analytics', { required: ['page', 'action'], limit: 60 }],
@@ -104,6 +106,10 @@ async function submit(request, route, form, settings) {
       : error(400, 'Invalid JSON.');
   }
   if (!validFields(body, form)) return error(400, 'Unexpected or missing fields.');
+  if (route.startsWith('games/')) {
+    if (!settings.siteKey) return error(503, 'Verification unavailable.');
+    if (!prepareGame(request, route, body)) return error(400, 'Invalid run.');
+  }
   if (route === 'messages' && !prepareMessage(body)) return error(400, 'Invalid message.');
   if ((!form.limit || route === 'messages') && !settings.siteKey)
     return error(503, 'Verification is unavailable.');
@@ -133,6 +139,7 @@ async function submit(request, route, form, settings) {
     return status === 200 && payload.success === true
       ? json({ success: true })
       : error(502, 'Event not recorded.');
+  if (route.startsWith('games/')) return gameResponse(route, status, payload, body);
   if (route === 'guestbook') return postedNote(payload, status);
   if (route === 'messages') return messageResult(payload, status, json, error);
   if (route === 'rag/chat' && status === 200) return json(readerReply(payload));
@@ -192,6 +199,11 @@ export async function api(request, url, env) {
       });
     if (route === 'auth/guestbook-start') return startGuestbook(request, settings);
     if (route === 'guestbook/session') return visitor(request, settings);
+    if (/^games\/(rush|echo|circuit)$/.test(route)) {
+      if (!admin) return error(503, 'Scoreboard unavailable.');
+      const { status, payload } = await upstream(request, admin, route, '/playground');
+      return gameResponse(route, status, payload);
+    }
     if (readRoutes.has(route) || /^projects\/[a-z0-9][a-z0-9_-]{0,159}$/i.test(route)) {
       if (!admin) return error(503, 'Portfolio data is offline.');
       const { payload, status } = await upstream(

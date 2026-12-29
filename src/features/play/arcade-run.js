@@ -1,160 +1,151 @@
-import { move, newRun, step, target } from './arcade-lanes.js';
+import { move, newRun, step } from './arcade-lanes.js';
 import { makeTrack } from './arcade-paint.js';
+import { interrupted, onInterruption } from './interruptions.js';
 
-const bestKey = 'nauatdev.packet-rush.best';
-const laneNames = ['left', 'middle', 'right'];
-const sound = { caught: 'select', hit: 'impact', won: 'arrival', lost: 'impact' };
+const lanes = ['left', 'middle', 'right'];
 
-function loadBest() {
-  try {
-    const value = Number(localStorage.getItem(bestKey));
-    if (Number.isSafeInteger(value) && value > 0 && value <= 4200) return value;
-  } catch {}
-  return 0;
-}
-
-export function start(root, context, signal, pilot, cue) {
-  const get = (selector) => root.querySelector(selector);
-  const listen = (target, event, handler) => target.addEventListener(event, handler, { signal });
-  const track = makeTrack(context, pilot);
-  const runButton = get('[data-run]');
-  const arrows = root.querySelectorAll('[data-steer]');
+export function mountRush(host, turn, signal, cue, submit) {
+  if (signal.aborted) return;
+  host.innerHTML = `
+    <div class="rush-goal" id="rush-goal">
+      <span>Next cube <b data-next></b></span>
+      <span>Gate <b data-gate></b></span>
+    </div>
+    <div class="rush-track">
+      <canvas aria-label="Packet Rush flight lanes" aria-keyshortcuts="Space ArrowLeft ArrowRight"
+        aria-describedby="rush-goal rush-help" tabindex="0"></canvas>
+      <div class="rush-message" hidden>
+        <strong>Paused</strong><span>Press Space or tap Resume</span>
+      </div>
+    </div>
+    <div class="rush-controls">
+      <button type="button" data-steer="-1" aria-keyshortcuts="ArrowLeft A">← Left</button>
+      <button type="button" data-run aria-keyshortcuts="Space P">Pause</button>
+      <button type="button" data-steer="1" aria-keyshortcuts="ArrowRight D">Right →</button>
+    </div>
+    <div id="rush-help">Catch the cubes. Red gates cost a life. Steer with ← → or tap either side.</div>
+    <div class="rush-status" role="status" aria-atomic="true"></div>`;
+  const get = (selector) => host.querySelector(selector);
+  const canvas = get('canvas');
+  const context = canvas.getContext('2d', { alpha: false });
+  const track = context && makeTrack(context);
+  if (!track) {
+    host.dataset.state = 'unavailable';
+    host.innerHTML =
+      '<p role="status">This browser cannot draw the course. Try another game or reopen Packet Rush in a browser with Canvas support.</p>';
+    return;
+  }
+  const run = newRun(turn);
+  const button = get('[data-run]');
+  const arrows = host.querySelectorAll('[data-steer]');
   const message = get('.rush-message');
   const status = get('.rush-status');
-  let best = loadBest();
-  let run = newRun();
-  let position = 0,
+  let position = run.lane,
     frame,
     last,
     burst;
-  const playing = () => root.dataset.state === 'playing';
+  const playing = () => host.dataset.state === 'playing' && !signal.aborted;
 
   function draw() {
     track.draw(run, position, burst, document.documentElement.classList.contains('still'));
   }
 
-  function update() {
-    get('[data-score]').textContent = run.score;
-    get('[data-best]').textContent = best;
-    get('[data-cubes]').textContent = run.cubes;
-    get('[data-chain]').hidden = run.chain < 2;
-    get('[data-chain]').textContent = '×' + run.chain;
-    get('[data-hull]')
-      .querySelectorAll('i')
-      .forEach((bar, i) => {
-        bar.classList.toggle('spent', i >= run.hull);
-      });
-    root.dataset.lane = laneNames[run.lane + 1];
-    const next = laneNames[run.rows[0].cube + 1];
-    if (playing())
-      status.textContent = `Next cube ${next}. Lane ${root.dataset.lane}. Cubes ${run.cubes}. Lives ${run.hull}.`;
+  function announce(feedback = '') {
+    const lane = lanes[run.lane];
+    const next = run.finished ? null : lanes[turn.board[run.moves.length]];
+    host.dataset.lane = lane;
+    get('[data-next]').textContent = next ?? 'none';
+    get('[data-gate]').textContent =
+      Math.min(run.moves.length + 1, turn.board.length) + ' / ' + turn.board.length;
+    status.textContent =
+      feedback + (next ? 'Next cube ' + next + '. Your lane ' + lane + '.' : 'Checking your run.');
   }
 
-  function stop(state) {
-    cancelAnimationFrame(frame);
-    root.dataset.state = state;
-    const paused = state === 'paused';
-    if (!paused && run.score > best) {
-      best = run.score;
-      try {
-        localStorage.setItem(bestKey, String(best));
-      } catch {}
-    }
-    const title = paused ? 'Run paused' : state === 'won' ? 'Delivery complete' : 'Out of lives';
-    const stats = `Cubes ${run.cubes} / ${target} · ${run.score} points`;
-    message.querySelector('strong').textContent = title;
-    message.querySelector('span').textContent = stats;
-    message.hidden = false;
-    runButton.textContent = paused ? 'Resume' : 'Run again';
-    if (document.activeElement?.hasAttribute('data-steer'))
-      runButton.focus({ preventScroll: true });
-    for (const arrow of arrows) arrow.disabled = true;
-    update();
-    status.textContent = title + '. ' + stats;
-  }
-
-  function paintFrame(now) {
-    if (!playing() || signal.aborted) return;
-    const dt = Math.max(0, (now - last) / 1000);
+  function paint(now) {
+    if (!playing()) return;
+    const ms = Math.max(0, now - last);
     last = now;
-    position += (run.lane - position) * (1 - Math.exp(-dt * 19));
+    position += (run.lane - position) * (1 - Math.exp(-0.019 * ms));
     if (burst) {
-      burst.age += dt;
+      burst.age += ms / 1000;
       if (burst.age > 0.35) burst = undefined;
     }
-    const event = step(run, dt);
+    const event = step(run, ms);
     if (event) {
-      if (sound[event]) cue?.(sound[event]);
-      if (event === 'caught' || event === 'hit') burst = { age: 0, event, lane: run.lane };
-      if (event === 'won' || event === 'lost') stop(event);
-      else update();
+      burst = { age: 0, event, lane: run.lane };
+      cue?.(event === 'caught' ? 'select' : 'impact');
+      announce(event === 'caught' ? 'Caught. ' : 'Lost a life. ');
     }
     draw();
-    if (playing()) frame = requestAnimationFrame(paintFrame);
+    if (run.finished) {
+      host.dataset.state = 'submitted';
+      button.disabled = true;
+      for (const arrow of arrows) arrow.disabled = true;
+      button.textContent = 'Checking';
+      submit(run.moves);
+    } else frame = requestAnimationFrame(paint);
   }
 
   function pause() {
-    if (playing()) stop('paused');
+    if (!playing()) return;
+    cancelAnimationFrame(frame);
+    host.dataset.state = 'paused';
+    message.hidden = false;
+    button.textContent = 'Resume';
+    if (document.activeElement?.hasAttribute('data-steer')) button.focus({ preventScroll: true });
+    for (const arrow of arrows) arrow.disabled = true;
+    status.textContent = 'Paused. Press Space or tap Resume.';
   }
 
-  function toggle() {
-    if (playing()) return pause();
-    if (document.hidden || signal.aborted) return;
-    if (root.dataset.state !== 'paused') {
-      run = newRun();
-      position = 0;
-      burst = undefined;
-    }
-    root.dataset.state = 'playing';
-    runButton.textContent = 'Pause';
+  function resume() {
+    if (signal.aborted || interrupted() || run.finished) return;
+    host.dataset.state = 'playing';
+    button.textContent = 'Pause';
     for (const arrow of arrows) arrow.disabled = false;
     message.hidden = true;
     last = performance.now();
-    update();
-    cue?.('start');
-    frame = requestAnimationFrame(paintFrame);
+    announce();
+    frame = requestAnimationFrame(paint);
   }
+
+  const toggle = () => (playing() ? pause() : resume());
 
   function steer(direction) {
-    if (!playing() || !move(run, direction)) return;
+    if (!playing() || interrupted() || !move(run, direction)) return;
     cue?.('slide');
-    update();
+    announce();
   }
 
-  listen(runButton, 'click', toggle);
+  const listen = (target, event, handler) => target.addEventListener(event, handler, { signal });
+  listen(button, 'click', toggle);
   for (const arrow of arrows) listen(arrow, 'click', () => steer(Number(arrow.dataset.steer)));
-  listen(context.canvas, 'click', (event) => {
-    if (playing()) steer(event.offsetX < context.canvas.clientWidth / 2 ? -1 : 1);
-  });
-  listen(root, 'keydown', (event) => {
+  listen(canvas, 'click', (event) => steer(event.offsetX < canvas.clientWidth / 2 ? -1 : 1));
+  listen(host, 'keydown', (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
     const key = event.code;
-    if (key === 'KeyP' || (event.target === context.canvas && ['Space', 'Enter'].includes(key))) {
-      event.preventDefault();
-      if (!event.repeat) toggle();
+    if ((key === 'Enter' || key === 'Space') && event.target instanceof HTMLButtonElement) {
+      if (event.repeat) event.preventDefault();
       return;
     }
-    if (!playing() || !['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(key)) return;
-    event.preventDefault();
-    if (!event.repeat) steer(key === 'ArrowLeft' || key === 'KeyA' ? -1 : 1);
+    if (key === 'KeyP' || key === 'Space' || (key === 'Enter' && event.target === canvas)) {
+      event.preventDefault();
+      if (!event.repeat) toggle();
+    } else if (['ArrowLeft', 'ArrowRight', 'KeyA', 'KeyD'].includes(key)) {
+      event.preventDefault();
+      if (!event.repeat) steer(key === 'ArrowLeft' || key === 'KeyA' ? -1 : 1);
+    }
   });
 
-  listen(document, 'visibilitychange', () => {
-    if (document.hidden) pause();
-  });
-  listen(window, 'blur', pause);
-  listen(document, 'focusin', (event) => {
-    if (!root.contains(event.target)) pause();
-  });
+  onInterruption(host, signal, pause);
   const visible = new IntersectionObserver(([entry]) => {
     if (!entry.isIntersecting) pause();
   });
-  const onResize = () => {
+  const resize = () => {
     if (!signal.aborted && track.resize()) draw();
   };
-  const size = new ResizeObserver(onResize);
-  visible.observe(context.canvas);
-  size.observe(context.canvas);
+  const size = new ResizeObserver(resize);
+  visible.observe(canvas);
+  size.observe(canvas);
   signal.addEventListener(
     'abort',
     () => {
@@ -164,7 +155,12 @@ export function start(root, context, signal, pilot, cue) {
     },
     { once: true }
   );
-  update();
-  onResize();
-  runButton.disabled = false;
+  resize();
+  if (interrupted()) {
+    host.dataset.state = 'playing';
+    pause();
+  } else {
+    canvas.focus({ preventScroll: true });
+    resume();
+  }
 }

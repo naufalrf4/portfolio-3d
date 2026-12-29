@@ -142,21 +142,29 @@ function ship(ctx, primary, secondary, bank) {
   ctx.fillRect(-6, 12, 12, 3);
 }
 
-export function makeTrack(ctx, pilot) {
+export function makeTrack(ctx) {
   const canvas = ctx.canvas;
   const backdrop = document.createElement('canvas');
   const paint = backdrop.getContext('2d', { alpha: false });
-  const primary = pilot?.primary || '#ff493e';
-  const secondary = pilot?.secondary || cyan;
+  if (!paint) return null;
+  const palette = document.documentElement.style;
+  const primary = palette.getPropertyValue('--red') || '#ff493e';
+  const secondary = palette.getPropertyValue('--cyan') || cyan;
   let width, height, lane, horizon;
 
   function resize() {
     if (!canvas.clientWidth || !canvas.clientHeight) return false;
+    const ratio = Math.min(devicePixelRatio || 1, 1.65, 1500 / canvas.clientWidth);
+    if (
+      width === canvas.clientWidth &&
+      height === canvas.clientHeight &&
+      canvas.width === Math.round(width * ratio)
+    )
+      return false;
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     lane = Math.min(width * 0.29, height * 0.55);
     horizon = height * 0.29;
-    const ratio = Math.min(devicePixelRatio || 1, 1.65, 1500 / width);
     canvas.width = backdrop.width = Math.round(width * ratio);
     canvas.height = backdrop.height = Math.round(height * ratio);
     for (const c of [ctx, paint])
@@ -186,14 +194,31 @@ export function makeTrack(ctx, pilot) {
         ctx.fillRect(side * 0.5 * w - 1.5 * s, y - 14 * s, 3 * s, 12 * s);
       }
     }
-    for (let i = run.rows.length - 1; i >= 0; i--) {
-      const row = run.rows[i];
-      const s = 1 / (1 + (1 + i - run.progress) * 1.46);
+    const first = run.moves.length;
+    for (let i = run.turn.board.length - 1; i >= first && !run.finished; i--) {
+      const target = Number(run.turn.board[i]);
+      const s = 1 / (1 + (1 + i - first - run.progress) * 1.46);
       const scale = (lane * s) / 92;
-      for (const path of [row.cube, ...row.gates]) {
-        const packet = path === row.cube;
+      // Trace the upcoming pickup to the lane at ship depth. The floor cue
+      // stays visible even when the approaching cube passes behind the ship.
+      if (i === first) {
+        const x = (target - 1) * lane;
+        face(ctx, '#27f8de33', [
+          (x - lane * 0.24) * s,
+          reach * s,
+          (x + lane * 0.24) * s,
+          reach * s,
+          x + lane * 0.24,
+          reach,
+          x - lane * 0.24,
+          reach,
+        ]);
+      }
+      for (let path = 0; path < 3; path++) {
+        const packet = path === target;
         ctx.save();
-        ctx.translate(path * lane * s, reach * s);
+        ctx.translate((path - 1) * lane * s, reach * s);
+        if (i > first) ctx.globalAlpha = 0.68;
         ctx.scale(scale, scale);
         ctx.fillStyle = packet ? '#0c777c' : '#842240';
         ctx.beginPath();
@@ -208,7 +233,7 @@ export function makeTrack(ctx, pilot) {
     if (burst && !still) {
       const t = burst.age / 0.35;
       ctx.save();
-      ctx.translate(burst.lane * lane, reach);
+      ctx.translate((burst.lane - 1) * lane, reach);
       ctx.globalAlpha = 1 - t;
       ctx.fillStyle = burst.event === 'caught' ? cyan : danger;
       for (let i = 0; i < 12; i++) {
@@ -217,7 +242,7 @@ export function makeTrack(ctx, pilot) {
       }
       ctx.restore();
     }
-    ctx.translate((still ? run.lane : position) * lane, reach + height * 0.047);
+    ctx.translate(((still ? run.lane : position) - 1) * lane, reach + height * 0.047);
     ctx.scale(lane / 98, lane / 98);
     ship(ctx, primary, secondary, still ? 0 : run.lane - position);
     ctx.restore();

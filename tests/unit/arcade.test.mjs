@@ -1,71 +1,104 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { arcadeMarkup } from '../../src/features/play/arcade.js';
-import { move, newRun, step, target } from '../../src/features/play/arcade-lanes.js';
+import { boardFor, evaluateTurn, gateMs, rounds } from '../../packages/contracts/src/arcade.ts';
+import { move, newRun, step } from '../../src/features/play/arcade-lanes.js';
+import { mountRush } from '../../src/features/play/arcade-run.js';
+import { mountGrid } from '../../src/features/play/grid.js';
 
-function cross(run, random) {
-  for (let i = 0; i < 180; i++) {
-    const event = step(run, 1 / 60, random);
-    if (event) return event;
-  }
-  assert.fail('The next gate never reached the player');
+const initial = { game: 'rush', board: '101', round: 0, lives: 3, score: 0, streak: 0 };
+
+function cross(run) {
+  const ms = gateMs(run.turn.round);
+  for (let elapsed = 0; elapsed < ms - 1; elapsed += 100)
+    assert.equal(step(run, Math.min(100, ms - 1 - elapsed)), undefined);
+  return step(run, 1);
 }
 
-test('the static arcade gives a goal, controls and a no-script fallback', () => {
-  const html = arcadeMarkup();
-  assert.match(html, /<h1[^>]*>Packet <span>Rush/);
-  assert.match(html, new RegExp(target + ' cubes'));
-  assert.equal(html.match(/data-steer=/g).length, 2);
-  assert.match(html, /<noscript>Enable JavaScript/);
-  assert.match(html, /data-run[^>]+disabled>Start run/);
-});
-
-test('one hundred seeded courses allow perfect delivery with one move per row', () => {
-  for (let seed = 1; seed <= 100; seed++) {
-    let state = seed;
-    const random = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296;
-    const run = newRun(random);
-    for (let i = 0; i < target; i++) {
-      const { cube, gates } = run.rows[0];
-      assert(gates.length >= 1 && gates.length <= 2);
-      assert.equal(new Set([cube, ...gates]).size, gates.length + 1);
-      for (const lane of [cube, ...gates]) assert([-1, 0, 1].includes(lane));
-      const delta = cube - run.lane;
-      assert(Math.abs(delta) <= 1, 'Unreachable cube on seed ' + seed);
-      if (delta) assert(move(run, delta));
-      assert.equal(cross(run, random), i === target - 1 ? 'won' : 'caught');
-      assert.equal(run.cubes, i + 1);
+test('all four sectors offer a reachable pickup on every gate and preserve the server streak', () => {
+  for (const side of [0, 1]) {
+    for (const alternate of [0, 1]) {
+      let turn = initial;
+      for (let i = 0; i < rounds; i++) {
+        const choices = [side, alternate];
+        const board = boardFor('rush', i, () => choices.shift());
+        turn = { ...turn, board };
+        const run = newRun(turn);
+        assert.equal(run.lane, 1);
+        if (i === 0) assert.equal(board[0], '1');
+        for (const cube of board) {
+          const direction = Number(cube) - run.lane;
+          if (direction) assert.ok(move(run, direction));
+          assert.equal(cross(run), 'caught');
+        }
+        assert.deepEqual(run.moves, board);
+        assert.equal(run.finished, true);
+        const result = evaluateTurn(turn, run.moves);
+        assert.equal(result.lives, initial.lives);
+        assert.equal(result.done, i === rounds - 1);
+        turn = { ...turn, ...result };
+      }
+      assert.equal(turn.score, 4200);
     }
-    assert.equal(run.score, 4200);
-    assert.equal(run.hull, 3);
   }
 });
 
-test('a gate costs one life and ends a run at zero', () => {
-  const run = newRun();
-  assert.deepEqual(
-    Array.from({ length: 6 }, () => cross(run)),
-    ['caught', 'hit', 'caught', 'hit', 'caught', 'lost']
-  );
-  assert.equal(run.hull, 0);
-  assert.equal(run.score, 300);
-  assert.equal(run.chain, 0);
-  assert.equal(newRun().hull, 3);
+test('lane submissions stop on the exact gate that spent the last life', () => {
+  for (let lives = 1; lives <= initial.lives; lives++) {
+    for (let sample = 0; sample < 27; sample++) {
+      const turn = Object.freeze({ ...initial, lives });
+      const run = newRun(turn);
+      const moves = sample.toString(3).padStart(3, '0');
+      let hull = lives;
+      for (const digit of moves) {
+        while (run.lane !== Number(digit))
+          assert.ok(move(run, Math.sign(Number(digit) - run.lane)));
+        const caught = digit === turn.board[run.moves.length];
+        assert.equal(cross(run), caught ? 'caught' : 'hit');
+        if (!caught) hull--;
+        assert.equal(run.finished, !hull || run.moves.length === 3);
+        if (run.finished) break;
+      }
+      assert.equal(evaluateTurn(turn, run.moves).lives, hull);
+      assert.equal(run.moves, moves.slice(0, run.moves.length));
+      const submitted = run.moves;
+      assert.equal(step(run, 5000), undefined);
+      assert.equal(move(run, run.lane === 2 ? -1 : 1), false);
+      assert.equal(run.moves, submitted);
+    }
+  }
 });
 
-test('lane boundaries, missed pickups and long frames remain fair', () => {
-  const run = newRun();
-  assert.equal(step(run, 40), undefined);
-  assert.equal(run.passed, 0);
-  assert(move(run, -1));
-  assert(!move(run, -1));
-  assert.equal(cross(run), 'missed');
-  assert.equal(cross(run), 'caught');
-  assert.equal(cross(run), 'hit');
-  assert.equal(run.lane, -1);
-  assert.equal(run.cubes, 1);
-  assert.equal(run.hull, 2);
-  assert(move(run, 1));
-  assert(move(run, 1));
-  assert(!move(run, 1));
+test('irregular frames preserve gate timing and a last-moment lane change counts', () => {
+  const run = newRun({ ...initial, board: '012', round: 3 });
+  for (const elapsed of [NaN, Infinity, 0, -1]) assert.equal(step(run, elapsed), undefined);
+  assert.equal(run.progress, 0);
+  assert.equal(step(run, 10000), undefined);
+  assert.equal(run.moves, '');
+  assert.equal(run.progress, 125 / gateMs(3));
+  for (let i = 0; i < 7; i++) assert.equal(step(run, 100), undefined);
+  assert.equal(move(run, -1), true);
+  assert.equal(move(run, -1), false);
+  assert.equal(step(run, 32), 'caught');
+  assert.ok(Math.abs(run.progress - 12 / gateMs(3)) < 1e-9);
+  assert.equal(run.moves, '0');
+  assert.equal(move(run, 1), true);
+  assert.equal(move(run, 1), true);
+  assert.equal(move(run, 1), false);
+  assert.equal(move(run, -2), false);
+});
+
+test('abandoned launches leave the host alone and unsupported canvas restores readable controls', () => {
+  const host = {
+    dataset: {},
+    innerHTML: '',
+    querySelector: () => ({ getContext: () => null }),
+  };
+  const submitted = () => assert.fail('An unavailable game cannot submit');
+  mountRush(host, initial, AbortSignal.abort(), null, submitted);
+  mountGrid(host, { ...initial, game: 'echo' }, AbortSignal.abort(), null, submitted);
+  assert.equal(host.innerHTML, '');
+  mountRush(host, initial, new AbortController().signal, null, submitted);
+  assert.equal(host.dataset.state, 'unavailable');
+  assert.match(host.innerHTML, /role="status".*Canvas/);
+  assert.doesNotMatch(host.innerHTML, /<button/);
 });

@@ -1,6 +1,6 @@
 import { site } from '../shared/catalog.js';
 import { avatarURL } from '../features/guestbook/contract.js';
-import { error, json, redirect, upstream } from './proxy.js';
+import { error, json, redirect, upstream, getCookie, setCookie } from './proxy.js';
 
 const flowCookie = '__Host-nau-gb-flow';
 const sessionCookie = '__Host-nau-gb-session';
@@ -9,20 +9,6 @@ const ticket = /^[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+\.[a-zA-Z0-9_-]+$/;
 const landing = site + '/guestbook';
 const failed = site + '/auth/error';
 
-function getCookie(request, name) {
-  const entries = (request.headers.get('cookie') || '')
-    .split(';')
-    .map((part) => part.trim())
-    .filter((part) => part.startsWith(name + '='));
-  return entries.length === 1 ? entries[0].slice(name.length + 1) : '';
-}
-function setCookie(response, name, value = '', age = 0) {
-  response.headers.append(
-    'Set-Cookie',
-    name + '=' + value + '; Path=/; Max-Age=' + age + '; Secure; HttpOnly; SameSite=Lax'
-  );
-  return response;
-}
 function base64url(bytes) {
   return btoa(String.fromCharCode(...bytes))
     .replaceAll('+', '-')

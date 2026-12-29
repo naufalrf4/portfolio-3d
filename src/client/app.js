@@ -155,7 +155,7 @@ async function render({ resume = false, instant = false } = {}) {
   if (
     !config &&
     (path.startsWith('/projects/') ||
-      ['/links', '/ngl', '/contact', '/contact/meeting', '/chat'].includes(path))
+      ['/links', '/ngl', '/contact', '/contact/meeting', '/chat', '/playground'].includes(path))
   ) {
     main.inert = true;
     main.setAttribute('aria-busy', 'true');
@@ -224,7 +224,7 @@ async function render({ resume = false, instant = false } = {}) {
       ],
       { duration: 300, easing: 'cubic-bezier(.21,.77,.35,1)' }
     );
-  if (path === '/playground') mountArcade(main, signal, game);
+  if (path === '/playground') mountArcade(main, signal, game, config);
   if ($('.scene')) {
     const host = $('.scene');
     mount(host, signal).catch(() => host.classList.remove('ready'));

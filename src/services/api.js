@@ -7,6 +7,9 @@ const preview = {
   socket: '',
 };
 const reads = new Set([
+  '/games/rush',
+  '/games/circuit',
+  '/games/echo',
   '/projects',
   '/about',
   '/guestbook',
@@ -18,6 +21,8 @@ const reads = new Set([
   '/bookings/available?days=21',
 ]);
 const writes = new Set([
+  '/games/start',
+  '/games/turn',
   '/guestbook',
   '/auth/guestbook-logout',
   '/contact',
@@ -27,7 +32,7 @@ const writes = new Set([
   '/rag/chat',
   '/rag/chat/confirm',
 ]);
-const actions = new Set(['contact', 'booking', 'ngl-message', 'guestbook']);
+const actions = new Set(['arcade', 'contact', 'booking', 'ngl-message', 'guestbook']);
 const errors = {
   400: 'Check the information you entered and try again.',
   401: 'This request is not authorized.',
