@@ -1,7 +1,8 @@
 import { isAbortError } from '../../packages/http/src/index.ts';
 import { catalog, site } from '../shared/catalog.js';
 import { api } from './api.js';
-import { error, pickHeaders, redirect } from './proxy.js';
+import { config, error, pickHeaders, redirect } from './proxy.js';
+import { cv } from './cv.js';
 import { markdownResponse } from './markdown.js';
 import { projectPath } from '../features/portfolio/project-reader.js';
 import { resolveProject, projectResponse } from './projects.js';
@@ -60,6 +61,10 @@ async function serve(request, url, env) {
   if (/^\/(?:_worker\.js|edge(?:\/|$)|wrangler\.|package\.json|\.env|.*\.mjs$)/i.test(path))
     return error(404, 'Resource not found.');
   if (aliases.has(path)) return redirect(url.origin + aliases.get(path));
+  if (path === '/cv') {
+    const { admin } = config(url, env);
+    if (admin) return cv(request, admin);
+  }
   const project = projectPath.test(path);
   if (!project) {
     const text = markdownResponse(request, path);

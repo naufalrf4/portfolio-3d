@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 const live = 'https://3d.naufalrf.net';
 const active = {
+  guestbookReady: true,
   live: true,
   reads: true,
   siteKey: 'test-key',
   socket: '',
 };
 const offline = {
+  guestbookReady: false,
   live: false,
   reads: false,
   siteKey: '',
@@ -88,12 +90,12 @@ client(
 );
 
 client(
-  'guestbook writes and challenges stay disabled even with stale login flags',
+  'the readiness gate is required even when the old session says signed in',
   async (api, mock) => {
-    mock.session = { ...active, signed: true, guestbookReady: true };
-    assert.deepEqual(await api.session(), active);
-    await assert.rejects(api.send('/guestbook', { message: 'test' }), denied(404));
-    await assert.rejects(api.challenge({}, 'guestbook'), denied(400));
+    mock.session = { ...active, signed: true, guestbookReady: false };
+    assert.deepEqual(await api.session(), { ...active, guestbookReady: false });
+    await assert.rejects(api.send('/guestbook', { message: 'test' }), denied(403));
+    await assert.rejects(api.challenge({}, 'guestbook'), denied(503));
     assert.equal(mock.calls.length, 1);
   }
 );

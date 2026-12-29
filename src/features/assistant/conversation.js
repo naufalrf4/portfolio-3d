@@ -6,7 +6,7 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const validId = (value) => typeof value === 'string' && uuid.test(value);
 const tools = new Set(['create_booking', 'send_message']);
 const localPages =
-  /^\/(?:about|contact(?:\/meeting)?|services|projects(?:\/[a-z0-9_-]+)?|playground(?:\/[a-z0-9_-]+)?|publications(?:\/ink-knot)?|guestbook|cv|ngl|links|overview)?$/;
+  /^\/(?:about|contact(?:\/meeting)?|services|achievements|projects(?:\/[a-z0-9_-]+)?|playground(?:\/[a-z0-9_-]+)?|publications(?:\/ink-knot)?|guestbook|cv|ngl|links|overview)?$/;
 const safeText = (value, max = 16000) =>
   typeof value === 'string' ? value.trim().slice(0, max) : '';
 const array = (value) => (Array.isArray(value) ? value : []);
@@ -71,7 +71,11 @@ function demo(message) {
       },
     };
   }
-  if (/guest|note|wall/i.test(message)) return guestbookReply();
+  if (/guest|note|wall/i.test(message))
+    return {
+      ...guestbookReply(),
+      message: 'The preview wall is read-only. Sign in on the live site to leave a public note.',
+    };
   const [content, target, label] = /hardware|device|sensor/i.test(message)
     ? [
         '**ELSA IoT** connects an ESP32-S3 to a water monitoring dashboard using Firebase.',

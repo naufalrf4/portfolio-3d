@@ -1,12 +1,11 @@
-// Other clients can accept this tool. The 3D site never exposes its action
-// ID or a prompt to provide a credential.
+// A public note always needs the dedicated composer and a fresh Turnstile check.
 export function guestbookReply(sessionId) {
   return {
     sessionId,
     message:
-      'The 3D guestbook is read-only. You can browse public notes or send Naufal a private message.',
+      'You can sign in and post a public note in the guestbook. For a private message, use Contact.',
     suggestedActions: [
-      { type: 'open_page', target: '/guestbook', label: 'Read guestbook' },
+      { type: 'open_page', target: '/guestbook', label: 'Open guestbook' },
       { type: 'open_page', target: '/contact', label: 'Contact Naufal' },
     ],
   };

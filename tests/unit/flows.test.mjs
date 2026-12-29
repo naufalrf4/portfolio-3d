@@ -351,14 +351,14 @@ test('only verified staged responses can be approved and links stay on safe port
     signal()
   );
   assert.equal(chat.pending, undefined);
-  assert.match(chat.messages.at(-1).text, /read-only/);
+  assert.match(chat.messages.at(-1).text, /public note/);
   assert.deepEqual(
     chat.messages.at(-1).links.map((link) => link.path),
     ['/guestbook', '/contact']
   );
   await chat.ask('publish', async () => reply({ ...action, tool: 'submit_guestbook' }), signal());
   assert.equal(chat.pending, undefined);
-  assert.match(chat.messages.at(-1).text, /read-only/);
+  assert.match(chat.messages.at(-1).text, /public note/);
   const demo = conversation();
   demo.ask('guestbook', null, signal());
   assert.match(demo.messages.at(-1).text, /read-only/);

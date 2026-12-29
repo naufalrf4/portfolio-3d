@@ -11,7 +11,6 @@ const env = {
   ADMIN_API_URL: admin,
   ENABLE_WRITES: 'true',
   PUBLIC_TURNSTILE_SITE_KEY: 'synthetic-site-key',
-  GUESTBOOK_SESSION_KEY: 'synthetic-session-key-for-this-test-only',
   PUBLIC_CURSOR_WS_URL: 'wss://admin.naufalrf.net/presence/ws',
 };
 const bearer = 'synthetic-signed-guestbook-bearer';
@@ -74,7 +73,7 @@ check(
       live: true,
       reads: true,
       signed: false,
-      guestbookReady: false,
+      guestbookReady: true,
       siteKey: env.PUBLIC_TURNSTILE_SITE_KEY,
       socket: env.PUBLIC_CURSOR_WS_URL,
     });
@@ -114,7 +113,6 @@ check(
       { ADMIN_API_URL: '' },
     ])
       assert.equal((await session({ vars })).live, false);
-    assert.equal((await session({ vars: { GUESTBOOK_SESSION_KEY: '' } })).guestbookReady, false);
     assert.equal(
       (await session({ vars: { PUBLIC_TURNSTILE_SITE_KEY: '' } })).guestbookReady,
       false
@@ -196,9 +194,9 @@ check(
       { name: 'Test' },
       { userId: 'user' },
     ]) {
-      assert.equal((await post('/api/guestbook', { ...entry, ...data })).status, 405);
+      assert.equal((await post('/api/guestbook', { ...entry, ...data })).status, 400);
     }
-    assert.equal((await post('/api/guestbook', entry)).status, 405);
+    assert.equal((await post('/api/guestbook', entry)).status, 401);
     assert.equal((await post('/api/analytics', {})).status, 400);
     assert.equal((await call('/api/about', { method: 'DELETE' })).status, 404);
     assert.equal((await call('/api/about', { vars: { ADMIN_API_URL: '' } })).status, 503);
@@ -361,8 +359,8 @@ check('guestbook reads expose only public fields and mask upstream failures', as
   }
 });
 
-check('the guestbook only allows GET even with a legacy session key and cookies', async (mock) => {
-  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
+check('guestbook only accepts GET and POST', async (mock) => {
+  for (const method of ['PUT', 'PATCH', 'DELETE']) {
     const response = await call('/api/guestbook', {
       method,
       body: JSON.stringify(entry),
@@ -374,7 +372,7 @@ check('the guestbook only allows GET even with a legacy session key and cookies'
       },
     });
     assert.equal(response.status, 405);
-    assert.equal(response.headers.get('allow'), 'GET');
+    assert.equal(response.headers.get('allow'), 'GET, POST');
     assert.equal(response.headers.has('set-cookie'), false);
   }
   assert.equal((await post('/api/auth/logout', {})).status, 404);
@@ -385,8 +383,6 @@ check(
   'legacy guestbook links strip callback data and never initiate sign-in or sync',
   async (mock) => {
     for (const path of [
-      '/api/auth/guestbook-start',
-      '/api/auth/callback',
       '/api/auth/callback?guestbook_token=' +
         bearer +
         '&guestbook_email=' +
@@ -406,6 +402,189 @@ check(
   }
 );
 
+const sessionName = '__Host-nau-gb-session';
+const flowName = '__Host-nau-gb-flow';
+const grant = 'header.signed.fixture';
+const profile = {
+  id: 'other-field',
+  email,
+  name: 'Test',
+  image: 'https://lh3.googleusercontent.com/a/face',
+};
+const signedIn = { headers: { cookie: sessionName + '=' + grant } };
+const sameSiteStart = { headers: { 'Sec-Fetch-Site': 'same-origin' } };
+const start = '/api/auth/guestbook-start';
+
+check('login redirects only a same-origin visitor with Turnstile and live writes', async (mock) => {
+  for (const options of [
+    {},
+    { headers: { 'Sec-Fetch-Site': 'same-site' } },
+    { headers: { 'Sec-Fetch-Site': 'cross-site' } },
+    { ...sameSiteStart, host: local },
+    { ...sameSiteStart, vars: { ENABLE_WRITES: 'false' } },
+    { ...sameSiteStart, vars: { PUBLIC_TURNSTILE_SITE_KEY: '' } },
+  ]) {
+    const result = await call(start, options);
+    assert.equal(result.status, 403);
+    assert.equal(result.headers.has('set-cookie'), false);
+  }
+  const result = await call(start, sameSiteStart);
+  assert.equal(result.status, 302);
+  const location = new URL(result.headers.get('location'));
+  assert.equal(location.origin + location.pathname, admin + '/public-auth/signin');
+  const callback = new URL(location.searchParams.get('callbackUrl'), admin);
+  assert.equal(callback.origin + callback.pathname, base + 'auth/3d');
+  const proof = result.headers.get('set-cookie');
+  assert.match(proof, /; Path=\/; Max-Age=600; Secure; HttpOnly; SameSite=Lax$/);
+  const cookie = proof.split(';')[0];
+  assert.ok(cookie.startsWith(flowName + '='));
+  const [state, verifier] = cookie.split('=')[1].split('.');
+  assert.match(state, /^[\w-]{43}$/);
+  assert.equal(callback.searchParams.get('state'), state);
+  assert.equal(callback.searchParams.get('code_challenge_method'), 'S256');
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+  assert.equal(
+    callback.searchParams.get('code_challenge'),
+    Buffer.from(digest).toString('base64url')
+  );
+  assert.ok(!location.href.includes(verifier));
+  const code = 'c'.repeat(43);
+  const path = '/api/auth/callback?code=' + code + '&state=' + state;
+  for (const [url, binding] of [
+    ['/api/auth/callback', cookie],
+    [path, ''],
+    [path, cookie + '; ' + cookie],
+    [path, cookie + '.extra'],
+    [path, flowName + '=' + code + '.' + verifier],
+    [path + '&state=' + state, cookie],
+    [path + '&next=https://invalid.test', cookie],
+  ]) {
+    const blocked = await call(url, { headers: { cookie: binding } });
+    assert.equal(blocked.headers.get('location'), site + '/auth/error');
+    assert.equal(blocked.headers.has('set-cookie'), false);
+  }
+  assert.equal(mock.calls.length, 0);
+  const expiresAt = Math.floor(Date.now() / 1000) + 900000;
+  mock.reply = () => ok({ token: grant, expiresAt, ...profile });
+  const response = await call(path, { headers: { ...injected, cookie } });
+  assert.equal(mock.calls.length, 1);
+  const [exchange] = mock.calls;
+  assert.equal(exchange.url, base + 'auth/3d');
+  assert.deepEqual(exchange.body, { code, state, verifier });
+  assert.equal(exchange.headers.get('origin'), null);
+  for (const key of Object.keys(injected)) assert.equal(exchange.headers.get(key), null);
+  assert.equal(response.headers.get('location'), site + '/guestbook');
+  assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+  assert.match(response.headers.get('cache-control'), /no-store/);
+  const cookies = response.headers.getSetCookie();
+  assert.ok(
+    cookies.some((value) => value.startsWith(flowName + '=;') && value.includes('Max-Age=0'))
+  );
+  assert.ok(
+    cookies.some(
+      (value) =>
+        value ===
+        sessionName + '=' + grant + '; Path=/; Max-Age=604800; Secure; HttpOnly; SameSite=Lax'
+    )
+  );
+  assert.equal(await response.text(), '');
+  for (const fail of [
+    () => ok({ token: 'invalid', expiresAt }),
+    () => ok({ token: grant, expiresAt: 1 }),
+    () => Response.json({ success: false }, { status: 401 }),
+    () => {
+      throw new Error('offline');
+    },
+  ]) {
+    mock.reply = fail;
+    const denied = await call(path, { headers: { cookie } });
+    assert.equal(denied.headers.get('location'), site + '/auth/error');
+    assert.ok(!denied.headers.get('set-cookie').includes(sessionName));
+  }
+});
+
+check(
+  'only the Admin verified profile reaches the signer UI and logout checks origin',
+  async (mock) => {
+    const path = '/api/guestbook/session';
+    for (const options of [
+      {},
+      { headers: { cookie: sessionName + '=invalid' } },
+      { ...signedIn, host: local },
+    ]) {
+      assert.deepEqual(await (await call(path, options)).json(), { signed: false });
+    }
+    assert.equal(mock.calls.length, 0);
+    mock.reply = () => ok(profile);
+    const response = await call(path, signedIn);
+    assert.match(response.headers.get('cache-control'), /no-store/);
+    assert.deepEqual(await response.json(), {
+      signed: true,
+      name: profile.name,
+      image: profile.image,
+    });
+    assert.equal(mock.calls[0].url, base + 'auth/sync');
+    assert.deepEqual(mock.calls[0].body, { guestbookToken: grant });
+    mock.reply = () => ok({ ...profile, image: 'https://invalid.test/a/private' });
+    assert.equal((await (await call(path, signedIn)).json()).image, null);
+    mock.reply = () => Response.json({ success: false }, { status: 401 });
+    const expired = await call(path, signedIn);
+    assert.deepEqual(await expired.json(), { signed: false });
+    assert.match(expired.headers.get('set-cookie'), /Max-Age=0/);
+    const logout = '/api/auth/guestbook-logout';
+    const rejected = await post(logout, {}, { headers: { origin: 'https://invalid.test' } });
+    assert.equal(rejected.status, 403);
+    assert.equal(rejected.headers.has('set-cookie'), false);
+    const cleared = await post(logout, {}, signedIn);
+    assert.deepEqual(await cleared.json(), { signed: false });
+    assert.equal(cleared.headers.getSetCookie().filter((s) => s.includes('Max-Age=0')).length, 2);
+  }
+);
+
+check(
+  'posting enforces origin, signed cookie, limits and a challenge, with no upstream PII',
+  async (mock) => {
+    const path = '/api/guestbook';
+    for (const [body, options, status] of [
+      [entry, {}, 401],
+      [entry, { ...signedIn, host: local }, 403],
+      [entry, { ...signedIn, vars: { PUBLIC_TURNSTILE_SITE_KEY: '' } }, 503],
+      [entry, { headers: { ...signedIn.headers, origin: admin } }, 403],
+      [{ message: 'hi' }, signedIn, 400],
+      [{ ...entry, guestbookToken: grant }, signedIn, 400],
+      [{ ...entry, message: 'a'.repeat(501) }, signedIn, 400],
+      [{ ...entry, turnstileToken: 'a'.repeat(2049) }, signedIn, 400],
+    ])
+      assert.equal((await post(path, body, options)).status, status);
+    assert.equal(mock.calls.length, 0);
+    mock.reply = () => ok(profile);
+    const response = await post(
+      path,
+      { ...entry, message: '  ' + entry.message + ' ', timezone: 'Asia/Jakarta' },
+      signedIn
+    );
+    assert.deepEqual(await response.json(), { success: true });
+    assert.equal(mock.calls[0].url, base + 'guestbook');
+    assert.deepEqual(mock.calls[0].body, { ...entry, guestbookToken: grant });
+    assert.equal(mock.calls[0].headers.get('cookie'), null);
+    for (const [upstream, status] of [
+      [401, 401],
+      [429, 429],
+      [400, 400],
+      [403, 400],
+      [500, 503],
+      [200, 503],
+    ]) {
+      mock.reply = () =>
+        Response.json({ success: false, error: { message: email } }, { status: upstream });
+      const denied = await post(path, entry, signedIn);
+      assert.equal(denied.status, status);
+      assert.ok(!(await denied.text()).includes(email));
+      assert.equal(denied.headers.has('set-cookie'), status === 401);
+    }
+  }
+);
+
 check('chat never exposes a guestbook action or requests a login token', async (mock) => {
   for (const reply of [
     { message: 'Please sign in.', metadata: { workflow: 'agentic', intent: 'submit_guestbook' } },
@@ -420,8 +599,8 @@ check('chat never exposes a guestbook action or requests a login token', async (
     const data = await response.json();
     assert.equal(data.sessionId, 'chat');
     assert.equal(data.pendingAction, undefined);
-    assert.match(data.message, /read-only/i);
-    assert.doesNotMatch(JSON.stringify(data), /private-action|token|sign in/i);
+    assert.match(data.message, /public note/i);
+    assert.doesNotMatch(JSON.stringify(data), /private-action|token/i);
     assert.equal(data.suggestedActions[0].target, '/guestbook');
   }
   assert.ok(mock.calls.every(({ url }) => url === base + 'rag/chat'));

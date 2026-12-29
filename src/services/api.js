@@ -1,5 +1,6 @@
 // Browser-only transport. Server URLs and secrets never cross this boundary.
 const preview = {
+  guestbookReady: false,
   live: false,
   reads: false,
   siteKey: '',
@@ -9,6 +10,7 @@ const reads = new Set([
   '/projects',
   '/about',
   '/guestbook',
+  '/guestbook/session',
   '/links',
   '/blogs',
   '/achievements',
@@ -16,6 +18,8 @@ const reads = new Set([
   '/bookings/available?days=21',
 ]);
 const writes = new Set([
+  '/guestbook',
+  '/auth/guestbook-logout',
   '/contact',
   '/messages',
   '/analytics',
@@ -23,7 +27,7 @@ const writes = new Set([
   '/rag/chat',
   '/rag/chat/confirm',
 ]);
-const actions = new Set(['contact', 'booking', 'ngl-message']);
+const actions = new Set(['contact', 'booking', 'ngl-message', 'guestbook']);
 const errors = {
   400: 'Check the information you entered and try again.',
   401: 'This request is not authorized.',
@@ -108,6 +112,7 @@ export async function session() {
       const siteKey = typeof data.siteKey === 'string' ? data.siteKey : '';
       return {
         live,
+        guestbookReady: live && !!siteKey && data.guestbookReady === true,
         siteKey,
         reads: data.reads === true,
         socket: typeof data.socket === 'string' ? data.socket : '',
@@ -148,7 +153,7 @@ export async function send(path, payload, signal) {
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) throw failure(400);
   if (signal?.aborted) throw abort();
   const config = await waitFor(session(), signal);
-  if (!config.live) throw failure(403);
+  if (!config.live || (path === '/guestbook' && !config.guestbookReady)) throw failure(403);
   const body = { ...payload, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone };
   return request(path, body, signal);
 }
@@ -186,7 +191,8 @@ export async function challenge(element, action, signal) {
   if (!element || typeof element !== 'object' || !actions.has(action)) throw failure(400);
   const config = await waitFor(session(), signal);
   if (signal?.aborted) throw abort();
-  if (!config.live || !config.siteKey) throw failure(503, 'VERIFICATION_UNAVAILABLE');
+  if (!config.live || !config.siteKey || (action === 'guestbook' && !config.guestbookReady))
+    throw failure(503, 'VERIFICATION_UNAVAILABLE');
   if (mounted.has(element)) throw failure(400, 'VERIFICATION_PENDING');
   mounted.add(element);
   let api, id, timer;
