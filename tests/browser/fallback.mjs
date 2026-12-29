@@ -208,7 +208,10 @@ try {
     await studio.close();
   }
   for (const mode of ['no-webgl', 'save-data']) {
-    const context = await localContext(browser, 390, 844, issues, { reducedMotion: 'reduce' });
+    const context = await localContext(browser, 390, 844, issues, {
+      reducedMotion: 'reduce',
+      storageState: { cookies: [], origins: [] },
+    });
     try {
       const page = await context.newPage();
       await page.addInitScript((mode) => {
@@ -224,6 +227,11 @@ try {
           });
       }, mode);
       await page.goto(origin + '/');
+      const prompt = mode === 'save-data' ? '.tour-light' : '.tour-static';
+      await page.locator('#tour[open] [data-tour-slide]:visible ' + prompt).waitFor();
+      assert.equal(await page.locator('#tour .tour-city').isVisible(), false);
+      await page.locator('[data-tour-music]').tap();
+      await page.locator('[data-tour-skip]').tap();
       await page.locator('.roles button').first().waitFor();
       if (mode === 'no-webgl') await page.locator('.fallback-profile').waitFor();
       else await page.locator('.enable-3d').waitFor();

@@ -159,6 +159,16 @@ body:has(#tour[open])
     clamp(16px, 1.22vw, 18px)/1.45 Arial,
     sans-serif;
 }
+.tour-static,
+.tour-light,
+body:has(#world.offline) :is(.tour-city, .tour-map),
+body:has(.enable-3d:not([hidden])) .tour-city {
+  display: none;
+}
+body:has(#world.offline) .tour-static,
+body:has(.enable-3d:not([hidden])) .tour-light {
+  display: block;
+}
 .tour-copy strong {
   color: var(--paper);
 }

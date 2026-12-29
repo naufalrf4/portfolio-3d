@@ -114,7 +114,10 @@ async function scriptedResponses(mobile) {
 }
 
 async function sample(width, height, path, saveData = false) {
-  const context = await localContext(browser, width, height, issues);
+  // A cold visitor sees the tour. The movement benchmark starts after onboarding.
+  const context = await localContext(browser, width, height, issues, {
+    storageState: { cookies: [], origins: [] },
+  });
   try {
     const page = await context.newPage();
     const requested = new Set();
@@ -133,6 +136,13 @@ async function sample(width, height, path, saveData = false) {
     const response = await page.goto(origin + path, { waitUntil: 'load', timeout: 60000 });
     assert.equal(response.status(), 200, path);
     const home = path === '/';
+    if (home) await page.locator('#tour[open]').waitFor();
+    if (saveData) {
+      await page.locator('#tour .tour-light').waitFor();
+      // Decline the soundtrack and leave the data saver prompt in place.
+      await page.locator('[data-tour-music][aria-pressed=true]').click();
+      await page.locator('[data-tour-skip]').click();
+    }
     const selector = saveData
       ? '.enable-3d'
       : home
@@ -175,7 +185,11 @@ async function sample(width, height, path, saveData = false) {
         scene.some((url) => url.endsWith('.js')),
         'No lazy scene detected'
       );
-    assert.ok(![...requested].some((url) => url.endsWith('.mp3')), 'Audio before activation');
+    const audio = [...requested].filter((url) => url.endsWith('.mp3'));
+    if (home && !saveData && audio.length) {
+      assert.deepEqual(audio, ['/assets/audio/overpass-fm.mp3'], 'Only the menu track may start');
+      assert.ok(await page.locator('audio').evaluate((track) => !track.paused));
+    } else assert.deepEqual(audio, [], 'No media on a cold reader or Save-Data visit');
     return { ...result, sceneRequests: scene.length };
   } finally {
     await context.close();
