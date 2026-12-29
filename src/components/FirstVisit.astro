@@ -1,6 +1,12 @@
+---
+import FullscreenButton from './FullscreenButton.astro';
+import RotationHint from './RotationHint.astro';
+---
+
 <dialog id="tour" aria-label="Studio tour" data-step="1">
   <div class="tour-tools">
     <span>Studio tour</span>
+    <FullscreenButton />
     <button type="button" data-tour-music aria-pressed="true" aria-label="Music">
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <path d="M10 4 4 9H1v6h3l6 5z"></path>
@@ -132,6 +138,7 @@
         I’m Naufal. This browser can’t open the 3D city. Pick a pilot and choose{' '}
         <strong>View work</strong> to see projects for that role.
       </p>
+      <RotationHint />
     </div>
     <div data-tour-slide hidden>
       <h2>Find your way.</h2>

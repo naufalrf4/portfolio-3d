@@ -1,0 +1,253 @@
+header {
+  top: env(safe-area-inset-top);
+}
+header .logo {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+}
+#fullscreen,
+.arrival [data-fullscreen],
+#tour [data-fullscreen] {
+  flex: none;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 6px;
+}
+[data-fullscreen] svg {
+  width: 22px;
+  height: 22px;
+}
+#fullscreen span,
+.arrival [data-fullscreen] span,
+[data-fullscreen]:not([data-expanded]) path:last-child,
+[data-fullscreen][data-expanded] path:first-child {
+  display: none;
+}
+[data-fullscreen][data-expanded],
+#tour [data-fullscreen] {
+  color: var(--cyan);
+}
+.arrival [data-fullscreen] {
+  margin-left: auto;
+}
+[data-display-status] {
+  z-index: 3;
+  position: absolute;
+  top: 100%;
+  inset-inline: 0;
+  width: fit-content;
+  max-width: 92%;
+  margin: auto;
+  padding: 10px 14px;
+  border-left: 3px solid var(--red);
+  color: var(--paper);
+  background: var(--ink);
+  font:
+    700 14px/1.4 Arial,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  pointer-events: none;
+}
+dialog [data-display-status] {
+  top: 54px;
+}
+[data-rotate-hint] {
+  display: none;
+}
+@media (orientation: portrait) and (pointer: coarse),
+  (orientation: portrait) and (max-width: 600px) {
+  [data-rotate-hint] {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    margin-top: 13px;
+    padding: 11px 12px;
+    border-left: 3px solid var(--cyan);
+    background: #1b1834;
+    color: #e7e2ff;
+    font:
+      14px/1.32 Arial,
+      sans-serif;
+  }
+  body:has(#world.offline, .enable-3d:not([hidden])) [data-rotate-hint] {
+    display: none;
+  }
+  [data-rotate-hint] svg {
+    width: 50px;
+    height: auto;
+    flex: none;
+    color: var(--cyan);
+  }
+  [data-rotate-hint] svg > path {
+    stroke: var(--red);
+    stroke-width: 3;
+  }
+  [data-rotate-hint] g {
+    transform-origin: center;
+  }
+  [data-rotate-hint] g path {
+    fill: currentColor;
+    stroke-width: 1;
+  }
+  [data-rotate-hint] strong {
+    display: block;
+    margin-bottom: 3px;
+    font:
+      22px/1 Cover,
+      Impact,
+      sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--paper);
+  }
+  #tour .tour-copy p {
+    min-height: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) dialog[open] [data-rotate-hint] g {
+    animation: rotate-phone 1.05s cubic-bezier(0.2, 0.8, 0.25, 1) 0.15s backwards;
+  }
+}
+@keyframes rotate-phone {
+  0%,
+  25% {
+    transform: rotate(-90deg);
+  }
+}
+@media (max-width: 1060px) and (min-width: 721px) {
+  header nav {
+    position: static;
+    transform: none;
+    gap: 1.75vw;
+  }
+}
+@media (max-width: 500px), (max-height: 580px) and (orientation: landscape) {
+  .tour-tools:has([data-fullscreen]:not([hidden])) > span:first-child {
+    display: none;
+  }
+  #tour [data-fullscreen] {
+    margin-right: auto;
+    margin-left: -6px;
+  }
+}
+@media (orientation: portrait) and (max-width: 930px) {
+  .hero .earth {
+    top: calc(74px + env(safe-area-inset-top));
+  }
+  #controls {
+    top: calc(67px + env(safe-area-inset-top));
+    max-height: calc(100dvh - 80px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+@media (max-width: 365px) {
+  header .logo {
+    font-size: 24px;
+  }
+  header #menu {
+    min-width: 55px;
+    font-size: 11px;
+  }
+  header #help {
+    padding-inline: 8px;
+  }
+  .arrival {
+    gap: 4px;
+    font-size: 11px;
+  }
+  #tour [data-fullscreen] span {
+    display: none;
+  }
+  .boarding p {
+    margin-block: 12px;
+    font-size: 15px;
+  }
+  #welcome .ready {
+    margin-top: 12px;
+    gap: 7px;
+  }
+}
+@media (max-height: 720px) and (orientation: portrait) {
+  #welcome .arrival {
+    margin-bottom: 10px;
+  }
+  #welcome .tutorial li {
+    padding-block: 7px;
+    gap: 4px;
+  }
+  #welcome .tutorial svg {
+    width: 22px;
+    height: 22px;
+  }
+  #welcome [data-rotate-hint] {
+    margin-top: 9px;
+    padding: 7px 8px;
+    gap: 9px;
+  }
+  #welcome .ready {
+    display: flex;
+    margin-top: 10px;
+    gap: 7px;
+  }
+  #welcome .ready [data-game-audio] {
+    flex: 1;
+    justify-content: center;
+    line-height: 1.1;
+  }
+  #welcome .ready [data-game-audio] svg {
+    display: none;
+  }
+  #begin {
+    padding-inline: 11px;
+    white-space: nowrap;
+  }
+}
+@media (max-height: 580px) and (orientation: landscape) {
+  header {
+    padding-inline: max(3vw, env(safe-area-inset-left)) max(3vw, env(safe-area-inset-right));
+  }
+  .hero .identity {
+    margin-left: max(4%, env(safe-area-inset-left));
+  }
+  .scene-tools,
+  .earth,
+  .chat,
+  .reading .chat {
+    right: max(3%, env(safe-area-inset-right));
+  }
+  body:not(.reading) aside {
+    right: calc(max(3%, env(safe-area-inset-right)) + 64px);
+  }
+  .reading aside {
+    left: max(12px, env(safe-area-inset-left));
+  }
+  .chat,
+  body:not(.reading) aside,
+  .reading aside {
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  #panel {
+    padding-inline: max(2%, env(safe-area-inset-left)) max(2%, env(safe-area-inset-right));
+  }
+  #tour {
+    margin-left: max(3vw, calc(8px + env(safe-area-inset-left)));
+  }
+}
+@media (max-height: 380px) and (orientation: landscape) {
+  #tour [data-fullscreen] span {
+    display: none;
+  }
+  #welcome .boarding {
+    padding-bottom: 9px;
+  }
+  #welcome .ready,
+  #welcome .boarding p {
+    margin-block: 5px;
+  }
+}

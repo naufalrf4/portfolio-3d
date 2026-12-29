@@ -1,0 +1,14 @@
+---
+interface Props {
+  id?: string;
+}
+---
+
+<button id={Astro.props.id} type="button" data-fullscreen aria-label="Enter fullscreen" hidden>
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"></path>
+    <path d="M4 9h5V4m6 0v5h5m0 6h-5v5m-6 0v-5H4"></path>
+  </svg>
+  <span>Fullscreen</span>
+</button>
+<span data-display-status role="status" hidden></span>

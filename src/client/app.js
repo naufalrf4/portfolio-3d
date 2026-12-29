@@ -1,6 +1,7 @@
 import { currentRoute as route, markLocation, bindLinks, updateHead } from './routes.js';
 import { record } from './telemetry.js';
 import { motionPreference } from './motion.js';
+import { setupDisplay } from './display.js';
 import { radio } from '../features/audio/radio.js';
 import { mountSocial } from '../features/social/reader.js';
 import { portfolio } from '../features/portfolio/content.js';
@@ -67,6 +68,7 @@ $('#nav').onclick = closeMenu;
 document.onkeydown = (e) => {
   if (e.key !== 'Escape' || guide.open || $('#tour').open || $('#welcome').open) return;
   if (document.pointerLockElement) return game.clearInput();
+  if (document.fullscreenElement || document.webkitFullscreenElement) return;
   if ($('#nav').classList.contains('open')) {
     closeMenu();
     menu.focus();
@@ -96,6 +98,10 @@ const guide = setupGuide(() => {
 const data = portfolio((id, rows) => game.setFeed(id, rows), updateHead);
 const player = radio($('aside'), () => game.closeMap());
 const game = setupHero(world, reduced, go, markLocation, data.feed, player);
+setupDisplay(() => {
+  game.clearInput();
+  closeMenu();
+});
 const tour = setupTour({
   onOpen() {
     game.clearInput();

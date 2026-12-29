@@ -572,8 +572,24 @@
     --thumb: 54px;
   }
   .roaming .online:not([hidden]) {
-    top: var(--hud-top);
-    right: calc(var(--edge) + 90px);
+    top: calc(var(--hud-top) + 49px);
+    right: var(--edge);
+    width: 78px;
+    min-height: 44px;
+    padding: 2px 5px;
+    font-size: 10px;
+    gap: 4px;
+  }
+  /* The Guestbook fills the island. Keep both wings clear of thumb controls. */
+  .roaming:not(.mapping):has(canvas[data-area='Guestbook']) .position-hud {
+    flex-direction: column;
+  }
+  .roaming:not(.mapping):has(canvas[data-area='Guestbook']) .position-hud .place {
+    position: absolute;
+    clip-path: inset(50%);
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
   }
   .notice,
   #jump-guide {

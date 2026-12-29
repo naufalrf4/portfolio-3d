@@ -1,11 +1,14 @@
 ---
 import GameAudioToggle from './GameAudioToggle.astro';
+import FullscreenButton from './FullscreenButton.astro';
+import RotationHint from './RotationHint.astro';
 ---
 
 <dialog id="welcome" aria-labelledby="welcome-title">
   <div class="boarding">
     <div class="arrival">
       <span class="sector"></span>
+      <FullscreenButton />
       <button type="button" class="cancel-start" aria-label="Back to character selection">
         ×
       </button>
@@ -19,10 +22,7 @@ import GameAudioToggle from './GameAudioToggle.astro';
         </h2>
       </div>
     </div>
-    <p>
-      Walk out of the studio to About. Continue to Services and the guestbook, or choose any stop on
-      the map.
-    </p>
+    <p>Follow the path to About, Services and Guestbook. Open the map for more stops.</p>
     <ul class="tutorial">
       <li>
         <svg viewBox="0 0 24 24">
@@ -46,6 +46,7 @@ import GameAudioToggle from './GameAudioToggle.astro';
         <small>R / Lightning</small>
       </li>
     </ul>
+    <RotationHint />
     <p class="unlock-tip">
       Drag to look. Press L for mouse look, Esc to release and M for the map.
     </p>
