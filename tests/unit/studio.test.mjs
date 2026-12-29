@@ -152,6 +152,27 @@ for (const compact of [true, false]) {
   });
 }
 
+test('the doorway stays out of the camera while the pilot lifts off from the first bridge', (t) => {
+  const room = studio(t, true);
+  room.root.updateMatrixWorld(true);
+  // The lower crossbar first covers the goggles, then the lintel covers the torso.
+  for (const [cameraHeight, lift, focus] of [
+    [2.93, 1.35, 1.75],
+    [5, 2.6, 1],
+  ]) {
+    const eye = new Vector3(0, cameraHeight, -1);
+    const pilot = new Vector3(0, lift, -6.19);
+    const target = pilot.clone().add(new Vector3(0, focus, 0));
+    room.updateVisibility(eye, pilot);
+    const ray = new Raycaster(eye, target.clone().sub(eye).normalize(), 0, eye.distanceTo(target));
+    const blocking = [];
+    room.root.traverseVisible((node) => {
+      if (node.isMesh) ray.intersectObject(node, false, blocking);
+    });
+    assert.equal(blocking.length, 0);
+  }
+});
+
 test('the studio facade leaves the full width of the entrance bridge clear', (t) => {
   const room = studio(t, true);
   const facade = room.root.getObjectByName('Studio exterior');

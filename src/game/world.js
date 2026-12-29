@@ -2,7 +2,7 @@ import { pilots } from '../shared/pilots.js';
 import { lighting } from './render/lighting.js';
 import * as T from 'three';
 import { createCyberspace } from './environment/cyberspace.js';
-import { destination, frameJourney, journeyProgress } from './controls/journey.js';
+import { destination, frameJourney, frameRide, journeyProgress } from './controls/journey.js';
 import { createWalk } from './controls/walk.js';
 import { createSkyways } from './environment/skyways.js';
 import { createPlayers } from './peers/players.js';
@@ -199,7 +199,6 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
   // A nearby HDR can finish before first draw. Avoid compiling the entire
   // studio twice, while still showing the fallback on a slow connection.
   const lightDeadline = hdr && !compact && !budget.direct ? performance.now() + 140 : 0;
-  const tracking = new T.Vector3();
   const aim = new T.Vector3(),
     desk = new T.Vector3(-3.4, 1.63, -1.65);
   const deskEye = new T.Vector3(-2.11, 2.37, 0.27);
@@ -587,26 +586,8 @@ function mountWorld(hero, canvas, gl, runtime, reduced, ui) {
       view.position.z += 2.25 * inspect;
       aim.x -= 0.04 * inspect;
     }
-    const f = state.flight,
-      riding = f && f.via !== 'gate';
-    if (riding) {
-      const weight = T.MathUtils.smoothstep(flight, 0.04, 0.63);
-      const yaw = Math.atan2(f.dx, f.dz);
-      const turn = yaw + [0.0, -0.59, 0.27, 0.59, -0.33, 0.53][f.pilot] * flight;
-      const range = portrait ? 6.2 : 4.75;
-      view.position.lerp(
-        tracking.set(
-          state.x - Math.sin(turn) * range,
-          y + 2.12 + flight * 1.17,
-          state.z - Math.cos(turn) * range
-        ),
-        weight
-      );
-      aim.lerp(
-        tracking.set(state.x + 0.91 * Math.sin(yaw), y + 0.95, state.z + 0.91 * Math.cos(yaw)),
-        weight
-      );
-    }
+    if (state.flight && state.flight.via !== 'gate')
+      frameRide(view.position, aim, state, flight, portrait);
     view.lookAt(aim);
     if (!reduced.matches)
       view.rotateZ(

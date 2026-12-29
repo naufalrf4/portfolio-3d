@@ -3,10 +3,37 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Raycaster, Vector3 } from 'three';
 import { createMovement, flightPoint, stops } from '../../src/game/controls/movement.js';
+import { frameRide } from '../../src/game/controls/journey.js';
 import { createDistrict, platforms } from '../../src/game/environment/district.js';
 import { pilots } from '../../src/shared/pilots.js';
 import { createAnimator } from '../../src/game/character/poses.js';
 import { createRunner } from '../../src/game/character/runner.js';
+
+test('rides keep the camera outside the pilot in either direction between every pair of stops', () => {
+  const eye = new Vector3(),
+    aim = new Vector3();
+  for (const from of stops)
+    for (const to of stops) {
+      if (from === to) continue;
+      for (const portrait of [true, false])
+        for (let pilot = 1; pilot < pilots.length; pilot++) {
+          const flight = { dx: to.x - from.x, dz: to.z - from.z, pilot };
+          const state = { ...from, y: 0, flight };
+          const radius = portrait ? 4.95 : 4.25;
+          for (let frame = 0; frame <= 90; frame++) {
+            const lift = Math.sin((Math.PI * frame) / 90);
+            eye.set(state.x, 2, state.z + radius - 0.39 * lift);
+            aim.set(state.x, 1.4, state.z);
+            frameRide(eye, aim, state, lift, portrait);
+            const range = Math.hypot(eye.x - state.x, eye.z - state.z);
+            assert.ok(
+              range >= radius - 0.4,
+              `${from.name} to ${to.name}, pilot ${pilot}, frame ${frame}: ${range} m`
+            );
+          }
+        }
+    }
+});
 
 const still = { x: 0, z: 0 };
 const sprint = { x: 1, z: 0, sprint: true };

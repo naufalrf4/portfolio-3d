@@ -623,7 +623,8 @@ export function createRoom({ invalidate, compact }) {
       ceiling.group.visible = outside || eye.y < 3.88;
       left.group.visible = outside || eye.x > -5.1;
       right.group.visible = outside || eye.x < 4.72;
-      rear.group.visible = outside || eye.z > -4.48;
+      const crossingFrame = pilot.z < -4.48 && (pilot.y > 0 || eye.y >= 3.05);
+      rear.group.visible = outside || (eye.z > -4.48 && !crossingFrame);
       return !outside;
     },
     setRole(role) {
