@@ -1,0 +1,258 @@
+.reader [data-arcade] {
+  container-type: inline-size;
+  --signal: #65fff2;
+  --gate: #ff8292;
+  --hud: #111027;
+  color: var(--paper);
+  background: #090820;
+  font: 700 14px/1.25 monospace;
+  font-variant-numeric: tabular-nums;
+}
+.rush-title,
+.rush-goal,
+.rush-hud,
+.rush-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.rush-title {
+  gap: clamp(10px, 4cqw, 28px);
+  padding: 0 0 12px;
+  background: #0d0c1a;
+}
+.reader [data-arcade] h1 {
+  flex: 1;
+  font:
+    normal clamp(30px, 10cqw, 80px)/1 Cover,
+    Impact,
+    sans-serif;
+  margin: 0;
+  text-shadow: 2px 2px #a8294a;
+  color: var(--paper);
+  white-space: nowrap;
+}
+.rush-title h1 span {
+  color: var(--signal);
+}
+.rush-title div {
+  font-size: 11px;
+  text-transform: uppercase;
+  text-align: right;
+  color: #cfc9ed;
+}
+.rush-title b {
+  display: block;
+  font-size: clamp(16px, 4.6cqw, 25px);
+  color: var(--paper);
+}
+.rush-goal {
+  padding: 9px 12px;
+  background: var(--hud);
+  border-block: 1px solid #56486e;
+  font:
+    600 clamp(13px, 3.7cqw, 16px)/1.3 system-ui,
+    sans-serif;
+}
+.rush-goal span:first-child b,
+.rush-hud b {
+  color: var(--signal);
+}
+.rush-goal span:last-child b {
+  color: var(--gate);
+}
+.rush-track {
+  position: relative;
+  height: clamp(164px, min(88cqw, 42dvh, 100dvh - 370px), 414px);
+  isolation: isolate;
+}
+[data-arcade] canvas {
+  display: block;
+  visibility: visible;
+  cursor: default;
+  touch-action: manipulation;
+}
+[data-arcade][data-state='playing'] canvas {
+  cursor: pointer;
+}
+.rush-hud {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+  text-transform: uppercase;
+  font-size: clamp(12px, 3.9cqw, 16px);
+  color: #fff;
+}
+.rush-hud span {
+  background: #090820;
+  padding: 6px 11px;
+  white-space: nowrap;
+}
+.rush-hud [data-hull] {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rush-hud i {
+  width: 10px;
+  height: 13px;
+  background: #ff5b7c;
+  transform: skew(-12deg);
+}
+.rush-hud i.spent {
+  background: #473a5b;
+}
+.rush-hud i:first-child {
+  margin-left: 5px;
+}
+.rush-hud [data-chain] {
+  color: #ffdf69;
+}
+.rush-message,
+.rush-track noscript {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  text-align: center;
+  color: #fff;
+  background: #0b0629bc;
+}
+.rush-message strong {
+  font:
+    normal clamp(29px, 10cqw, 72px)/1.1 Cover,
+    Impact,
+    sans-serif;
+  text-transform: uppercase;
+  color: var(--paper);
+  text-shadow: 3px 2px #b0244c;
+}
+.rush-message span {
+  margin-top: 5px;
+  color: var(--signal);
+}
+.rush-controls {
+  gap: 4px;
+  padding: 4px 0;
+}
+.rush-controls button {
+  flex: 1;
+  font: 700 clamp(12px, 3.4cqw, 16px)/1.2 monospace;
+  text-transform: uppercase;
+  min-height: 48px;
+  padding: 8px 1px;
+  background: #292044;
+  color: var(--paper);
+  touch-action: manipulation;
+  white-space: nowrap;
+}
+.rush-controls button:disabled {
+  color: #b5aacb;
+  cursor: default;
+}
+.rush-controls button[data-run] {
+  flex: 1.4;
+  font:
+    normal clamp(19px, 6cqw, 25px)/1 Cover,
+    Impact,
+    sans-serif;
+  background: var(--signal);
+  color: var(--ink);
+}
+.rush-controls button:enabled:hover {
+  color: var(--ink);
+  background: var(--paper);
+}
+[data-arcade] :focus-visible {
+  outline: 3px solid #ffe869;
+  outline-offset: -4px;
+}
+.rush-controls button[data-run]:focus-visible {
+  outline-color: var(--ink);
+}
+#rush-help {
+  text-align: center;
+  font:
+    500 clamp(13px, 3.7cqw, 15px)/1.35 system-ui,
+    sans-serif;
+  color: #e3dcfc;
+  padding: 5px 4px 8px;
+}
+.rush-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (max-height: 690px) and (min-width: 480px) and (orientation: landscape) {
+  .reader .inner:has([data-arcade]) {
+    padding-top: 7px;
+  }
+  .reader [data-arcade] {
+    display: grid;
+    grid-template-columns: minmax(188px, 30%) minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto;
+    column-gap: 9px;
+  }
+  .rush-track {
+    grid-area: 1 / 2 / 4;
+    height: max(138px, calc(100dvh - 198px));
+    min-height: 100%;
+  }
+  .rush-title {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3px 9px;
+    padding-bottom: 5px;
+  }
+  .rush-title div {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+  }
+  .rush-title b {
+    font-size: 15px;
+  }
+  .reader [data-arcade] h1 {
+    grid-column: span 2;
+    font-size: clamp(26px, 8dvh, 40px);
+  }
+  .rush-goal {
+    flex-direction: column;
+    justify-content: center;
+    align-items: start;
+    padding: 3px 7px;
+    font-size: 13px;
+  }
+  .rush-controls {
+    padding-bottom: 0;
+  }
+  .rush-controls button {
+    font-size: 11px;
+    min-height: 44px;
+  }
+  .rush-controls button[data-run] {
+    font-size: 16px;
+  }
+  .rush-hud {
+    font-size: 12px;
+  }
+  .rush-hud span {
+    padding: 4px 6px;
+  }
+  #rush-help {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+@media (max-height: 340px) and (min-width: 480px) and (orientation: landscape) {
+  .reader .inner:has([data-arcade]) {
+    padding-top: 3px;
+  }
+  .rush-title {
+    padding-bottom: 2px;
+    row-gap: 1px;
+  }
+}
